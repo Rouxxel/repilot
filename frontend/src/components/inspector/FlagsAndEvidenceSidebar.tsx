@@ -20,6 +20,10 @@ import type {
   FlagItem,
   PhotoAsset,
 } from '../../types/visit.types';
+import {
+  formatCamelOrSnakeLabel,
+  formatHumanTag,
+} from '../../utils/formatters';
 
 export type FlagsAndEvidenceSidebarProps = {
   flags: FlagItem[];
@@ -248,8 +252,14 @@ export function FlagsAndEvidenceSidebar({
           >
             {unresolvedFlags.map((flag) => {
               const pillarMeta = flag.domainPillar
-                ? DOMAIN_PILLAR_META[flag.domainPillar]
+                ? (DOMAIN_PILLAR_META[flag.domainPillar] ?? {
+                    label: formatCamelOrSnakeLabel(flag.domainPillar),
+                    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+                  })
                 : null;
+              const categoryLabel =
+                CATEGORY_LABELS[flag.category] ??
+                formatCamelOrSnakeLabel(flag.category);
               const borderAccent =
                 flag.level === 'high'
                   ? 'border-l-4 border-l-red-500 border-slate-200'
@@ -267,7 +277,7 @@ export function FlagsAndEvidenceSidebar({
                   <div className="flex flex-wrap items-center gap-1.5">
                     {renderSeverityBadge(flag.level)}
                     <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700 ring-1 ring-slate-200">
-                      {CATEGORY_LABELS[flag.category]}
+                      {categoryLabel}
                     </span>
                     {pillarMeta && (
                       <span
@@ -491,7 +501,9 @@ export function FlagsAndEvidenceSidebar({
                   </div>
                   <div className="flex flex-1 flex-col gap-1 p-2">
                     <span className="truncate text-[11px] font-semibold text-slate-800">
-                      {photo.detectedCategory || photo.fileName}
+                      {photo.detectedCategory
+                        ? formatCamelOrSnakeLabel(photo.detectedCategory)
+                        : photo.fileName}
                     </span>
                     <span className="truncate text-[10px] text-slate-500">
                       {photo.fileName}
@@ -503,7 +515,7 @@ export function FlagsAndEvidenceSidebar({
                             key={`${photo.photoId}-${issue}`}
                             className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900"
                           >
-                            {issue}
+                            {formatHumanTag(issue)}
                           </span>
                         ))}
                       </div>

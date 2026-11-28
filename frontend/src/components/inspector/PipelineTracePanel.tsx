@@ -18,6 +18,10 @@ import type {
   StageTrace,
   VisitSession,
 } from '../../types/visit.types';
+import {
+  formatCamelOrSnakeLabel,
+  formatHumanTag,
+} from '../../utils/formatters';
 
 export type PipelineTracePanelProps = {
   traces: StageTrace[];
@@ -119,11 +123,184 @@ function renderStatusBadge(status?: VisitSession['analysisStatus']) {
   );
 }
 
+type DetailViewMode = 'pretty' | 'raw';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isPrimitive(
+  value: unknown,
+): value is string | number | boolean | null | undefined {
+  return (
+    value === null ||
+    value === undefined ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  );
+}
+
+function formatModelDisplay(model: string): string {
+  return model.includes('_') ? formatCamelOrSnakeLabel(model) : model;
+}
+
+function formatPrettyString(raw: string): string {
+  if (/^[a-z]+(?:_[a-z0-9]+)*$/.test(raw)) {
+    return formatHumanTag(raw);
+  }
+  return raw;
+}
+
+function renderPrimitiveValue(value: string | number | boolean | null | undefined) {
+  if (typeof value === 'boolean') {
+    return (
+      <span
+        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+          value
+            ? 'bg-emerald-100 text-emerald-800'
+            : 'bg-slate-100 text-slate-700'
+        }`}
+      >
+        {value ? 'Yes' : 'No'}
+      </span>
+    );
+  }
+  if (value === null || value === undefined || value === '') {
+    return <span className="text-slate-400">—</span>;
+  }
+  if (typeof value === 'number') {
+    return <span className="tabular-nums">{value}</span>;
+  }
+  return <span className="break-words">{formatPrettyString(value)}</span>;
+}
+
+function PrettyStageValue({
+  value,
+  depth = 0,
+}: {
+  value: unknown;
+  depth?: number;
+}) {
+  if (isPrimitive(value)) {
+    return (
+      <div className="text-xs font-medium text-slate-800">
+        {renderPrimitiveValue(value)}
+      </div>
+    );
+  }
+
+  if (Array.isArray(value)) {
+    if (value.length === 0) {
+      return <span className="text-[11px] italic text-slate-400">None</span>;
+    }
+    const allPrimitives = value.every((entry) => isPrimitive(entry));
+    if (allPrimitives) {
+      return (
+        <div className="flex flex-wrap gap-1.5">
+          {value.map((entry, idx) => (
+            <span
+              key={`chip-${depth}-${idx}`}
+              className="inline-flex items-center rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
+            >
+              {typeof entry === 'boolean'
+                ? entry
+                  ? 'Yes'
+                  : 'No'
+                : typeof entry === 'string'
+                  ? formatPrettyString(entry)
+                  : entry === null || entry === undefined
+                    ? '—'
+                    : String(entry)}
+            </span>
+          ))}
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-2 border-l-2 border-slate-200 pl-3">
+        {value.map((entry, idx) => (
+          <div
+            key={`arr-obj-${depth}-${idx}`}
+            className="rounded-lg border border-slate-200/80 bg-white p-2.5 shadow-2xs"
+          >
+            <PrettyStageValue value={entry} depth={depth + 1} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (isRecord(value)) {
+    const entries = Object.entries(value);
+    if (entries.length === 0) {
+      return (
+        <p className="text-[11px] italic text-slate-500">
+          No stage details recorded.
+        </p>
+      );
+    }
+
+    const primitiveEntries = entries.filter(([, entryVal]) =>
+      isPrimitive(entryVal),
+    );
+    const complexEntries = entries.filter(
+      ([, entryVal]) => !isPrimitive(entryVal),
+    );
+
+    return (
+      <div className="space-y-2.5">
+        {primitiveEntries.length > 0 && (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {primitiveEntries.map(([key, entryVal]) => (
+              <div
+                key={`prim-${depth}-${key}`}
+                className="flex flex-col justify-between gap-1 rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 shadow-2xs"
+              >
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  {formatCamelOrSnakeLabel(key)}
+                </span>
+                <div className="text-xs font-semibold text-slate-900 tabular-nums">
+                  {renderPrimitiveValue(
+                    entryVal as string | number | boolean | null | undefined,
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {complexEntries.length > 0 && (
+          <div className="space-y-2">
+            {complexEntries.map(([key, entryVal]) => (
+              <div
+                key={`complex-${depth}-${key}`}
+                className="rounded-lg border border-slate-200/80 bg-white/90 p-2.5"
+              >
+                <div className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                  {formatCamelOrSnakeLabel(key)}
+                </div>
+                <PrettyStageValue value={entryVal} depth={depth + 1} />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return <span className="text-xs text-slate-600">{String(value)}</span>;
+}
+
 export function PipelineTracePanel({
   traces,
   analysisStatus,
 }: PipelineTracePanelProps) {
   const [expandedStages, setExpandedStages] = useState<Record<string, boolean>>(
+    {},
+  );
+  const [viewModes, setViewModes] = useState<Record<string, DetailViewMode>>(
     {},
   );
 
@@ -146,6 +323,13 @@ export function PipelineTracePanel({
     setExpandedStages((prev) => ({
       ...prev,
       [key]: !prev[key],
+    }));
+  };
+
+  const setStageViewMode = (key: string, mode: DetailViewMode) => {
+    setViewModes((prev) => ({
+      ...prev,
+      [key]: mode,
     }));
   };
 
@@ -232,8 +416,9 @@ export function PipelineTracePanel({
           {traces.map((trace, index) => {
             const stageKey = `${trace.stage}-${index}`;
             const isExpanded = Boolean(expandedStages[stageKey]);
+            const viewMode: DetailViewMode = viewModes[stageKey] ?? 'pretty';
             const meta = STAGE_META[trace.stage] ?? {
-              label: trace.stage,
+              label: formatCamelOrSnakeLabel(trace.stage),
               description: '',
             };
             const providerBadge = getProviderBadge(
@@ -261,9 +446,6 @@ export function PipelineTracePanel({
                         <h3 className="text-xs font-semibold text-slate-900 sm:text-sm">
                           {meta.label}
                         </h3>
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {trace.stage}
-                        </span>
                       </div>
                       {meta.description && (
                         <p className="mt-0.5 text-[11px] text-slate-600">
@@ -285,7 +467,7 @@ export function PipelineTracePanel({
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-slate-700">
                       <Cpu className="h-3 w-3 text-slate-400" aria-hidden="true" />
-                      {trace.model}
+                      {formatModelDisplay(trace.model)}
                     </span>
                   </div>
                 </div>
@@ -309,37 +491,80 @@ export function PipelineTracePanel({
                       style={{ width: `${widthPercent}%` }}
                     />
                   </div>
-                  <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold text-slate-700">
+                  <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums">
                     {trace.durationMs} ms
                   </span>
                 </div>
 
-                {/* Expandable Summary JSON */}
+                {/* Expandable Stage Details (Pretty View / Raw JSON) */}
                 <div className="mt-2.5 border-t border-slate-200/70 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleStage(stageKey)}
-                    aria-expanded={isExpanded}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-reonic-cobalt hover:text-reonic-navy"
-                  >
-                    {isExpanded ? (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>
-                      {isExpanded ? 'Hide stage JSON' : 'Inspect stage JSON'}
-                    </span>
-                  </button>
-
-                  {isExpanded && (
-                    <pre
-                      data-testid={`trace-json-${trace.stage}`}
-                      className="mt-2 max-h-64 overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-emerald-200"
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleStage(stageKey)}
+                      aria-expanded={isExpanded}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-reonic-cobalt hover:text-reonic-navy"
                     >
-                      {JSON.stringify(trace.summary, null, 2)}
-                    </pre>
-                  )}
+                      {isExpanded ? (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isExpanded ? 'Hide stage details' : 'Show stage details'}
+                      </span>
+                    </button>
+
+                    {isExpanded && (
+                      <div
+                        role="group"
+                        aria-label={`View mode for ${meta.label}`}
+                        className="inline-flex rounded-lg bg-slate-200/70 p-0.5 text-[11px] font-medium"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setStageViewMode(stageKey, 'pretty')}
+                          aria-pressed={viewMode === 'pretty'}
+                          className={`rounded-md px-2.5 py-0.5 transition ${
+                            viewMode === 'pretty'
+                              ? 'bg-white text-reonic-navy shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Pretty View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setStageViewMode(stageKey, 'raw')}
+                          aria-pressed={viewMode === 'raw'}
+                          className={`rounded-md px-2.5 py-0.5 transition ${
+                            viewMode === 'raw'
+                              ? 'bg-white text-reonic-navy shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Raw JSON
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isExpanded &&
+                    (viewMode === 'pretty' ? (
+                      <div
+                        data-testid={`trace-pretty-${trace.stage}`}
+                        className="mt-2.5 rounded-lg border border-slate-200/80 bg-slate-50/80 p-3"
+                      >
+                        <PrettyStageValue value={trace.summary} />
+                      </div>
+                    ) : (
+                      <pre
+                        data-testid={`trace-json-${trace.stage}`}
+                        className="mt-2.5 max-h-64 overflow-auto rounded-lg bg-slate-900 p-3 font-mono text-[11px] leading-relaxed text-emerald-200"
+                      >
+                        {JSON.stringify(trace.summary, null, 2)}
+                      </pre>
+                    ))}
                 </div>
               </li>
             );
