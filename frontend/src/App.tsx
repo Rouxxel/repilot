@@ -207,6 +207,18 @@ export default function App() {
 
   useEffect(() => {
     visitRef.current = visit;
+    if (!visit) {
+      return;
+    }
+    setSavedVisits((prev) => {
+      const idx = prev.findIndex((item) => item.visitId === visit.visitId);
+      if (idx === -1) {
+        return [visit, ...prev];
+      }
+      const next = [...prev];
+      next[idx] = visit;
+      return next;
+    });
   }, [visit]);
 
   // Listen to browser online/offline connectivity events
@@ -1505,7 +1517,11 @@ export default function App() {
         )}
 
         {activeTab === 'evals' && (
-          <EvalDashboard activePipelineTrace={visit?.pipelineTrace ?? []} />
+          <EvalDashboard
+            activePipelineTrace={visit?.pipelineTrace ?? []}
+            activeVisitName={visit?.name ?? null}
+            activeVisitId={visit?.visitId ?? null}
+          />
         )}
       </main>
 

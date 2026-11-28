@@ -40,6 +40,8 @@ export type EvalDashboardProps = {
   loadTelemetry?: () => Promise<TelemetrySummaryResponse>;
   executeBenchmarks?: () => Promise<BenchmarkScorecard>;
   activePipelineTrace?: StageTrace[];
+  activeVisitName?: string | null;
+  activeVisitId?: string | null;
 };
 
 type StageLatencyEntry = {
@@ -243,6 +245,8 @@ export function EvalDashboard({
   loadTelemetry = fetchTelemetry,
   executeBenchmarks = runBenchmarks,
   activePipelineTrace = [],
+  activeVisitName = null,
+  activeVisitId = null,
 }: EvalDashboardProps) {
   const [benchmarks, setBenchmarks] = useState<BenchmarkCase[]>([]);
   const [telemetry, setTelemetry] = useState<TelemetrySummaryResponse | null>(
@@ -575,6 +579,24 @@ export function EvalDashboard({
               recall, cross-modal conflict detection, regulatory hazard recall,
               and zero-hallucination enforcement.
             </p>
+            <div
+              data-testid="eval-scope-strip"
+              className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold"
+            >
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0D9488]/30 bg-[#CCFBF1]/70 px-2.5 py-0.5 text-[#0F766E]">
+                Evaluated: {benchmarks.length || 4} Ground-Truth Scenarios
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[#0284C7] tabular-nums">
+                Telemetry Scope: All {telemetry?.totalRuns ?? 0}{' '}
+                {(telemetry?.totalRuns ?? 0) === 1 ? 'Analyzed Inspection' : 'Analyzed Inspections'}
+              </span>
+              {activeVisitName && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8E2DC] bg-[#F4FBF9] px-2.5 py-0.5 text-[#0F172A]">
+                  Active Workspace: {activeVisitName}
+                  {activeVisitId ? ` (${activeVisitId.slice(-6)})` : ''}
+                </span>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
