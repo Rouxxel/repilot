@@ -34,7 +34,7 @@ flowchart TB
 
     subgraph Router["Two-Tier AI Model Router (model_router.py)"]
         ModelRouter["Two-Tier Router (Fast VLM Tier & Deep Reasoning Tier)"]
-        GeminiPrimary["Google Gemini 2.5 Flash / Pro (Primary Multimodal & Reasoning)"]
+        GeminiPrimary["Google Gemini 4 Hydrogen / Carbon (Primary Multimodal & Reasoning)"]
         NebiusFailover["Nebius Token Factory NVIDIA VLM / LLM (Automatic Failover)"]
     end
 
@@ -203,10 +203,10 @@ flowchart TD
    - Records a `checklist_index` `StageTrace`.
 2. **Parallel Extraction — Stage A & Stage B (`asyncio.gather`):**
    - **Stage A — Pixel-Only Vision & Photo Quality Gate (`vision_stage.py`, Fast VLM Tier):**
-     - Sends **raw validated image bytes only** (never passing filenames to the model) concurrently to `GEMINI_FAST_MODEL` (`gemini-2.5-flash`) with automatic failover to `NEBIUS_VLM_MODEL` (`Qwen/Qwen2.5-VL-72B-Instruct`).
+     - Sends **raw validated image bytes only** (never passing filenames to the model) concurrently to `GEMINI_FAST_MODEL` (`gemini-4-hydrogen`) with automatic failover to `NEBIUS_VLM_MODEL` (`nvidia/Nemotron-3.5-Super-VL`).
      - Classifies each photo across Pillars 2–6, assigns confidence-ranked `ImagePart` slots, extracts OCR/technical facts (e.g., Diazed fuses, `Warmwasserspeicher` tank, `Welleternit` corrugation, cracked `Biberschwanz` tiles), and outputs a structured `QualityReport` (`noReflections`, `correctBrightness`, `noFingersOrObstructions`, `issues[]`) used to auto-populate `Photo quality check` checkboxes and emit `quality` flags.
    - **Stage B — Chronological Transcript, Voice & Email Extractor (`transcript_stage.py`, Deep Reasoning Tier):**
-     - Parses diarized `MeetingTranscript.segments[]` (`timeSeconds`, `speaker`, `text`) plus `supplementalNotes[]` (`voice_note`, `email`) using `GEMINI_REASONING_MODEL` (`gemini-2.5-pro`) with failover to `NEBIUS_LLM_MODEL` (`meta-llama/Llama-3.3-70B-Instruct`).
+     - Parses diarized `MeetingTranscript.segments[]` (`timeSeconds`, `speaker`, `text`) plus `supplementalNotes[]` (`voice_note`, `email`) using `GEMINI_REASONING_MODEL` (`gemini-4-carbon`) with failover to `NEBIUS_LLM_MODEL` (`openai/gpt-oss-120b`).
      - Enforces **chronological precedence**: later self-corrections (e.g., *"Actually, let me measure the roof pitch — it's 38°, not 30°"*) and explicit consultant measurements supersede earlier homeowner estimates, always preserving exact `segmentIndex` and `timeSeconds` citations.
 3. **Stage C — Cross-Modal Conflict & Hazard Synthesis (`synthesis_stage.py`, Deep Reasoning Tier):**
    - Reconciles Stage A visual facts against Stage B spoken claims for every checklist item.
@@ -224,8 +224,8 @@ flowchart TD
 
 `backend/src/services/integrations/model_router.py` separates workloads by latency and reasoning depth:
 
-- **Fast VLM Tier (`fast_vision`):** `gemini-2.5-flash` -> automatic failover to Nebius `Qwen/Qwen2.5-VL-72B-Instruct`.
-- **Deep Reasoning Tier (`deep_reasoning`):** `gemini-2.5-pro` -> automatic failover to Nebius `meta-llama/Llama-3.3-70B-Instruct`.
+- **Fast VLM Tier (`fast_vision`):** `gemini-4-hydrogen` -> automatic failover to Nebius `nvidia/Nemotron-3.5-Super-VL`.
+- **Deep Reasoning Tier (`deep_reasoning`):** `gemini-4-carbon` -> automatic failover to Nebius `openai/gpt-oss-120b`.
 
 When Gemini returns a rate-limit (`429`), timeout, or `5xx` error—or when `GEMINI_API_KEY` is unconfigured—the router transparently retries against Nebius Token Factory over OpenAI-compatible HTTPS and sets `fallbackUsed: true` on the emitted `StageTrace` so the `PipelineTracePanel` and ClickHouse telemetry surface the exact provider used.
 

@@ -52,7 +52,7 @@ const VALUE_PILLARS = [
     id: 'pipeline-evals',
     title: 'Inspectable Pipeline & Synthetic Evals',
     description:
-      'Every extracted answer links to source evidence, runs on Gemini 2.5 Flash/Pro with automatic Nebius failover, and logs latency and accuracy to ClickHouse.',
+      'Every extracted answer links to source evidence, runs on Gemini 4 Hydrogen/Pro with automatic Nebius failover, and logs latency and accuracy to ClickHouse.',
     badge: 'Full Observability',
     icon: Activity,
     accentClass: 'bg-indigo-50 text-[#4F46E5] border-indigo-200',
@@ -91,7 +91,7 @@ const PIPELINE_STAGES = [
 ] as const;
 
 const TECH_BADGES = [
-  { name: 'Gemini 2.5', role: 'Primary Vision & Reasoning' },
+  { name: 'Gemini 4', role: 'Primary Vision & Reasoning' },
   { name: 'Nebius Failover', role: 'Resilient LLM Routing' },
   { name: 'Gradium Voice', role: 'Field STT & Streaming TTS' },
   { name: 'Tavily Search', role: 'Live Regulatory Citations' },

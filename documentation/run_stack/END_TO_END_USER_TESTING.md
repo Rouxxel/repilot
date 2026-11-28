@@ -130,7 +130,7 @@ Open **`http://localhost:5173`** in your browser.
 ## Phase 8 — Pipeline Trace Inspector (Pretty View / Raw JSON) & Synthetic Benchmarks (`EvalDashboard`)
 
 1. Switch to the **Pipeline Trace** tab (`PipelineTracePanel`):
-   - **Expected:** Every executed stage (`checklist_index` -> `vision_quality` -> `transcript_extraction` -> `cross_modal_synthesis` -> `regulatory_grounding`) is listed with its active provider/model badge (`gemini-2.5-flash`, `gemini-2.5-pro`, or `Nebius` failover) and millisecond latency bar.
+   - **Expected:** Every executed stage (`checklist_index` -> `vision_quality` -> `transcript_extraction` -> `cross_modal_synthesis` -> `regulatory_grounding`) is listed with its active provider/model badge (`gemini-4-hydrogen`, `gemini-4-carbon`, or `Nebius` failover) and millisecond latency bar.
    - Expand any stage and toggle between **Pretty View** (human-readable formatted summary cards/tables) and **Raw JSON** to verify full pipeline inspectability.
 2. Switch to the **Evals & Telemetry** tab (`EvalDashboard`):
    - Confirm the **4 Signature Judging Scenarios** are listed.

@@ -62,7 +62,7 @@ flowchart TB
 
     subgraph Router["Two-Tier AI Model Router (model_router.py)"]
         ModelRouter["Two-Tier Router (Fast VLM Tier & Deep Reasoning Tier)"]
-        GeminiPrimary["Google Gemini 2.5 Flash / Pro (Primary Multimodal & Reasoning)"]
+        GeminiPrimary["Google Gemini 4 Hydrogen / Carbon (Primary Multimodal & Reasoning)"]
         NebiusFailover["Nebius Token Factory NVIDIA VLM / LLM (Automatic Failover)"]
     end
 
@@ -204,12 +204,12 @@ Copy-Item frontend\.env.example frontend\.env
 | Variable | Placeholder / Default | Required | Offline / Unset Fallback Behavior |
 | --- | --- | --- | --- |
 | `GEMINI_API_KEY` | `your_gemini_api_key_here` | Recommended | Automatically fails over to Nebius Token Factory; offline evals use deterministic rule engine |
-| `GEMINI_FAST_MODEL` | `gemini-2.5-flash` | No | Fast VLM tier for parallel Stage A photo classification & quality checks |
-| `GEMINI_REASONING_MODEL` | `gemini-2.5-pro` | No | Deep reasoning tier for Stage B chronological transcript & Stage C cross-modal synthesis |
+| `GEMINI_FAST_MODEL` | `gemini-4-hydrogen` | No | Fast VLM tier for parallel Stage A photo classification & quality checks |
+| `GEMINI_REASONING_MODEL` | `gemini-4-carbon` | No | Deep reasoning tier for Stage B chronological transcript & Stage C cross-modal synthesis |
 | `NEBIUS_API_KEY` | `your_nebius_api_key_here` | Optional | Enables automatic failover on Gemini 429/5xx or unset `GEMINI_API_KEY` |
 | `NEBIUS_BASE_URL` | `https://api.studio.nebius.com/v1` | No | OpenAI-compatible Nebius Token Factory endpoint |
-| `NEBIUS_VLM_MODEL` | `Qwen/Qwen2.5-VL-72B-Instruct` | No | Secondary VLM for Stage A failover |
-| `NEBIUS_LLM_MODEL` | `meta-llama/Llama-3.3-70B-Instruct` | No | Secondary LLM for Stage B/C failover |
+| `NEBIUS_VLM_MODEL` | `nvidia/Nemotron-3.5-Super-VL` | No | Secondary VLM for Stage A failover |
+| `NEBIUS_LLM_MODEL` | `openai/gpt-oss-120b` | No | Secondary LLM for Stage B/C failover |
 | `GRADIUM_API_KEY` | `your_gradium_api_key_here` | Optional | Falls back to `fallback_text` / Gemini/Nebius parsing & text-only gap briefing |
 | `GRADIUM_VOICE_ID` | `default` | No | Gradium streaming TTS voice profile |
 | `TAVILY_API_KEY` | `your_tavily_api_key_here` | Optional | Falls back to curated German regulatory citations in `domain_rules.json` |
@@ -291,8 +291,8 @@ curl -X POST http://localhost:8000/api/v1/evals/run
 
 | Partner / Technology | SDK / Protocol | Role in Repilot |
 | --- | --- | --- |
-| **Google DeepMind Gemini** | `google-genai` | Primary two-tier multimodal engine: `gemini-2.5-flash` (Fast VLM tier) for concurrent pixel-only photo slot sorting & quality inspection; `gemini-2.5-pro` (Deep Reasoning tier) for chronological transcript resolution & cross-modal conflict synthesis. |
-| **Nebius Token Factory** | `openai` / HTTPS (`https://api.studio.nebius.com/v1`) | Automatic secondary failover provider (`Qwen/Qwen2.5-VL-72B-Instruct` VLM + `meta-llama/Llama-3.3-70B-Instruct` LLM) triggered transparently on Gemini 429/5xx errors or when `GEMINI_API_KEY` is unset. |
+| **Google DeepMind Gemini** | `google-genai` | Primary two-tier multimodal engine: `gemini-4-hydrogen` (Fast VLM tier) for concurrent pixel-only photo slot sorting & quality inspection; `gemini-4-carbon` (Deep Reasoning tier) for chronological transcript resolution & cross-modal conflict synthesis. |
+| **Nebius Token Factory** | `openai` / HTTPS (`https://api.studio.nebius.com/v1`) | Automatic secondary failover provider (`nvidia/Nemotron-3.5-Super-VL` VLM + `openai/gpt-oss-120b` LLM) triggered transparently on Gemini 429/5xx errors or when `GEMINI_API_KEY` is unset. |
 | **Gradium Voice AI** | `gradium` | Low-latency Speech-to-Text (Semantic VAD + energy-domain terms) for on-site consultant voice notes/overrides and streaming Text-to-Speech for hands-free gap briefings before leaving the site. |
 | **Tavily Search** | `tavily-python` | Live regulatory citation grounding for high/medium flags (**TRGS 519** asbestos ban, **VDE-AR-N 4100** meter cabinets, **TA Lärm** acoustic setbacks, **§ 14a EnWG** grid controllability), with in-memory caching and curated offline fallbacks. |
 | **ClickHouse Cloud** | `clickhouse-connect` | Analytical telemetry store (`visit_runs` & `eval_benchmarks` `MergeTree` tables) tracking stage latency, provider failover, confidence distributions, and benchmark scorecards—automatically mirrored to `backend/data/store/telemetry.jsonl`. |
@@ -328,4 +328,4 @@ Detailed engineering, API, evaluation, deployment, user-testing, and pitch docum
 2. **Pixel-Only Sorting, Conflict, Readiness Gate & VDE-AR-N 4100 (`0:27–0:57`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, watch the **Pre-Proposal Technical Readiness Gate** update live, flash **Export Checklist JSON**, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
 3. **Asbestos Hazard, Tavily Grounding & Photo Quality Gate (`0:57–1:17`):** Show the **`Welleternit` asbestos** red flag in the collapsible **Flags & Evidence Inspector** with live **Tavily TRGS 519** regulatory citations alongside automated glare/finger-in-frame quality checks.
 4. **Missing Photos, Mobile Field Mode, Offline-Queue & Gradium Voice (`1:17–1:40`):** Confirm missing `HAK`/`Typenschild` slots stay strictly `missing` (`Signature` stays `needs_human`), toggle **Mobile Field Mode** (`430px` frame + **Cellar Offline-Queue** + **Global Installer Templates**), and submit a spoken update via **Gradium Voice Copilot** for live checklist updates and a spoken missing-photo reminder.
-5. **Pretty Pipeline Trace & ClickHouse Evals (`1:40–2:00`):** Flash **Pipeline Trace (Pretty View / Raw JSON)** (`gemini-2.5-flash` / `gemini-2.5-pro` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, 100% zero-hallucination rate, and ClickHouse telemetry.
+5. **Pretty Pipeline Trace & ClickHouse Evals (`1:40–2:00`):** Flash **Pipeline Trace (Pretty View / Raw JSON)** (`gemini-4-hydrogen` / `gemini-4-carbon` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, 100% zero-hallucination rate, and ClickHouse telemetry.

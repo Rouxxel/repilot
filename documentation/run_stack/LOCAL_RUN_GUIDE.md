@@ -55,8 +55,8 @@ Open `backend/.env` and fill in your credentials. **Every partner integration de
 
 | Key | Purpose | If Left Unset |
 | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | Primary multimodal AI (`gemini-2.5-flash` + `gemini-2.5-pro`) | Automatically fails over to Nebius Token Factory |
-| `NEBIUS_API_KEY` | Automatic failover VLM/LLM (`Qwen2.5-VL-72B` + `Llama-3.3-70B`) | Failover disabled; Gemini used directly |
+| `GEMINI_API_KEY` | Primary multimodal AI (`gemini-4-hydrogen` + `gemini-4-carbon`) | Automatically fails over to Nebius Token Factory |
+| `NEBIUS_API_KEY` | Automatic failover VLM/LLM (`Nemotron-3.5-Super-VL` + `gpt-oss-120b`) | Failover disabled; Gemini used directly |
 | `GRADIUM_API_KEY` | Live STT voice notes + streaming TTS gap briefings | Falls back to `fallback_text` command parsing & text-only briefing |
 | `TAVILY_API_KEY` | Live German regulatory search (`TRGS 519`, `VDE-AR-N 4100`, `TA Lärm`, `§ 14a EnWG`) | Uses curated regulatory citations in `backend/src/config/domain_rules.json` |
 | `CLICKHOUSE_ENABLED` | Set `true` + `CLICKHOUSE_HOST` / `PORT=8443` / `USER` / `PASSWORD` for ClickHouse Cloud | Mirrors all telemetry & benchmark scorecards to `backend/data/store/telemetry.jsonl` |
