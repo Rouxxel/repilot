@@ -9,14 +9,13 @@ import {
   Mic,
   Play,
   ShieldAlert,
-  Smartphone,
   Sparkles,
 } from 'lucide-react';
 
 export interface LandingPageProps {
   onLaunchWorkspace: () => void;
   onQuickDemo: () => void;
-  onOpenMobilePreview: () => void;
+  onOpenMobilePreview?: () => void;
   isLaunchingDemo?: boolean;
   firstPresetName?: string | null;
 }
@@ -103,7 +102,6 @@ const TECH_BADGES = [
 export default function LandingPage({
   onLaunchWorkspace,
   onQuickDemo,
-  onOpenMobilePreview,
   isLaunchingDemo = false,
   firstPresetName = null,
 }: LandingPageProps) {
@@ -181,16 +179,6 @@ export default function LandingPage({
                 <span>
                   {isLaunchingDemo ? 'Running Demo Visit…' : 'Try 1-Click Demo Visit'}
                 </span>
-              </button>
-
-              <button
-                type="button"
-                data-testid="landing-mobile-preview-btn"
-                onClick={onOpenMobilePreview}
-                className="inline-flex items-center gap-1.5 rounded-xl border-[1.5px] border-[#C8E2DC] bg-white px-4 py-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#0D9488] hover:text-[#0F766E]"
-              >
-                <Smartphone className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
-                <span>Mobile Field Preview</span>
               </button>
             </div>
 

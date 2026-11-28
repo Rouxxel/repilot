@@ -945,70 +945,90 @@ export default function App() {
 
       {/* Top Brand, Integration Health & Readiness Header (Frosted Eco-Glass) */}
       <header className="sticky top-0 z-30 border-b border-[#C8E2DC] bg-white/85 text-[#0F172A] backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(13,148,136,0.12)] pt-safe">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('home')}
-              aria-label="Go to Repilot Overview"
-              className="group flex items-center gap-3 min-w-0 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2"
-            >
-              <img
-                src="/repilot-logo.png"
-                alt="Repilot logo"
-                className="h-9 w-9 shrink-0 rounded-full object-contain drop-shadow-xs transition group-hover:scale-105"
-              />
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="truncate text-base font-semibold tracking-tight text-[#0F172A] group-hover:text-[#0F766E] transition sm:text-lg">
+        <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 space-y-2.5">
+          {/* Row 1: Brand on Left, Partner Health Pills & Theme Toggle on Right */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                aria-label="Go to Repilot Overview"
+                className="group flex items-center gap-3 min-w-0 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2"
+              >
+                <img
+                  src="/repilot-logo.png"
+                  alt="Repilot logo"
+                  className="h-9 w-9 shrink-0 rounded-full object-contain drop-shadow-xs transition group-hover:scale-105"
+                />
+                <div className="min-w-0">
+                  <h1 className="truncate text-base font-bold tracking-tight text-[#0F172A] group-hover:text-[#0F766E] transition sm:text-lg">
                     Repilot
                   </h1>
-                  <span className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
-                    Site Visit Copilot
-                  </span>
+                  <p className="truncate text-xs text-[#475569]">
+                    PV, Battery &amp; Heat Pump Multimodal Checklist Engine
+                  </p>
                 </div>
-                <p className="truncate text-xs text-[#475569]">
-                  PV, Battery &amp; Heat Pump Multimodal Checklist Engine
-                </p>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {/* Partner Integration Health Pills */}
+              <div
+                aria-label="Partner integration status"
+                className="hidden lg:flex items-center gap-1.5"
+              >
+                {backendOffline ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
+                    <WifiOff className="h-3 w-3" aria-hidden="true" />
+                    Backend Offline
+                  </span>
+                ) : (
+                  partnerPills.map((pill) => (
+                    <span
+                      key={pill.id}
+                      data-testid={`health-pill-${pill.id}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                        pill.active
+                          ? 'border-[#0D9488]/30 bg-[#CCFBF1]/70 text-[#0F766E]'
+                          : 'border-[#D8EAE6] bg-[#F4FBF9] text-[#475569]'
+                      }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          pill.active ? 'bg-[#0D9488]' : 'bg-slate-400'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      {pill.label}
+                    </span>
+                  ))
+                )}
               </div>
-            </button>
+
+              <button
+                type="button"
+                data-testid="theme-toggle-btn"
+                aria-pressed={isDarkMode}
+                aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                onClick={() => setIsDarkMode((prev) => !prev)}
+                className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+                  isDarkMode
+                    ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
+                    : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
+                }`}
+              >
+                {isDarkMode ? (
+                  <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </div>
 
-          {/* Partner Integration Health Pills */}
-          <div
-            aria-label="Partner integration status"
-            className="hidden xl:flex items-center gap-1.5"
-          >
-            {backendOffline ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
-                <WifiOff className="h-3 w-3" aria-hidden="true" />
-                Backend Offline
-              </span>
-            ) : (
-              partnerPills.map((pill) => (
-                <span
-                  key={pill.id}
-                  data-testid={`health-pill-${pill.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                    pill.active
-                      ? 'border-[#0D9488]/30 bg-[#CCFBF1]/70 text-[#0F766E]'
-                      : 'border-[#D8EAE6] bg-[#F4FBF9] text-[#475569]'
-                  }`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      pill.active ? 'bg-[#0D9488]' : 'bg-slate-400'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  {pill.label}
-                </span>
-              ))
-            )}
-          </div>
-
-          {/* Desktop Workspace Mode Switcher & Mobile Field Mode Toggle */}
-          <div className="flex items-center gap-2">
+          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar */}
+          <div className="flex items-center justify-start">
             <nav
               aria-label="Primary workspace views"
               className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
@@ -1092,46 +1112,6 @@ export default function App() {
                 Evals &amp; Telemetry
               </button>
             </nav>
-
-            <button
-              type="button"
-              data-testid="mobile-field-mode-toggle"
-              aria-pressed={isMobileFieldMode}
-              aria-label={isMobileFieldMode ? 'Switch to desktop view' : 'Switch to mobile view'}
-              title={isMobileFieldMode ? 'Switch to desktop view' : 'Switch to mobile view'}
-              onClick={() => setIsMobileFieldMode((prev) => !prev)}
-              className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
-                isMobileFieldMode
-                  ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
-                  : 'border-[#9EC4B8] bg-white text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
-              }`}
-            >
-              {isMobileFieldMode ? (
-                <Monitor className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />
-              ) : (
-                <Smartphone className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              data-testid="theme-toggle-btn"
-              aria-pressed={isDarkMode}
-              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-              onClick={() => setIsDarkMode((prev) => !prev)}
-              className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
-                isDarkMode
-                  ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
-                  : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
-              }`}
-            >
-              {isDarkMode ? (
-                <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
-              )}
-            </button>
           </div>
         </div>
 
