@@ -483,3 +483,139 @@
   - [ ] Root `README.md` and all four specialized `documentation/docs/<topic>/*.md` files exist, embed Mermaid diagrams and valid relative links to `documentation/docs/diagrams/*.png`, and contain zero `TODO` placeholders or hardcoded secrets.
   - [ ] Zero references to temporary planning notes or legacy `"REST API Template"` / `"example_router"` wording appear anywhere in the documentation, and all CLI commands match `.factory/TECH_STACK.md`.
 - **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/api/APIS_AND_INTEGRATIONS.md','documentation/docs/evaluation/EVALUATION_AND_SECURITY.md','documentation/docs/pitch/DEMO_AND_PITCH.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('Specialized docs verified')"`
+
+---
+
+## Follow-ups: Reonic + Frutiger Eco UI Revamp, Brand Assets, Polish Fixes & Past Inspections
+**Goal:** Replace default branding with transparent Frutiger Eco logo/favicon assets (fixing backend `/favicon.ico` 404), fix tag underscores, auto-growing textareas, and Pretty/Raw JSON toggle, apply the Reonic + restrained Frutiger Eco design system with clear widget differentiation and a fixed collapsible Flags & Evidence Inspector, and expose Past Inspections in the UI.
+
+### [F-01] Generate Transparent Frutiger Eco Logo & Favicon Assets + Fix Backend `/favicon.ico` 404
+- **Status:** `DONE`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03`
+- **Conflicts With:** `None`
+- **Type:** `BUGFIX`
+- **Target Files:**
+  - `frontend/public/repilot-logo.png` (create — 256×256 transparent circular emblem)
+  - `frontend/public/favicon-32x32.png` (create — 32×32 transparent PNG)
+  - `frontend/public/apple-touch-icon.png` (create — 180×180 transparent PNG)
+  - `frontend/public/favicon.ico` (create — multi-size 16×16/32×32/48×48 ICO)
+  - `frontend/index.html` (modify — wire favicon & apple-touch-icon links)
+  - `backend/main.py` (modify — add `GET /favicon.ico` returning the icon with HTTP 200 instead of 404)
+  - `backend/tests/test_foundation_and_branding.py` (modify — assert `GET /favicon.ico` returns 200)
+- **Acceptance Criteria:**
+  - [ ] All PNG/ICO assets are cleanly extracted from the circular Frutiger Eco emblem with true alpha transparency (no checkerboard background) and exact target dimensions.
+  - [ ] `GET /favicon.ico` on FastAPI returns HTTP `200` with `image/x-icon` (or `image/png`) instead of `404 Not Found`.
+- **Verification Command:** `python -m pytest backend/tests/test_foundation_and_branding.py -q && npm --prefix frontend run build`
+
+### [F-02] Fix Tag Underscores, Auto-Growing Textareas & Pretty/Raw JSON Stage Viewer
+- **Status:** `DONE`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M3-04`
+- **Conflicts With:** `None`
+- **Type:** `BUGFIX`
+- **Target Files:**
+  - `frontend/src/utils/formatters.ts` (create — human-readable label formatter stripping `_` underscores)
+  - `frontend/src/components/checklist/ImageSlotDropzone.tsx` (modify — format quality issue tags without underscores)
+  - `frontend/src/components/checklist/ItemCard.tsx` (modify — auto-growing `Freetext` textareas + human-readable tags)
+  - `frontend/src/components/inspector/PipelineTracePanel.tsx` (modify — Pretty View default + Raw JSON toggle + human-readable stage/metric labels)
+  - `frontend/src/components/inspector/FlagsAndEvidenceSidebar.tsx` (modify — human-readable pillar & category tags)
+  - `frontend/src/__tests__/ChecklistTreeView.test.tsx` (modify — verify auto-grow textarea & underscore-free tags)
+  - `frontend/src/__tests__/InspectorPanels.test.tsx` (modify — verify Pretty View / Raw JSON toggle & underscore-free stage/pillar labels)
+- **Acceptance Criteria:**
+  - [ ] Zero raw `snake_case` underscore tags (`fingers_in_frame`, `checklist_index`, `needs_human`, etc.) appear in rendered pills/badges.
+  - [ ] `Freetext` textareas dynamically grow with their text content without clipping into a cramped fixed-height scrollbar.
+  - [ ] `PipelineTracePanel` defaults to a clean **Pretty View** (structured metric cards & readable lists) with a 1-click toggle to **Raw JSON**.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-03] Apply Reonic + Frutiger Eco Visual Identity, Widget Separation & Fixed Collapsible Flags Inspector
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-01, F-02`
+- **Conflicts With:** `F-04`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/index.css` (modify — Frutiger Eco + Reonic color tokens, eco-mint canvas `#F4FBF9`, `tabular-nums`, glass utilities, crisp card separation)
+  - `frontend/src/App.tsx` (modify — Frutiger Eco logo in header, Reonic + Frutiger Eco palette, distinct widget surfaces, fixed expandable/retractable right-edge Flags & Evidence Inspector rail on desktop)
+  - `frontend/src/components/inspector/FlagsAndEvidenceSidebar.tsx` (modify — desktop collapsible/fixed rail support + distinct header/surface styling)
+  - `frontend/src/components/checklist/ChecklistTreeView.tsx` (modify — refined Reonic + Frutiger Eco card differentiation & `tabular-nums`)
+  - `frontend/src/components/upload/VisitSetupPanel.tsx` (modify — refined Reonic + Frutiger Eco visual polish)
+  - `frontend/src/components/evals/EvalDashboard.tsx` (modify — refined Reonic + Frutiger Eco visual polish & `tabular-nums`)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — verify fixed Flags Inspector expand/collapse toggle & header logo)
+- **Acceptance Criteria:**
+  - [ ] App uses the transparent Frutiger Eco logo in the header, `#F4FBF9` eco-mint canvas, `#0D9488` teal-emerald primary actions, `#0284C7`/`#CCFBF1` sky-aqua accents, `#D97706` solar/thermal accents, `tabular-nums`, and crisp `1.5px` widget borders so panels never blend together.
+  - [ ] `Flags & Evidence Inspector` stays fixed at the right edge on desktop (`lg:`), can be expanded and retracted in one click, and displays a live unresolved count badge even when retracted.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-04] Build Dedicated Past Inspections Screen, Delete Visit Endpoint & On-Site Mobile Field Mode Toggle
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-03`
+- **Conflicts With:** `F-03`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/resources/store/visit_store.py` (modify — add safe `delete_visit(visit_id)` removing persisted JSON & visit uploads dir)
+  - `backend/src/api_endpoints/routers/visits/visit_router.py` (modify — add `DELETE /api/v1/visits/{visit_id}` returning 200 `{deleted: true, visitId}` or 404)
+  - `backend/tests/test_visits_api.py` (modify — test `DELETE /api/v1/visits/{visit_id}` success & 404)
+  - `frontend/src/api/client.ts` (modify — add `deleteVisit(visitId)`)
+  - `frontend/src/components/history/PastInspectionsView.tsx` (create — dedicated Past Inspections screen with search/filter, status & conflict/missing/photo badges, timestamps, refresh, 1-click Open Inspection, and Delete with confirmation)
+  - `frontend/src/components/checklist/ImageSlotDropzone.tsx` (modify — add dedicated 1-tap rear-camera `capture="environment"` trigger alongside gallery picker)
+  - `frontend/src/components/upload/VisitSetupPanel.tsx` (modify — add dedicated 1-tap rear-camera `capture="environment"` button alongside multi-photo picker)
+  - `frontend/src/App.tsx` (modify — add `Past Inspections` top navigation tab, load `listVisits()` on mount & after analysis, open via `getVisit(id)`, delete via `deleteVisit(id)`, add **Mobile Field Mode / Desktop Mode** header toggle forcing mobile field ergonomics + bottom thumb bar & `capture="environment"` quick camera capture)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — verify Past Inspections tab listing/reopen/delete and Mobile Field Mode toggle)
+- **Acceptance Criteria:**
+  - [ ] `DELETE /api/v1/visits/{visit_id}` safely removes the saved visit JSON and its uploaded photo directory (returning 404 if unknown).
+  - [ ] Users have a dedicated **Past Inspections** screen in the top navigation bar listing all persisted inspections from `GET /api/v1/visits` (newest first) with search, status/conflict/missing/photo counts, 1-click reopen, and delete with confirmation.
+  - [ ] A 1-click **Mobile Field Mode** button in the top header switches the workspace into an on-site phone layout (`max-w-[430px]` with sticky bottom thumb bar, Voice Copilot, Flags bottom sheet, and rear-camera `capture="environment"` capture) and toggles back to Desktop Planner Mode cleanly.
+  - [ ] All backend and frontend lint, test, and build checks pass cleanly.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_visits_api.py -q && npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-05] Build Product Landing Page, Pre-Proposal Readiness Gate & 1-Click Export Checklist JSON
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-04`
+- **Conflicts With:** `F-06`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/components/landing/LandingPage.tsx` (create — modern clean-energy SaaS landing page in Reonic + Frutiger Eco style with hero logo, "Launch Copilot" / "Try Demo Preset" CTAs, 4-pillar capability cards, tech-stack badges, and instant entry into workspace)
+  - `frontend/src/utils/checklistExport.ts` (create — builds interoperable populated Checklist JSON export with values, confidence, evidence refs, and unresolved flags + triggers browser download)
+  - `frontend/src/App.tsx` (modify — add Home/Landing view toggle via header logo, live **Pre-Proposal Technical Readiness Gate** pill/banner (`Blocked` / `Needs Evidence` / `Ready for Quote` + `%` + time saved), and 1-click **Export Checklist JSON** button)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — verify Landing Page -> Launch Copilot transition, Pre-Proposal Gate status calculation, and Export Checklist JSON action)
+- **Acceptance Criteria:**
+  - [ ] Clean SaaS-style Product Landing Page introduces Repilot as an independent hackathon prototype in tune with installer workflows, with 1-click entry to the live workspace or demo presets (existing `App.test.tsx` & `AppWorkspace.test.tsx` remain green).
+  - [ ] Active Visit header displays a live **Pre-Proposal Technical Readiness Gate** (`Blocked`, `Needs Evidence`, or `Ready for Quote`) that updates live when conflicts are resolved or fields are filled.
+  - [ ] Clicking **Export Checklist JSON** downloads a clean, generically named interoperable checklist JSON payload containing filled answers, evidence citations, and unresolved flags.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-06] Add Global Installer Template Switcher & Cellar Offline-Queue Resilience
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-05`
+- **Conflicts With:** `F-05`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/data/installerTemplates.ts` (create — alternative installer-defined checklist JSON templates such as LATAM Residential Solar + Wallbox & Commercial PV/Battery to demonstrate global zero-hardcode schema adaptability)
+  - `frontend/src/utils/offlineQueue.ts` (create — browser `localStorage`/in-memory offline capture queue for cellar photos & voice notes with automatic sync when connection returns)
+  - `frontend/src/components/upload/VisitSetupPanel.tsx` (modify — add 1-click **"Load Alternative Installer Template"** selector proving any installer's checklist JSON works out of the box)
+  - `frontend/src/App.tsx` (modify — wire live `online`/`offline` listener + optional **"Offline Cellar Mode"** simulation toggle in Mobile Field Mode showing queued items and auto-syncing on reconnect)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — verify alternative template selection and offline queue + reconnect auto-sync)
+- **Acceptance Criteria:**
+  - [ ] Users can load an alternative global installer checklist JSON template in 1 click inside `VisitSetupPanel` without changing any backend code.
+  - [ ] When offline (real `navigator.onLine === false` or simulated Offline Cellar toggle), captured notes/photos queue cleanly with a **"Queued for Auto-Sync"** indicator and flush automatically upon reconnecting.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-07] Update All Documentation & 2-Minute Demo Script for Follow-Up Features (`F-01`–`F-06`)
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-06`
+- **Conflicts With:** `None`
+- **Type:** `DOCS`
+- **Target Files:**
+  - `README.md` (modify — reflect Landing Page, Past Inspections + Delete, Mobile Field Mode + rear camera, Pre-Proposal Readiness Gate, Export Checklist JSON, Global Installer Templates, and Cellar Offline-Queue)
+  - `documentation/docs/pitch/DEMO_AND_PITCH.md` (modify — weave in Zero-Click Site Capture, Pre-Proposal Readiness Gate, Export Checklist JSON, Global Template proof, and Cellar Offline-Queue into the 3-min raw -> 2-min final script)
+  - `documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md` (modify — document `DELETE /api/v1/visits/{id}`, Offline Cellar Queue, and generic Checklist JSON export)
+  - `documentation/docs/api/APIS_AND_INTEGRATIONS.md` (modify — document `GET /favicon.ico` and `DELETE /api/v1/visits/{visit_id}`)
+  - `documentation/run_stack/END_TO_END_USER_TESTING.md` (modify — add user test steps for Landing Page, Past Inspections + Delete, Mobile Field Mode, Pre-Proposal Gate, Export Checklist JSON, Global Templates, and Offline Cellar Queue)
+- **Acceptance Criteria:**
+  - [ ] All documentation files accurately reflect the full shipped feature set with zero references to `ui-revamp.md`, `zexample_to_change/`, `initial_idea.md`, or `TODO` placeholders.
+- **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/pitch/DEMO_AND_PITCH.md','documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/api/APIS_AND_INTEGRATIONS.md','documentation/run_stack/END_TO_END_USER_TESTING.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('All follow-up docs verified')"`
