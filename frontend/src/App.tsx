@@ -40,6 +40,7 @@ import {
 import ChecklistTreeView from './components/checklist/ChecklistTreeView';
 import type { ImageSlotTarget } from './components/checklist/ImageSlotDropzone';
 import type { ItemUpdateOptions } from './components/checklist/ItemCard';
+import EvalDashboard from './components/evals/EvalDashboard';
 import FollowupDrawer from './components/followup/FollowupDrawer';
 import EvidenceModal from './components/inspector/EvidenceModal';
 import FlagsAndEvidenceSidebar from './components/inspector/FlagsAndEvidenceSidebar';
@@ -899,21 +900,7 @@ export default function App() {
         )}
 
         {activeTab === 'evals' && (
-          <section
-            aria-labelledby="evals-dashboard-heading"
-            className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
-          >
-            <h2
-              id="evals-dashboard-heading"
-              className="text-sm font-semibold text-reonic-navy"
-            >
-              Synthetic Benchmarks &amp; ClickHouse Telemetry
-            </h2>
-            <p className="mt-2 text-xs text-slate-600">
-              Evaluate field accuracy, ImagePart slot precision, conflict recall,
-              and zero-hallucination guarantees across ground-truth site visits.
-            </p>
-          </section>
+          <EvalDashboard activePipelineTrace={visit?.pipelineTrace ?? []} />
         )}
       </main>
 
