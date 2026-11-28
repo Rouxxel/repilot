@@ -220,9 +220,17 @@ def render_detail(repo_root: Path, session_id: str) -> str:
     if reports:
         lines.append(f"\n{CYN}reports{RESET} ({len(reports)}):")
         for r in reports[-3:]:
+            detail = (
+                r.get("blockedReason")
+                or r.get("ciDetails")
+                or r.get("testResults")
+                or r.get("prUrl")
+                or ""
+            )
+            ci_tag = f" [CI:{r['ciStatus']}]" if r.get("ciStatus") else ""
             lines.append(
                 f"  {DIM}{r.get('at', r.get('createdAt', '?')):<21}{RESET} "
-                f"{r.get('status', '?')} - {' '.join(str(r.get('summary', '')).split())[:110]}"
+                f"{r.get('status', '?')}{ci_tag} - {' '.join(str(detail).split())[:110]}"
             )
     wt = s.get("worktreePath")
     if wt and not s.get("_archived") and s.get("status") == "IN_PROGRESS":

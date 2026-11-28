@@ -33,13 +33,13 @@ Supported hosts and the file each one reads:
     kiro         -> <repo>/.kiro/settings/mcp.json     (key: mcpServers)
     devin        -> <repo>/.devin/mcp_config.local.json (key: mcpServers;
                     the gitignored local variant, since paths are machine-specific)
-    antigravity  -> <repo>/.agents/mcp_config.json     (key: mcpServers)
+    antigravity  -> <repo>/.agents/plugins/factory-loop/mcp_config.json (key: mcpServers)
     codex        -> $CODEX_HOME/config.toml, default ~/.codex/config.toml
                     (global, affects every project; only used when named explicitly)
 
-Skill folders used for adapter skills:
+Skill folders used for adapter skills (Antigravity discovers plugin skills natively):
     claude -> .claude/skills/   kiro -> .kiro/skills/
-    devin  -> .devin/skills/    antigravity -> .agents/skills/
+    devin  -> .devin/skills/
 
 After installing, restart or reload the AI tool (most tools only read MCP
 config at startup) and approve the server if the tool asks you to. The written
@@ -83,13 +83,12 @@ JSON_HOSTS = {
     "vscode": (Path(".vscode") / "mcp.json", "servers"),
     "kiro": (Path(".kiro") / "settings" / "mcp.json", "mcpServers"),
     "devin": (Path(".devin") / "mcp_config.local.json", "mcpServers"),
-    "antigravity": (Path(".agents") / "mcp_config.json", "mcpServers"),
+    "antigravity": (Path(".agents") / "plugins" / "factory-loop" / "mcp_config.json", "mcpServers"),
 }
 SKILL_DIRS = {
     "claude": Path(".claude") / "skills",
     "kiro": Path(".kiro") / "skills",
     "devin": Path(".devin") / "skills",
-    "antigravity": Path(".agents") / "skills",
 }
 ALL_HOSTS = [*JSON_HOSTS, "codex"]
 
@@ -121,10 +120,19 @@ def detect_hosts(repo: Path) -> list[str]:
         "kiro": [".kiro"],
         "devin": [".devin"],
         # .agents/ itself always exists (this plugin lives there), so look for other signals.
-        "antigravity": ["GEMINI.md", ".agents/mcp_config.json", ".agents/rules", ".agents/skills",
-                        Path.home() / ".gemini" / "config"],
+        "antigravity": [
+            "GEMINI.md",
+            ".agents/plugins/factory-loop/mcp_config.json",
+            ".agents/mcp_config.json",
+            ".agents/rules",
+            ".agents/skills",
+            Path.home() / ".gemini" / "config",
+        ],
     }
-    return [h for h, names in checks.items() if any((repo / n).exists() for n in names)]
+    return [
+        h for h, names in checks.items()
+        if any((n if isinstance(n, Path) else repo / n).exists() for n in names)
+    ]
 
 
 def write_text(path: Path, text: str, dry_run: bool) -> None:

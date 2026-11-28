@@ -108,6 +108,7 @@ HOST_CONFIG_FILES = (
     ".kiro/settings/mcp.json",
     ".devin/mcp_config.local.json",
     ".agents/mcp_config.json",
+    ".agents/plugins/factory-loop/mcp_config.json",
 )
 STATE_START, STATE_END = "<!-- factory:sessions:start -->", "<!-- factory:sessions:end -->"
 INCIDENTS_START, INCIDENTS_END = "<!-- factory:incidents:start -->", "<!-- factory:incidents:end -->"
