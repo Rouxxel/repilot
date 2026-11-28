@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+  --color-reonic-navy: #0b1a4a;
+  --color-reonic-cobalt: #132b78;
+  --color-reonic-pv: #92d050;
+  --color-reonic-slate: #425889;
+  --color-reonic-callout: #fdf5e1;
+}
+
+:root {
+  --reonic-navy: #0b1a4a;
+  --reonic-cobalt: #132b78;
+  --reonic-pv-green: #92d050;
+  --reonic-hp-slate: #425889;
+  --reonic-warm-callout: #fdf5e1;
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    font-family:
+      Inter,
+      ui-sans-serif,
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+}
+
+/* Safe-area padding helpers for mobile notch & home-indicator bars */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.mb-safe-nav {
+  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+}
