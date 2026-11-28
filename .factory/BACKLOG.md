@@ -29,7 +29,7 @@
 **Goal:** Establish a clean, de-templated `backend/` and mobile-first `frontend/` monorepo with automated GitHub Actions CI and locked Pydantic/TypeScript data contracts.
 
 ### [M1-01] Rename `python_rest_api_template/` to `backend/`, Remove Redis, and Scrub Template Branding
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `None`
 - **Conflicts With:** `None`
@@ -68,7 +68,7 @@
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_foundation_and_branding.py -q`
 
 ### [M1-02] Scaffold Mobile-First `frontend/` (React 19 + Vite 6 + TypeScript + Tailwind CSS v4 + Vitest)
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `M1-01`
 - **Conflicts With:** `None`
@@ -97,7 +97,7 @@
 - **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
 
 ### [M1-03] Add GitHub Actions CI Workflow for Backend & Frontend
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `M1-01, M1-02`
 - **Conflicts With:** `None`
@@ -115,7 +115,7 @@
 - **Verification Command:** `python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml', encoding='utf-8'))" && python -m pytest backend/tests -q && npm --prefix frontend run test`
 
 ### [M1-04] Lock Shared Checklist, Visit, Trace & Evaluation Data Contracts + Local Visit Store
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `M1-03`
 - **Conflicts With:** `None`

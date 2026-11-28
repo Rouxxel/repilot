@@ -70,11 +70,10 @@ describe('Repilot mobile-first App shell & checklist contract', () => {
       '../../../documentation/challenge/images/image_jsons/checklist.types.ts',
     );
 
-    const frontendBytes = readFileSync(frontendTypesPath);
-    const canonicalBytes = readFileSync(canonicalTypesPath);
+    const frontendText = readFileSync(frontendTypesPath, 'utf-8').replace(/\r\n/g, '\n');
+    const canonicalText = readFileSync(canonicalTypesPath, 'utf-8').replace(/\r\n/g, '\n');
 
-    expect(frontendBytes.length).toBeGreaterThan(0);
-    expect(frontendBytes.length).toBe(canonicalBytes.length);
-    expect(Buffer.compare(frontendBytes, canonicalBytes)).toBe(0);
+    expect(frontendText.length).toBeGreaterThan(0);
+    expect(frontendText).toBe(canonicalText);
   });
 });

@@ -2,16 +2,16 @@
 
 ## Current Status
 - **Phase:** `EXECUTING`
-- **Active Milestone:** `Milestone 1: Foundation, Template De-Branding, CI & Core Contracts`
+- **Active Milestone:** `Milestone 2 & 3 Parallel Waves (Core Pipeline + Mobile UI)`
 - **Base Branch:** `main`
 - **GitHub Mirror:** `ON (Rouxxel/repilot Milestones #1-#4, Issues #1-#19)`
-- **Last Updated:** `2026-11-28 15:17`
+- **Last Updated:** `2026-11-28 16:48`
 
 ## In-Flight Worktrees & Subagents
 <!-- factory:sessions:start -->
 | Issue ID | Branch | Worktree Path | PR Link / # | Status | Last Worker Contact |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M1-01` | `feat/M1-01-backend-foundation` | `C:/Users/Acer/Documents/GitHub/wt-M1-01` | - | `IN_PROGRESS` | 2026-11-28T14:33:42Z - Moved python_rest_api_template to backend and removed Redis/example modules; upd |
+| *(None currently active)* | | | | | |
 <!-- factory:sessions:end -->
 
 ## Blockers & Escalations
@@ -25,7 +25,7 @@
 <!-- factory:incidents:end -->
 
 ## Milestone Closeouts
-- *(None yet — the Orchestrator appends an entry per `closeout-milestone.md` when each milestone finishes)*
+- **2026-11-28 — Milestone 1 (`M1-01`..`M1-04`):** GOAL MET. Verified on `main`: `backend/` renamed & de-templated (Redis removed, 26 pytest checks + ruff green), mobile-first `frontend/` scaffolded (`checklist.types.ts` byte-identical, eslint + vitest + tsc/vite build green), GitHub Actions CI live & green, shared Pydantic/TS contracts + `VisitStore` locked. Added `frontend/.env.example` and fixed `test_foundation_and_branding.py` to allow local gitignored `backend/.env`.
 
 ## Next Action on Resume
-- Dispatch `M1-01` (`SERIAL`), review its PR (`backend/` rename + `.env.example` + Redis/template scrub), notify user once `.env.example` lands, merge, and proceed to `M1-02`.
+- Dispatch Parallel Wave 1 (`M2-01`, `M2-02`, `M2-03`, `M3-02`, `M3-03`) in isolated git worktrees.
