@@ -1244,41 +1244,21 @@ export default function App() {
           </div>
         </div>
 
-        {/* Active Visit Status & Quick Actions Sub-Header (Frosted Eco-Glass Strip) */}
+        {/* Active Visit Status & Quick Actions Sub-Header (Clean 2-Tier Structured Bar) */}
         {visit && (
           <div className="relative border-t border-[#B8DDD5] bg-[#EBF8F5]/85 backdrop-blur-md before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-[#0D9488] before:to-[#0284C7]">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
-              <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="truncate text-xs font-semibold text-[#0F172A]">
-                  {visit.name}
-                </span>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
-                  <span
-                    data-testid="summary-filled-chip"
-                    className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 font-semibold text-[#0F766E]"
-                  >
-                    {visitMetrics.filled}/{visitMetrics.total} Filled
-                  </span>
-                  {visitMetrics.conflicts > 0 && (
-                    <span
-                      data-testid="summary-conflict-chip"
-                      className="rounded-full border border-red-200 bg-[#FEF2F2] px-2.5 py-0.5 font-semibold text-[#DC2626]"
-                    >
-                      {visitMetrics.conflicts} Conflict
-                      {visitMetrics.conflicts > 1 ? 's' : ''}
-                    </span>
-                  )}
-                  <span
-                    data-testid="summary-missing-chip"
-                    className="rounded-full border border-indigo-200 bg-[#EEF2FF] px-2.5 py-0.5 font-semibold text-[#4F46E5]"
-                  >
-                    {visitMetrics.missing} Missing
+            <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 space-y-2">
+              {/* Tier 1: Visit Title + Readiness Gate on Left, Unified Metrics Strip on Right */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0">
+                  <span className="truncate text-xs font-bold tracking-tight text-[#0F172A] sm:text-sm">
+                    {visit.name}
                   </span>
                   {readinessGate && (
                     <span
                       data-testid="readiness-gate-badge"
                       title={readinessGate.blockerSummary}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                         readinessGate.status === 'blocked'
                           ? 'border-red-300 bg-[#FEF2F2] text-[#DC2626]'
                           : readinessGate.status === 'needs_evidence'
@@ -1294,9 +1274,9 @@ export default function App() {
                         <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
                       )}
                       <span>{readinessGate.label}</span>
-                      <span className="opacity-75">·</span>
+                      <span className="opacity-70">·</span>
                       <span>{readinessGate.readinessPercent}%</span>
-                      <span className="hidden xl:inline opacity-75">·</span>
+                      <span className="hidden xl:inline opacity-70">·</span>
                       <span className="hidden xl:inline font-medium">
                         {readinessGate.blockerSummary}
                       </span>
@@ -1307,89 +1287,119 @@ export default function App() {
                     </span>
                   )}
                 </div>
+
+                {/* Unified Compact Metrics Strip */}
+                <div className="inline-flex flex-wrap items-center divide-x divide-[#C8E2DC] rounded-lg border border-[#C8E2DC] bg-white/80 text-[11px] font-semibold tabular-nums">
+                  <span
+                    data-testid="summary-filled-chip"
+                    className="px-2.5 py-0.5 text-[#0F766E]"
+                  >
+                    {visitMetrics.filled}/{visitMetrics.total} Filled
+                  </span>
+                  {visitMetrics.conflicts > 0 && (
+                    <span
+                      data-testid="summary-conflict-chip"
+                      className="px-2.5 py-0.5 text-[#DC2626]"
+                    >
+                      {visitMetrics.conflicts} Conflict
+                      {visitMetrics.conflicts > 1 ? 's' : ''}
+                    </span>
+                  )}
+                  <span
+                    data-testid="summary-missing-chip"
+                    className="px-2.5 py-0.5 text-[#4F46E5]"
+                  >
+                    {visitMetrics.missing} Missing
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  data-testid="offline-cellar-toggle"
-                  aria-pressed={isOfflineSimulated}
-                  onClick={() => setIsOfflineSimulated((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
-                    isOfflineSimulated
-                      ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-xs hover:bg-amber-200/80'
-                      : 'border-[#C8E2DC] bg-white/90 text-[#0F172A] hover:border-amber-400 hover:text-amber-800'
-                  }`}
-                >
-                  <WifiOff
-                    className={`h-3 w-3 ${
-                      isOfflineSimulated ? 'text-[#D97706]' : 'text-[#475569]'
+              {/* Tier 2: Grouped Utility Toolbar (Left) + Primary Actions (Right) */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#C8E2DC] bg-white/75 p-1">
+                  <button
+                    type="button"
+                    data-testid="offline-cellar-toggle"
+                    aria-pressed={isOfflineSimulated}
+                    onClick={() => setIsOfflineSimulated((prev) => !prev)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                      isOfflineSimulated
+                        ? 'bg-amber-100 text-amber-950 shadow-xs hover:bg-amber-200/80'
+                        : 'text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]'
                     }`}
-                    aria-hidden="true"
-                  />
-                  {isOfflineSimulated ? 'Offline Cellar: ON' : 'Offline Cellar'}
-                </button>
+                  >
+                    <WifiOff
+                      className={`h-3 w-3 ${
+                        isOfflineSimulated ? 'text-[#D97706]' : 'text-[#475569]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    {isOfflineSimulated ? 'Offline Cellar: ON' : 'Offline Cellar'}
+                  </button>
 
-                <button
-                  type="button"
-                  data-testid="export-checklist-json-btn"
-                  onClick={handleExportChecklistJson}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
-                >
-                  <Download className="h-3 w-3 text-[#0D9488]" aria-hidden="true" />
-                  Export Checklist JSON
-                </button>
+                  <button
+                    type="button"
+                    data-testid="export-checklist-json-btn"
+                    onClick={handleExportChecklistJson}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F766E] transition"
+                  >
+                    <Download className="h-3 w-3 text-[#0D9488]" aria-hidden="true" />
+                    Export JSON
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('visit');
-                    setShowSetup((prev) => !prev);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
-                >
-                  {showSetup ? (
-                    <>
-                      <ArrowLeft className="h-3 w-3 text-[#0D9488]" />
-                      Back to Visit
-                    </>
-                  ) : (
-                    <>
-                      <FolderPlus className="h-3 w-3 text-[#0D9488]" />
-                      New Visit / Presets
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    disabled={isAnalyzing}
+                    onClick={() => void handleReanalyzeVisit()}
+                    className="hidden sm:inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F766E] disabled:opacity-50 transition"
+                  >
+                    <RefreshCw
+                      className={`h-3 w-3 text-[#0D9488] ${isAnalyzing ? 'animate-spin' : ''}`}
+                    />
+                    Re-Analyze
+                  </button>
 
-                <button
-                  type="button"
-                  disabled={isAnalyzing}
-                  onClick={() => void handleReanalyzeVisit()}
-                  className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-50 transition"
-                >
-                  <RefreshCw
-                    className={`h-3 w-3 text-[#0D9488] ${isAnalyzing ? 'animate-spin' : ''}`}
-                  />
-                  Re-Analyze
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTab('visit');
+                      setShowSetup((prev) => !prev);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F766E] transition"
+                  >
+                    {showSetup ? (
+                      <>
+                        <ArrowLeft className="h-3 w-3 text-[#0D9488]" />
+                        Back to Visit
+                      </>
+                    ) : (
+                      <>
+                        <FolderPlus className="h-3 w-3 text-[#0D9488]" />
+                        New Visit
+                      </>
+                    )}
+                  </button>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => setIsVoiceOpen(true)}
-                  className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-sky-700 transition"
-                >
-                  <Mic className="h-3 w-3 text-[#CCFBF1]" />
-                  Voice Copilot
-                </button>
+                <div className="hidden lg:flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsVoiceOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-sky-700 transition"
+                  >
+                    <Mic className="h-3.5 w-3.5 text-[#CCFBF1]" />
+                    Voice Copilot
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setIsFollowupOpen(true)}
-                  className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[#0D9488] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E] transition"
-                >
-                  <Mail className="h-3 w-3 text-[#CCFBF1]" />
-                  Follow-Up
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsFollowupOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E] transition"
+                  >
+                    <Mail className="h-3.5 w-3.5 text-[#CCFBF1]" />
+                    Follow-Up
+                  </button>
+                </div>
               </div>
             </div>
           </div>
