@@ -345,7 +345,11 @@ async def get_visit_photo(request: Request, visit_id: str, photo_id: str) -> Res
         raise HTTPException(status_code=403, detail="Unable to read photo asset safely.") from exc
 
     media_type = detect_magic_mime(raw_bytes) or "application/octet-stream"
-    return Response(content=raw_bytes, media_type=media_type)
+    return Response(
+        content=raw_bytes,
+        media_type=media_type,
+        headers={"Cache-Control": "private, max-age=3600"},
+    )
 
 
 @router.post(

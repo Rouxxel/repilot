@@ -218,7 +218,7 @@ export default function App() {
   const refreshSavedVisits = useCallback(async () => {
     setIsLoadingHistory(true);
     try {
-      const visitsList = await listVisits();
+      const visitsList = await listVisits(true);
       setSavedVisits(visitsList);
     } catch {
       // Keep existing list if backend is temporarily unreachable.
