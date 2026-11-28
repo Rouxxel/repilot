@@ -25,10 +25,12 @@ import {
   Mail,
   Mic,
   Monitor,
+  Moon,
   RefreshCw,
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Sun,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -157,6 +159,28 @@ export default function App() {
   const [openingVisitId, setOpeningVisitId] = useState<string | null>(null);
   const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
   const [isMobileFieldMode, setIsMobileFieldMode] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    try {
+      return window.localStorage.getItem('repilot-theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    document.documentElement.classList.toggle('dark', isDarkMode);
+    try {
+      window.localStorage.setItem('repilot-theme', isDarkMode ? 'dark' : 'light');
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+  }, [isDarkMode]);
   const [showSetup, setShowSetup] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isUploadingQuickPhoto, setIsUploadingQuickPhoto] = useState(false);
@@ -1068,6 +1092,27 @@ export default function App() {
                 Evals &amp; Telemetry
               </button>
             </nav>
+
+            <button
+              type="button"
+              data-testid="theme-toggle-btn"
+              aria-pressed={isDarkMode}
+              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setIsDarkMode((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-semibold transition ${
+                isDarkMode
+                  ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
+                  : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
+              }`}
+            >
+              {isDarkMode ? (
+                <Sun className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-3.5 w-3.5 text-[#5EEAD4]" aria-hidden="true" />
+              )}
+              <span className="hidden xl:inline">{isDarkMode ? 'Light' : 'Dark'}</span>
+            </button>
 
             <button
               type="button"

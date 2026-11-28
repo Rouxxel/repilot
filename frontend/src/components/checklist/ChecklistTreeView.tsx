@@ -357,11 +357,11 @@ export function ChecklistTreeView({
   return (
     <div data-testid="checklist-tree-view" className="space-y-4">
       {/* Status Filter Bar + Interactive Step-Node Progress Bar */}
-      <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#B5D2C9] bg-white shadow-[0_3px_12px_-4px_rgba(15,23,42,0.09)]">
-        {/* Distinct Table-Header Topbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-[1.5px] border-[#B5D2C9] bg-[#DCEEE8] px-4 py-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#0F3D38]">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D9488] text-white shadow-xs">
+      <div className="overflow-hidden rounded-2xl border-2 border-[#0B2545]/25 bg-white shadow-[0_4px_14px_-4px_rgba(11,37,69,0.14)]">
+        {/* Distinct Deep Petrol Navy Table-Header Topbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#0B2545]/30 bg-gradient-to-r from-[#0B2545] to-[#133B5C] px-4 py-3 text-white">
+          <div className="flex items-center gap-2.5 text-xs font-bold text-white">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0D9488] text-white shadow-xs ring-1 ring-white/20">
               <Filter className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
             <span>{checklist.name || 'Checklist Items'}</span>
@@ -386,18 +386,18 @@ export function ChecklistTreeView({
                         setCollapsedBlocks(new Set());
                       }
                     }}
-                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0D9488]/40 ${
+                    className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#CCFBF1]/60 ${
                       isActive
-                        ? 'bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
-                        : 'border border-[#B5D2C9] bg-white text-[#334155] hover:border-[#0D9488] hover:bg-[#F1F7F5] hover:text-[#0F172A]'
+                        ? 'bg-[#0D9488] text-white shadow-xs ring-1 ring-white/30 hover:bg-[#0F766E]'
+                        : 'border border-white/20 bg-white/10 text-slate-100 hover:bg-white/20 hover:text-white'
                     }`}
                   >
                     <span>{pill.label}</span>
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                         isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#F1F7F5] text-[#0F172A] ring-1 ring-[#C7DFD7]'
+                          ? 'bg-white/25 text-white'
+                          : 'bg-white/15 text-white'
                       }`}
                     >
                       {pill.count}
@@ -412,16 +412,16 @@ export function ChecklistTreeView({
                 type="button"
                 onClick={toggleAllBlocks}
                 data-testid="toggle-all-blocks-btn"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border-[1.5px] border-[#9EC4B8] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F3D38] transition hover:border-[#0D9488] hover:bg-[#F1F7F5]"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20"
               >
                 {allBlocksCollapsed ? (
                   <>
-                    <ChevronsUpDown className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
+                    <ChevronsUpDown className="h-3.5 w-3.5 text-[#5EEAD4]" aria-hidden="true" />
                     Expand All
                   </>
                 ) : (
                   <>
-                    <ChevronsDownUp className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
+                    <ChevronsDownUp className="h-3.5 w-3.5 text-[#5EEAD4]" aria-hidden="true" />
                     Collapse All
                   </>
                 )}

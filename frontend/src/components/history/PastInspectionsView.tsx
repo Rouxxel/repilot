@@ -158,29 +158,29 @@ export default function PastInspectionsView({
       className="space-y-4"
     >
       {/* Header & Controls Card */}
-      <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#B5D2C9] border-t-4 border-t-[#0D9488] bg-white shadow-[0_3px_12px_-4px_rgba(15,23,42,0.09)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-[#B5D2C9] bg-[#DCEEE8] px-4 py-3.5 sm:px-5">
+      <div className="overflow-hidden rounded-2xl border-2 border-[#0B2545]/25 bg-white shadow-[0_4px_14px_-4px_rgba(11,37,69,0.14)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#0B2545]/30 bg-gradient-to-r from-[#0B2545] to-[#133B5C] px-4 py-3.5 text-white sm:px-5">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0D9488]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#0D9488] text-white ring-1 ring-white/20">
               <History className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2
                   id="past-inspections-heading"
-                  className="text-base font-semibold tracking-tight text-[#0F172A]"
+                  className="text-base font-semibold tracking-tight text-white"
                 >
                   Past Inspections
                 </h2>
                 <span
                   data-testid="past-inspections-count"
-                  className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#0F766E]"
+                  className="rounded-full border border-white/20 bg-white/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-[#5EEAD4]"
                 >
                   {sortedVisits.length}{' '}
                   {sortedVisits.length === 1 ? 'Saved Visit' : 'Saved Visits'}
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-[#475569]">
+              <p className="mt-0.5 text-xs text-slate-200">
                 Re-open previous site assessments, review unresolved hazards, or clean up test visits.
               </p>
             </div>
@@ -191,10 +191,10 @@ export default function PastInspectionsView({
               type="button"
               onClick={() => void onRefresh()}
               disabled={isLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#C8E2DC] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-[#0D9488] ${isLoading ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 text-[#5EEAD4] ${isLoading ? 'animate-spin' : ''}`}
                 aria-hidden="true"
               />
               Refresh
@@ -203,7 +203,7 @@ export default function PastInspectionsView({
             <button
               type="button"
               onClick={onStartNewInspection}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-xs ring-1 ring-white/20 transition hover:bg-[#0F766E]"
             >
               <FolderPlus className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
               New Inspection
