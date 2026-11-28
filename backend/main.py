@@ -11,9 +11,18 @@ import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from slowapi.errors import RateLimitExceeded
 
 _BACKEND_DIR = Path(__file__).resolve().parent
+_FAVICON_PATH = _BACKEND_DIR.parent / "frontend" / "public" / "favicon.ico"
+# Minimal valid 1x1 teal (#0D9488) ICO fallback for backend-only deployments.
+_FALLBACK_FAVICON_ICO = (
+    b"\x00\x00\x01\x00\x01\x00\x01\x01\x00\x00\x01\x00\x20\x00\x30\x00\x00\x00\x16\x00\x00\x00"
+    b"\x28\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x20\x00\x00\x00\x00\x00\x04\x00\x00\x00"
+    b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    b"\x88\x94\x0d\xff\x00\x00\x00\x00"
+)
 load_dotenv(_BACKEND_DIR / ".env")
 load_dotenv()
 
@@ -86,6 +95,17 @@ def create_app() -> FastAPI:
     application.include_router(voice_router)
     application.include_router(followup_router)
     application.include_router(eval_router)
+
+    @application.get("/favicon.ico", include_in_schema=False)
+    async def get_favicon() -> Response:
+        """Serve the Repilot favicon without returning 404 in browser dev tools."""
+        icon_bytes = _FAVICON_PATH.read_bytes() if _FAVICON_PATH.is_file() else _FALLBACK_FAVICON_ICO
+        return Response(
+            content=icon_bytes,
+            media_type="image/x-icon",
+            headers={"Cache-Control": "public, max-age=86400"},
+        )
+
     return application
 
 
