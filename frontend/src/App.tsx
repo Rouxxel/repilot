@@ -941,38 +941,60 @@ export default function App() {
               </button>
             </div>
 
-            {isAnalyzing && activeTab !== 'visit' && (
+            <div className="flex items-center gap-2">
+              {isAnalyzing && activeTab !== 'visit' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('visit')}
+                  data-testid="background-analysis-pill"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0D9488]/40 bg-[#CCFBF1] px-3 py-1 text-[11px] font-semibold text-[#0F766E] shadow-xs transition hover:bg-[#99F6E4]"
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D9488]" aria-hidden="true" />
+                  <span>Analysis running…</span>
+                </button>
+              )}
+
+              {backendOffline && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
+                  <WifiOff className="h-3 w-3" aria-hidden="true" />
+                  Backend Offline
+                </span>
+              )}
+
+              {/* Mobile-only Theme Toggle sits cleanly on Row 1 right opposite the logo */}
               <button
                 type="button"
-                onClick={() => setActiveTab('visit')}
-                data-testid="background-analysis-pill"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#0D9488]/40 bg-[#CCFBF1] px-3 py-1 text-[11px] font-semibold text-[#0F766E] shadow-xs transition hover:bg-[#99F6E4]"
+                aria-pressed={isDarkMode}
+                aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+                onClick={() => setIsDarkMode((prev) => !prev)}
+                className={`inline-flex md:hidden shrink-0 items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+                  isDarkMode
+                    ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
+                    : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
+                }`}
               >
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D9488]" aria-hidden="true" />
-                <span>Analysis running in background…</span>
+                {isDarkMode ? (
+                  <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
+                )}
               </button>
-            )}
-
-            {backendOffline && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
-                <WifiOff className="h-3 w-3" aria-hidden="true" />
-                Backend Offline
-              </span>
-            )}
+            </div>
           </div>
 
-          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar + Light/Dark Switch Right Beside It */}
-          <div className="flex flex-wrap items-center justify-start gap-2">
+          {/* Row 2: Single-Row Scrollable Mobile / Desktop Navigation Bar + Desktop Theme Switch Right Beside It */}
+          <div className="flex items-center justify-start gap-2">
             <nav
               aria-label="Primary workspace views"
-              className="flex flex-wrap items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
+              className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1 max-w-full"
             >
               <button
                 type="button"
                 data-testid="nav-tab-home"
                 onClick={() => setActiveTab('home')}
                 aria-current={activeTab === 'home' ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                   activeTab === 'home'
                     ? 'bg-[#0D9488] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
@@ -985,7 +1007,7 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab('visit')}
                 aria-current={activeTab === 'visit' ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                   activeTab === 'visit'
                     ? 'bg-[#0D9488] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
@@ -998,7 +1020,7 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab('history')}
                 aria-current={activeTab === 'history' ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                   activeTab === 'history'
                     ? 'bg-[#0D9488] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
@@ -1023,7 +1045,7 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab('trace')}
                 aria-current={activeTab === 'trace' ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                   activeTab === 'trace'
                     ? 'bg-[#0D9488] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
@@ -1036,7 +1058,7 @@ export default function App() {
                 type="button"
                 onClick={() => setActiveTab('evals')}
                 aria-current={activeTab === 'evals' ? 'page' : undefined}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition sm:px-3 ${
                   activeTab === 'evals'
                     ? 'bg-[#0D9488] text-white shadow-xs'
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
@@ -1054,7 +1076,7 @@ export default function App() {
               aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={() => setIsDarkMode((prev) => !prev)}
-              className={`inline-flex shrink-0 items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+              className={`hidden md:inline-flex shrink-0 items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
                 isDarkMode
                   ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
                   : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
