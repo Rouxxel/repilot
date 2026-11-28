@@ -302,23 +302,27 @@ curl -X POST http://localhost:8000/api/v1/evals/run
 
 ---
 
-## 5. Specialized Jury Documentation
+## 5. Specialized Jury & Operations Documentation
 
-Detailed engineering, API, evaluation, security, and pitch documentation is organized into dedicated folders under `documentation/docs/`:
+Detailed engineering, API, evaluation, deployment, user-testing, and pitch documentation is organized into dedicated folders under `documentation/`:
 
 | Folder & Document | Contents |
 | --- | --- |
+| [**Local Run Guide**](documentation/run_stack/LOCAL_RUN_GUIDE.md) | Step-by-step instructions to start the FastAPI backend, Vite React frontend, Docker Compose, `.env` configuration, and local troubleshooting. |
+| [**Cloud Deployment Guide**](documentation/run_stack/CLOUD_DEPLOYMENT.md) | Deploying the frontend to **Vercel** (and Netlify/Cloudflare Pages) and the backend to **Render**, **Railway**, or **Docker/Fly.io**, including CORS and ClickHouse Cloud wiring. |
+| [**End-to-End User Testing**](documentation/run_stack/END_TO_END_USER_TESTING.md) | Complete 10-phase QA & user testing playbook covering presets, custom uploads, conflict resolution, Tavily citations, Gradium voice, follow-up ingestion, evals, security negative tests, and mobile ergonomics. |
 | [**Architecture & Pipeline**](documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md) | 6-Pillar German energy site-visit domain taxonomy, Reonic `Checklist` & `VisitSession` schemas, deterministic `ConditionalAction` parity, Stage 1 -> A/B -> C -> D internals, and honest failure-mode boundaries. |
 | [**APIs & Integrations**](documentation/docs/api/APIS_AND_INTEGRATIONS.md) | Complete `/api/v1/*` REST API specification (methods, multipart fields, schemas, status codes, SlowAPI rate limits) and external partner SDK & offline fallback matrix. |
 | [**Evaluation & Security**](documentation/docs/evaluation/EVALUATION_AND_SECURITY.md) | Synthetic benchmark methodology across the 4 Signature Reonic Judging Scenarios, ground-truth scoring formulas, ClickHouse `MergeTree` schemas + local JSONL parity, and Aikido security verification checklist. |
-| [**Demo & Pitch Guide**](documentation/docs/pitch/DEMO_AND_PITCH.md) | Step-by-step 5-minute live hackathon demo walkthrough (4 Signature Scenarios + `EvalDashboard`) and slide-by-slide pitch deck structure. |
+| [**2-Minute Demo Video & Pitch Guide**](documentation/docs/pitch/DEMO_AND_PITCH.md) | Second-by-second **2-minute demo video script** (4 Signature Scenarios + `EvalDashboard`) and 7-slide pitch deck structure. |
 | [**Diagrams**](documentation/docs/diagrams/) | Standalone Mermaid sources (`.mmd`) and high-DPI rendered flow diagrams (`.png`) for system architecture, multimodal pipeline, and voice/refinement flows. |
 
 ---
 
-## 6. 5-Minute Live Demo Summary
+## 6. 2-Minute Demo Video Summary
 
-1. **Load a 1-Click Site Visit Preset (`0:00–1:00`):** Open `http://localhost:5173`, select a bundled preset (or upload unsorted site photos + a Reonic `MeetingTranscript` JSON), and trigger **Analyze Visit**.
-2. **Inspect Multi-Modal Extraction & Conflicts (`1:00–2:30`):** Walk through the Reonic color-coded checklist tree—click any filled item to jump to its exact photo and timestamped transcript quote; inspect the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater), the **VDE-AR-N 4100** `Zählerschrank` replacement flag, and the **TRGS 519** `Welleternit` asbestos warning with live Tavily regulatory citations.
-3. **Hands-Free Voice Correction & Interactive Refinement (`2:30–3:45`):** Tap the mobile **Voice Copilot** widget to speak a field correction (e.g., doorway dimensions + meter cabinet confirmation) -> watch Gradium STT apply the override, re-evaluate `ConditionalAction` visibility, and play a spoken Gradium TTS briefing reminding the consultant to photograph the missing `HAK` and boiler `Typenschild`.
-4. **Prove Reliability with Evals & Pipeline Trace (`3:45–5:00`):** Open **Pipeline Trace** to inspect Stage A/B/C/D model tiers (`gemini-2.5-flash` / `gemini-2.5-pro` / Nebius failover) and latencies, then switch to **Evals & Telemetry** (`EvalDashboard`) to run the 4-scenario synthetic benchmark live and view accuracy, slot F1, conflict/hazard recall, zero-hallucination rate, and ClickHouse telemetry.
+1. **Hook & 1-Click Visit (`0:00–0:15`):** Open Repilot (`VisitSetupPanel`), highlighting generic Reonic `Checklist` JSON support plus unsorted photos and diarized transcripts.
+2. **Pixel-Only Sorting, Conflict & VDE-AR-N 4100 (`0:15–0:45`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
+3. **Asbestos Hazard & Photo Quality Gate (`0:45–1:10`):** Show the **`Welleternit` asbestos** red flag enriched with live **Tavily TRGS 519** regulatory citations alongside automated glare/finger-in-frame quality checks.
+4. **Missing Mandatory Photos & Gradium Voice Copilot (`1:10–1:35`):** Confirm missing `HAK`/`Typenschild` slots stay strictly `missing` (and `Signature` stays `needs_human`), then submit a spoken measurement via **Voice Copilot** -> watch Gradium STT update fields live and Gradium TTS read back the on-site photo reminder.
+5. **Pipeline Trace & Evals (`1:35–2:00`):** Flash **Pipeline Trace** (`gemini-2.5-flash` / `gemini-2.5-pro` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, zero-hallucination rate, and ClickHouse telemetry.
