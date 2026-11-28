@@ -615,36 +615,20 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     ).toBeInTheDocument();
   });
 
-  it('toggles On-Site Mobile Field Mode with visible bottom action bar and toggles back cleanly', () => {
+  it('toggles Dark Mode and Light Mode cleanly via the header theme switch', () => {
     render(<App />);
 
-    const toggleBtn = screen.getByTestId('mobile-field-mode-toggle');
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      screen.queryByTestId('mobile-field-mode-frame'),
-    ).not.toBeInTheDocument();
+    const themeBtn = screen.getByTestId('theme-toggle-btn');
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
 
-    // Activate Mobile Field Mode
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('mobile-field-mode-frame')).toBeInTheDocument();
-    expect(screen.getByTestId('mobile-field-mode-banner')).toHaveTextContent(
-      /on-site mobile mode/i,
-    );
+    fireEvent.click(themeBtn);
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
 
-    const mobileNav = screen.getByRole('navigation', {
-      name: /mobile field actions/i,
-    });
-    expect(mobileNav).toBeInTheDocument();
-    expect(mobileNav.className).not.toContain('lg:hidden');
-    expect(screen.queryByTestId('flags-desktop-panel')).not.toBeInTheDocument();
-
-    // Toggle back to Desktop Mode
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      screen.queryByTestId('mobile-field-mode-frame'),
-    ).not.toBeInTheDocument();
+    fireEvent.click(themeBtn);
+    expect(themeBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('opens the Product Landing Page from Overview nav and header logo, and returns to workspace via Launch Copilot', async () => {

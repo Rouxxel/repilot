@@ -10,7 +10,9 @@ describe('Repilot mobile-first App shell & checklist contract', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: /repilot/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/site visit copilot/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/pv, battery & heat pump multimodal checklist engine/i),
+    ).toBeInTheDocument();
 
     const splitPane = screen.getByTestId('visit-split-pane');
     expect(splitPane).toBeInTheDocument();
