@@ -19,6 +19,7 @@ load_dotenv()
 
 try:
     from src.api_endpoints.root_endpoint import router as root_router
+    from src.api_endpoints.routers.evals.eval_router import router as eval_router
     from src.api_endpoints.routers.followup.followup_router import router as followup_router
     from src.api_endpoints.routers.visits.visit_router import router as visit_router
     from src.api_endpoints.routers.voice.voice_router import router as voice_router
@@ -30,6 +31,7 @@ except ModuleNotFoundError:
     if str(_BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(_BACKEND_DIR))
     from src.api_endpoints.root_endpoint import router as root_router
+    from src.api_endpoints.routers.evals.eval_router import router as eval_router
     from src.api_endpoints.routers.followup.followup_router import router as followup_router
     from src.api_endpoints.routers.visits.visit_router import router as visit_router
     from src.api_endpoints.routers.voice.voice_router import router as voice_router
@@ -83,6 +85,7 @@ def create_app() -> FastAPI:
     application.include_router(visit_router)
     application.include_router(voice_router)
     application.include_router(followup_router)
+    application.include_router(eval_router)
     return application
 
 
