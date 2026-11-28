@@ -128,45 +128,136 @@ function normalizeTranscriptPayload(transcript: MeetingTranscript | string): Mee
   };
 }
 
-/** GET /health — Service health check, Render cold-start wake-up ping, and partner readiness flags. */
+interface CacheEntry<T> {
+  value: T;
+  expiresAt: number;
+}
+
+const CACHE_TTL_MS = {
+  presets: 5 * 60 * 1000,
+  benchmarks: 5 * 60 * 1000,
+  telemetry: 30 * 1000,
+  visitsList: 30 * 1000,
+  visitDetail: 60 * 1000,
+} as const;
+
+const responseCache = new Map<string, CacheEntry<unknown>>();
+const inflightGets = new Map<string, Promise<unknown>>();
+
+function visitCacheKey(visitId: string): string {
+  return `visit:${visitId}`;
+}
+
+function setCacheEntry<T>(key: string, value: T, ttlMs: number): void {
+  responseCache.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+function invalidateCacheKeys(...keys: string[]): void {
+  for (const key of keys) {
+    responseCache.delete(key);
+  }
+}
+
+/** Clear all in-memory API cache entries and in-flight GET deduplication state. */
+export function clearApiCache(): void {
+  responseCache.clear();
+  inflightGets.clear();
+}
+
+async function cachedGet<T>(
+  key: string,
+  path: string,
+  ttlMs: number,
+  forceRefresh = false,
+): Promise<T> {
+  if (!forceRefresh) {
+    const cached = responseCache.get(key) as CacheEntry<T> | undefined;
+    if (cached && Date.now() < cached.expiresAt) {
+      return cached.value;
+    }
+  }
+
+  const inflight = inflightGets.get(key) as Promise<T> | undefined;
+  if (inflight) {
+    return inflight;
+  }
+
+  const requestPromise = requestJson<T>(path)
+    .then((result) => {
+      setCacheEntry(key, result, ttlMs);
+      return result;
+    })
+    .finally(() => {
+      inflightGets.delete(key);
+    });
+
+  inflightGets.set(key, requestPromise);
+  return requestPromise;
+}
+
+function cacheUpdatedVisit(visit: VisitSession): VisitSession {
+  setCacheEntry(visitCacheKey(visit.visitId), visit, CACHE_TTL_MS.visitDetail);
+  invalidateCacheKeys('visits:list');
+  return visit;
+}
+
+/** GET /health — Service health check, Render cold-start wake-up ping, and partner readiness flags (never cached). */
 export async function fetchHealth(): Promise<HealthStatusResponse> {
   return requestJson<HealthStatusResponse>('/health', { cache: 'no-store' });
 }
 
-/** GET /api/v1/presets — List built-in 1-click demo and benchmark visit presets. */
-export async function fetchPresets(): Promise<VisitPresetSummary[]> {
-  return requestJson<VisitPresetSummary[]>('/api/v1/presets');
+/** GET /api/v1/presets — List built-in 1-click demo and benchmark visit presets (TTL cached). */
+export async function fetchPresets(forceRefresh = false): Promise<VisitPresetSummary[]> {
+  return cachedGet<VisitPresetSummary[]>(
+    'presets',
+    '/api/v1/presets',
+    CACHE_TTL_MS.presets,
+    forceRefresh,
+  );
 }
 
 /** POST /api/v1/visits — Create a blank, custom-checklist, or preset site visit. */
 export async function createVisit(payload: CreateVisitRequest = {}): Promise<VisitSession> {
-  return requestJson<VisitSession>('/api/v1/visits', {
+  const visit = await requestJson<VisitSession>('/api/v1/visits', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  return cacheUpdatedVisit(visit);
 }
 
-/** GET /api/v1/visits/{visitId} — Retrieve the current state of a site visit. */
-export async function getVisit(visitId: string): Promise<VisitSession> {
-  return requestJson<VisitSession>(`/api/v1/visits/${encodeURIComponent(visitId)}`);
+/** GET /api/v1/visits/{visitId} — Retrieve the current state of a site visit (TTL cached). */
+export async function getVisit(visitId: string, forceRefresh = false): Promise<VisitSession> {
+  return cachedGet<VisitSession>(
+    visitCacheKey(visitId),
+    `/api/v1/visits/${encodeURIComponent(visitId)}`,
+    CACHE_TTL_MS.visitDetail,
+    forceRefresh,
+  );
 }
 
-/** GET /api/v1/visits — List all persisted site visits ordered from newest to oldest. */
-export async function listVisits(): Promise<VisitSession[]> {
-  return requestJson<VisitSession[]>('/api/v1/visits');
+/** GET /api/v1/visits — List all persisted site visits ordered from newest to oldest (TTL cached). */
+export async function listVisits(forceRefresh = false): Promise<VisitSession[]> {
+  return cachedGet<VisitSession[]>(
+    'visits:list',
+    '/api/v1/visits',
+    CACHE_TTL_MS.visitsList,
+    forceRefresh,
+  );
 }
 
 /** DELETE /api/v1/visits/{visitId} — Permanently delete a persisted site visit and its uploaded photos. */
 export async function deleteVisit(
   visitId: string,
 ): Promise<{ deleted: boolean; visitId: string }> {
-  return requestJson<{ deleted: boolean; visitId: string }>(
+  const result = await requestJson<{ deleted: boolean; visitId: string }>(
     `/api/v1/visits/${encodeURIComponent(visitId)}`,
     {
       method: 'DELETE',
     },
   );
+  invalidateCacheKeys(visitCacheKey(visitId), 'visits:list');
+  return result;
 }
 
 /**
@@ -180,10 +271,14 @@ export async function uploadPhotos(
   for (const file of Array.from(files)) {
     formData.append('files', file, file.name);
   }
-  return requestJson<VisitSession>(`/api/v1/visits/${encodeURIComponent(visitId)}/photos`, {
-    method: 'POST',
-    body: formData,
-  });
+  const visit = await requestJson<VisitSession>(
+    `/api/v1/visits/${encodeURIComponent(visitId)}/photos`,
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
+  return cacheUpdatedVisit(visit);
 }
 
 /**
@@ -194,18 +289,27 @@ export async function uploadTranscript(
   transcript: MeetingTranscript | string,
 ): Promise<VisitSession> {
   const normalized = normalizeTranscriptPayload(transcript);
-  return requestJson<VisitSession>(`/api/v1/visits/${encodeURIComponent(visitId)}/transcript`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(normalized),
-  });
+  const visit = await requestJson<VisitSession>(
+    `/api/v1/visits/${encodeURIComponent(visitId)}/transcript`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(normalized),
+    },
+  );
+  return cacheUpdatedVisit(visit);
 }
 
 /** POST /api/v1/visits/{visitId}/analyze — Execute the multi-stage vision, transcript, and synthesis pipeline. */
 export async function analyzeVisit(visitId: string): Promise<VisitSession> {
-  return requestJson<VisitSession>(`/api/v1/visits/${encodeURIComponent(visitId)}/analyze`, {
-    method: 'POST',
-  });
+  const visit = await requestJson<VisitSession>(
+    `/api/v1/visits/${encodeURIComponent(visitId)}/analyze`,
+    {
+      method: 'POST',
+    },
+  );
+  invalidateCacheKeys('evals:telemetry');
+  return cacheUpdatedVisit(visit);
 }
 
 /** PATCH /api/v1/visits/{visitId}/items/{itemId} — Override an item value or resolve a conflict. */
@@ -214,7 +318,7 @@ export async function patchVisitItem(
   itemId: string,
   payload: PatchItemRequest,
 ): Promise<VisitSession> {
-  return requestJson<VisitSession>(
+  const visit = await requestJson<VisitSession>(
     `/api/v1/visits/${encodeURIComponent(visitId)}/items/${encodeURIComponent(itemId)}`,
     {
       method: 'PATCH',
@@ -222,6 +326,7 @@ export async function patchVisitItem(
       body: JSON.stringify(payload),
     },
   );
+  return cacheUpdatedVisit(visit);
 }
 
 /**
@@ -243,13 +348,15 @@ export async function submitVoiceNote(
   if (fallbackText !== undefined && fallbackText.trim().length > 0) {
     formData.append('fallback_text', fallbackText.trim());
   }
-  return requestJson<VoiceNoteResponse>(
+  const response = await requestJson<VoiceNoteResponse>(
     `/api/v1/visits/${encodeURIComponent(visitId)}/voice-note`,
     {
       method: 'POST',
       body: formData,
     },
   );
+  cacheUpdatedVisit(response.visit);
+  return response;
 }
 
 /** POST /api/v1/visits/{visitId}/followup-draft — Generate a plain-language homeowner outreach message. */
@@ -267,7 +374,7 @@ export async function ingestFollowupMessage(
   visitId: string,
   payload: IngestMessageRequest,
 ): Promise<VisitSession> {
-  return requestJson<VisitSession>(
+  const visit = await requestJson<VisitSession>(
     `/api/v1/visits/${encodeURIComponent(visitId)}/ingest-message`,
     {
       method: 'POST',
@@ -275,21 +382,34 @@ export async function ingestFollowupMessage(
       body: JSON.stringify(payload),
     },
   );
+  return cacheUpdatedVisit(visit);
 }
 
-/** GET /api/v1/evals/benchmarks — List synthetic ground-truth benchmark site visits. */
-export async function fetchBenchmarks(): Promise<BenchmarkCase[]> {
-  return requestJson<BenchmarkCase[]>('/api/v1/evals/benchmarks');
+/** GET /api/v1/evals/benchmarks — List synthetic ground-truth benchmark site visits (TTL cached). */
+export async function fetchBenchmarks(forceRefresh = false): Promise<BenchmarkCase[]> {
+  return cachedGet<BenchmarkCase[]>(
+    'evals:benchmarks',
+    '/api/v1/evals/benchmarks',
+    CACHE_TTL_MS.benchmarks,
+    forceRefresh,
+  );
 }
 
 /** POST /api/v1/evals/run — Run the automated evaluation suite and compute accuracy/recall scorecards. */
 export async function runBenchmarks(): Promise<BenchmarkScorecard> {
-  return requestJson<BenchmarkScorecard>('/api/v1/evals/run', {
+  const scorecard = await requestJson<BenchmarkScorecard>('/api/v1/evals/run', {
     method: 'POST',
   });
+  invalidateCacheKeys('evals:telemetry');
+  return scorecard;
 }
 
-/** GET /api/v1/evals/telemetry — Fetch ClickHouse/local pipeline telemetry aggregates and latest scorecard. */
-export async function fetchTelemetry(): Promise<TelemetrySummaryResponse> {
-  return requestJson<TelemetrySummaryResponse>('/api/v1/evals/telemetry');
+/** GET /api/v1/evals/telemetry — Fetch ClickHouse/local pipeline telemetry aggregates and latest scorecard (TTL cached). */
+export async function fetchTelemetry(forceRefresh = false): Promise<TelemetrySummaryResponse> {
+  return cachedGet<TelemetrySummaryResponse>(
+    'evals:telemetry',
+    '/api/v1/evals/telemetry',
+    CACHE_TTL_MS.telemetry,
+    forceRefresh,
+  );
 }
