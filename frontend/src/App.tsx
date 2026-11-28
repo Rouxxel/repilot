@@ -68,7 +68,6 @@ import type { ChecklistParentType } from './types/checklist.types';
 import type {
   EvidenceRef,
   FollowupDraftResponse,
-  HealthStatusResponse,
   ItemValue,
   PhotoAsset,
   VisitPresetSummary,
@@ -128,27 +127,12 @@ function resolvePhotoUrl(photo: PhotoAsset): string {
   return `${API_BASE_URL}${normalized}`;
 }
 
-function getIntegrationFlag(
-  integrations: Record<string, boolean> | undefined,
-  keys: string[],
-): boolean {
-  if (!integrations) {
-    return false;
-  }
-  const lowered = new Map<string, boolean>();
-  for (const [k, v] of Object.entries(integrations)) {
-    lowered.set(k.toLowerCase(), Boolean(v));
-  }
-  return keys.some((key) => lowered.get(key.toLowerCase()) === true);
-}
-
 export default function App() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(
     getInitialWorkspaceTab,
   );
 
   // Health & preset bootstrap state
-  const [health, setHealth] = useState<HealthStatusResponse | null>(null);
   const [backendOffline, setBackendOffline] = useState(false);
   const [presets, setPresets] = useState<VisitPresetSummary[]>([]);
 
@@ -272,10 +256,8 @@ export default function App() {
       }
 
       if (healthResult.status === 'fulfilled') {
-        setHealth(healthResult.value);
         setBackendOffline(false);
       } else {
-        setHealth(null);
         setBackendOffline(true);
         if (attempts < MAX_WAKE_RETRIES) {
           attempts += 1;
@@ -345,37 +327,6 @@ export default function App() {
     () => (visit ? computeReadinessGate(visit) : null),
     [visit],
   );
-
-  const partnerPills = useMemo(() => {
-    const integrations = health?.integrations;
-    return [
-      {
-        id: 'vision-llm',
-        label: 'Gemini / Nebius',
-        active: getIntegrationFlag(integrations, [
-          'gemini',
-          'nebius',
-          'google_gemini',
-          'llm',
-        ]),
-      },
-      {
-        id: 'gradium',
-        label: 'Gradium',
-        active: getIntegrationFlag(integrations, ['gradium', 'voice']),
-      },
-      {
-        id: 'tavily',
-        label: 'Tavily',
-        active: getIntegrationFlag(integrations, ['tavily', 'regulatory']),
-      },
-      {
-        id: 'clickhouse',
-        label: 'ClickHouse',
-        active: getIntegrationFlag(integrations, ['clickhouse', 'telemetry']),
-      },
-    ];
-  }, [health]);
 
   const resetVisitOverlays = useCallback(() => {
     setHighlightedItemId(null);
@@ -946,7 +897,7 @@ export default function App() {
       {/* Top Brand, Integration Health & Readiness Header (Frosted Eco-Glass) */}
       <header className="sticky top-0 z-30 border-b border-[#C8E2DC] bg-white/85 text-[#0F172A] backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(13,148,136,0.12)] pt-safe">
         <div className="mx-auto max-w-7xl px-4 py-2.5 sm:px-6 space-y-2.5">
-          {/* Row 1: Brand on Left, Partner Health Pills & Theme Toggle on Right */}
+          {/* Row 1: Brand on Left, Offline Notice (if any) on Right */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -971,64 +922,16 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              {/* Partner Integration Health Pills */}
-              <div
-                aria-label="Partner integration status"
-                className="hidden lg:flex items-center gap-1.5"
-              >
-                {backendOffline ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
-                    <WifiOff className="h-3 w-3" aria-hidden="true" />
-                    Backend Offline
-                  </span>
-                ) : (
-                  partnerPills.map((pill) => (
-                    <span
-                      key={pill.id}
-                      data-testid={`health-pill-${pill.id}`}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                        pill.active
-                          ? 'border-[#0D9488]/30 bg-[#CCFBF1]/70 text-[#0F766E]'
-                          : 'border-[#D8EAE6] bg-[#F4FBF9] text-[#475569]'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          pill.active ? 'bg-[#0D9488]' : 'bg-slate-400'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      {pill.label}
-                    </span>
-                  ))
-                )}
-              </div>
-
-              <button
-                type="button"
-                data-testid="theme-toggle-btn"
-                aria-pressed={isDarkMode}
-                aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-                title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
-                onClick={() => setIsDarkMode((prev) => !prev)}
-                className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
-                  isDarkMode
-                    ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
-                    : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
-                }`}
-              >
-                {isDarkMode ? (
-                  <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
-                ) : (
-                  <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
-                )}
-              </button>
-            </div>
+            {backendOffline && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
+                <WifiOff className="h-3 w-3" aria-hidden="true" />
+                Backend Offline
+              </span>
+            )}
           </div>
 
-          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar */}
-          <div className="flex items-center justify-start">
+          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar + Light/Dark Switch on Right */}
+          <div className="flex items-center justify-between gap-3">
             <nav
               aria-label="Primary workspace views"
               className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
@@ -1112,6 +1015,26 @@ export default function App() {
                 Evals &amp; Telemetry
               </button>
             </nav>
+
+            <button
+              type="button"
+              data-testid="theme-toggle-btn"
+              aria-pressed={isDarkMode}
+              aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
+              onClick={() => setIsDarkMode((prev) => !prev)}
+              className={`ml-auto inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+                isDarkMode
+                  ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
+                  : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
+              }`}
+            >
+              {isDarkMode ? (
+                <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 
