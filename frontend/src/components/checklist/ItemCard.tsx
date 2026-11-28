@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -31,6 +31,7 @@ import type {
 } from '../../types/visit.types';
 import { ImageSlotDropzone } from './ImageSlotDropzone';
 import type { ImageSlotTarget } from './ImageSlotDropzone';
+import { formatCamelOrSnakeLabel } from '../../utils/formatters';
 
 export type ItemUpdateOptions = {
   resolveConflict?: boolean;
@@ -278,6 +279,21 @@ function FreetextItemControl({
   onChange: (next: string) => void;
 }) {
   const textValue = typeof value === 'string' ? value : '';
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const resizeTextarea = useCallback((el: HTMLTextAreaElement | null) => {
+    if (!el) {
+      return;
+    }
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, 72)}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!item.isSingleLine) {
+      resizeTextarea(textareaRef.current);
+    }
+  }, [item.isSingleLine, resizeTextarea, textValue]);
 
   if (item.isSingleLine) {
     return (
@@ -294,12 +310,16 @@ function FreetextItemControl({
 
   return (
     <textarea
+      ref={textareaRef}
       aria-label={item.title}
       rows={Math.max(2, item.rows || 3)}
       value={textValue}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => {
+        resizeTextarea(event.currentTarget);
+        onChange(event.target.value);
+      }}
       placeholder="Add site notes…"
-      className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs transition focus:border-reonic-cobalt focus:outline-none focus:ring-2 focus:ring-reonic-cobalt/30"
+      className="min-h-[72px] w-full resize-none overflow-hidden rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm leading-relaxed text-slate-900 shadow-2xs transition focus:border-reonic-cobalt focus:outline-none focus:ring-2 focus:ring-reonic-cobalt/30"
     />
   );
 }
@@ -354,7 +374,7 @@ function SignatureItemBanner({ item }: { item: SignatureItem }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-800">
         <span className="rounded bg-white/80 px-2 py-0.5 font-medium ring-1 ring-indigo-200">
-          Signer: {item.signingPersonType}
+          Signer: {formatCamelOrSnakeLabel(item.signingPersonType)}
         </span>
         {item.locksSegment && (
           <span className="rounded bg-white/80 px-2 py-0.5 font-medium ring-1 ring-indigo-200">
@@ -433,7 +453,7 @@ export function ItemCard({
       >
         <span className="font-semibold text-slate-900">{item.title}</span>
         <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-600">
-          {item.type}
+          {formatCamelOrSnakeLabel(item.type)}
         </span>
       </div>
     );

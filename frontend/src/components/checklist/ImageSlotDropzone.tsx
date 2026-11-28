@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { ImagePart } from '../../types/checklist.types';
 import type { PhotoAsset } from '../../types/visit.types';
+import { formatHumanTag } from '../../utils/formatters';
 
 export type ImageSlotTarget = {
   itemId: string;
@@ -239,7 +240,7 @@ export function ImageSlotDropzone({
                           key={`${photo.photoId}-${issue}`}
                           className="inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-900"
                         >
-                          {issue}
+                          {formatHumanTag(issue)}
                         </span>
                       ))}
                     </div>

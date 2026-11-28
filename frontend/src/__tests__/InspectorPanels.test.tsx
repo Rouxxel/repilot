@@ -256,15 +256,24 @@ describe('FlagsAndEvidenceSidebar', () => {
       SAMPLE_FLAGS[2].evidence[0],
     );
 
-    // Photos tray quality issue badges and selection callback
+    // Photos tray quality issue badges (formatted without underscores) and selection callback
     const blurryPhotoCard = screen.getByTestId(
       'photo-tray-item-photo-blurry-roof',
     );
-    expect(within(blurryPhotoCard).getByText('blurry')).toBeInTheDocument();
+    expect(within(blurryPhotoCard).getByText('Blurry')).toBeInTheDocument();
     expect(
-      within(blurryPhotoCard).getByText('fingers_in_frame'),
+      within(blurryPhotoCard).getByText('Fingers in frame'),
     ).toBeInTheDocument();
-    expect(within(blurryPhotoCard).getByText('glare')).toBeInTheDocument();
+    expect(within(blurryPhotoCard).getByText('Glare')).toBeInTheDocument();
+    expect(
+      within(blurryPhotoCard).queryByText('fingers_in_frame'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('electrical_and_meter_cabinet'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('roof_and_scaffolding'),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(blurryPhotoCard);
     expect(onSelectPhoto).toHaveBeenCalledWith(SAMPLE_PHOTOS[1]);
@@ -423,24 +432,95 @@ describe('PipelineTracePanel', () => {
     );
     expect(within(regulatoryStage).getByText('Tavily')).toBeInTheDocument();
 
-    // Expand JSON summary for cross_modal_synthesis
+    // Expand stage details for cross_modal_synthesis -> defaults to Pretty View
     const synthesisStage = screen.getByTestId(
       'trace-stage-cross_modal_synthesis',
     );
+    expect(
+      screen.queryByTestId('trace-pretty-cross_modal_synthesis'),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByTestId('trace-json-cross_modal_synthesis'),
     ).not.toBeInTheDocument();
 
     fireEvent.click(
       within(synthesisStage).getByRole('button', {
-        name: /inspect stage json/i,
+        name: /show stage details/i,
       }),
+    );
+
+    const prettyBlock = screen.getByTestId('trace-pretty-cross_modal_synthesis');
+    expect(prettyBlock).toBeInTheDocument();
+    expect(within(prettyBlock).getByText('Filled')).toBeInTheDocument();
+    expect(within(prettyBlock).getByText('18')).toBeInTheDocument();
+    expect(within(prettyBlock).getByText('Conflicts')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('trace-json-cross_modal_synthesis'),
+    ).not.toBeInTheDocument();
+
+    // Toggle to Raw JSON
+    fireEvent.click(
+      within(synthesisStage).getByRole('button', { name: /raw json/i }),
     );
 
     const jsonBlock = screen.getByTestId('trace-json-cross_modal_synthesis');
     expect(jsonBlock).toBeInTheDocument();
     expect(jsonBlock).toHaveTextContent('"conflicts": 1');
     expect(jsonBlock).toHaveTextContent('"filled": 18');
+
+    // No raw snake_case stage IDs rendered
+    expect(screen.queryByText('checklist_index')).not.toBeInTheDocument();
+    expect(screen.queryByText('vision_quality')).not.toBeInTheDocument();
+  });
+
+  it('formats underscore engine names and renders structured Pretty View metrics, chips, booleans, and nested objects', () => {
+    const richTraces: StageTrace[] = [
+      {
+        stage: 'checklist_index',
+        provider: 'deterministic',
+        model: 'checklist_engine',
+        durationMs: 12,
+        fallbackUsed: false,
+        summary: {
+          totalBlocks: 4,
+          visibleItemCount: 76,
+          fillableItemCount: 39,
+          schemaValid: true,
+          detectedFlags: ['fingers_in_frame', 'glare'],
+          routingMeta: {
+            primaryRoute: 'gemini-2.5-flash',
+            fallbackTriggered: false,
+          },
+        },
+      },
+    ];
+
+    render(<PipelineTracePanel traces={richTraces} analysisStatus="completed" />);
+
+    const stage = screen.getByTestId('trace-stage-checklist_index');
+    expect(within(stage).getByText('Checklist Engine')).toBeInTheDocument();
+    expect(within(stage).queryByText('checklist_engine')).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(stage).getByRole('button', { name: /show stage details/i }),
+    );
+
+    const prettyView = screen.getByTestId('trace-pretty-checklist_index');
+    expect(within(prettyView).getByText('Total Blocks')).toBeInTheDocument();
+    expect(within(prettyView).getByText('4')).toBeInTheDocument();
+    expect(
+      within(prettyView).getByText('Visible Item Count'),
+    ).toBeInTheDocument();
+    expect(within(prettyView).getByText('76')).toBeInTheDocument();
+    expect(
+      within(prettyView).getByText('Fillable Item Count'),
+    ).toBeInTheDocument();
+    expect(within(prettyView).getByText('Yes')).toBeInTheDocument();
+    expect(within(prettyView).getByText('Fingers in frame')).toBeInTheDocument();
+    expect(within(prettyView).getByText('Glare')).toBeInTheDocument();
+    expect(within(prettyView).getByText('Routing Meta')).toBeInTheDocument();
+    expect(within(prettyView).getByText('Primary Route')).toBeInTheDocument();
+    expect(within(prettyView).getByText('No')).toBeInTheDocument();
   });
 
   it('renders clean empty state when no traces exist', () => {
