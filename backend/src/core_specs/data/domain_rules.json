@@ -1,0 +1,127 @@
+{
+    "metadata": {
+        "service": "Repilot — Reonic Site Visit Copilot",
+        "domain": "residential_pv_battery_heatpump",
+        "version": "1.0.0"
+    },
+    "languages": [
+        "en",
+        "de"
+    ],
+    "hazard_rules": [
+        {
+            "rule_id": "asbestos_roof_suspected",
+            "level": "high",
+            "category": "hazard",
+            "regulatory_key": "TRGS_519",
+            "title": "Suspected asbestos fibre-cement roofing",
+            "trigger": "Corrugated Eternit or pre-1993 fibre-cement roof sheets detected visually or mentioned in conversation.",
+            "guidance": "Direct drilling or PV rail mounting on asbestos-containing roof coverings is prohibited; certified TRGS 519 remediation and full roof replacement are required before solar installation."
+        },
+        {
+            "rule_id": "legacy_meter_cabinet",
+            "level": "high",
+            "category": "regulatory",
+            "regulatory_key": "VDE_AR_N_4100",
+            "title": "Legacy meter cabinet requires VDE-AR-N 4100 upgrade",
+            "trigger": "Porcelain Diazed/Neozed screw fuses, missing SLS/SPD surge protection, missing APZ space, or no free meter slot.",
+            "guidance": "Meter cabinet must be replaced or supplemented with a VDE-AR-N 4100 compliant distribution cabinet including SLS switch, Type 1+2 SPD, and APZ communication compartment."
+        },
+        {
+            "rule_id": "steerable_load_enwg_14a",
+            "level": "medium",
+            "category": "regulatory",
+            "regulatory_key": "ENWG_14A",
+            "title": "Controllable consumption device (§ 14a EnWG)",
+            "trigger": "Heat pump, EV wallbox, or grid-charging battery storage exceeding 4.2 kW electrical draw.",
+            "guidance": "Commissioning after January 1, 2024 requires § 14a EnWG grid-operator dimming readiness (minimum 4.2 kW guaranteed) and Module 1 or Module 2 tariff selection."
+        },
+        {
+            "rule_id": "heat_pump_noise_setback",
+            "level": "high",
+            "category": "regulatory",
+            "regulatory_key": "TA_LAERM",
+            "title": "Heat pump outdoor acoustic setback risk (TA Lärm)",
+            "trigger": "Planned outdoor heat pump placement is less than 5.0 m from a neighboring residential window or boundary.",
+            "guidance": "Verify night-time sound pressure level (< 35 dB(A) in purely residential areas under TA Lärm), select night-silent mode, or add an acoustic hood/reposition the monoblock."
+        },
+        {
+            "rule_id": "r290_propane_safety_zone",
+            "level": "high",
+            "category": "hazard",
+            "regulatory_key": "R290_SAFETY",
+            "title": "R290 refrigerant protective zone violation",
+            "trigger": "Natural refrigerant R290 outdoor monoblock placed within 1.0 m of cellar windows, light wells, drains, or ventilation openings.",
+            "guidance": "Maintain at least a 1.0 m ground-level protective cone free of depressions, drains, and building openings because R290 (propane) is heavier than air."
+        },
+        {
+            "rule_id": "damaged_roof_tiles",
+            "level": "medium",
+            "category": "hazard",
+            "regulatory_key": "ROOF_INTEGRITY",
+            "title": "Cracked or displaced roof tiles detected",
+            "trigger": "Broken, spalling, or slipped clay/concrete/beaver-tail tiles visible on roof surface.",
+            "guidance": "Replace damaged tiles and confirm spare tile count on site prior to roof hook installation to preserve weather tightness."
+        },
+        {
+            "rule_id": "low_cellar_or_narrow_access",
+            "level": "medium",
+            "category": "hazard",
+            "regulatory_key": "INSTALLATION_CLEARANCE",
+            "title": "Tight cellar ceiling height or doorway transport path",
+            "trigger": "Installation room height below 2.10 m or access doorway width below 0.75 m.",
+            "guidance": "Check buffer cylinder tilt-up diagonal height and verify indoor hydraulic unit dimensions against tight stairwell/doorway clearances."
+        }
+    ],
+    "regulatory_references": {
+        "TRGS_519": {
+            "code": "TRGS 519",
+            "title": "TRGS 519 — Asbestos: Demolition, Reconstruction or Maintenance Work",
+            "summary": "German Hazardous Substances Ordinance & TRGS 519 prohibit drilling, cutting, or over-mounting PV systems onto asbestos-cement roofs without certified abatement and roof renewal.",
+            "url": "https://www.baua.de/DE/Angebote/Regelwerk/TRGS/TRGS-519",
+            "search_query": "TRGS 519 Asbest Photovoltaik Dach Montage Verbot BAuA"
+        },
+        "ENWG_14A": {
+            "code": "§ 14a EnWG",
+            "title": "§ 14a EnWG — Grid-Oriented Control of Controllable Consumption Devices",
+            "summary": "BNetzA rules for controllable loads > 4.2 kW (heat pumps, wallboxes, battery storage) mandate EMS/control-box readiness in exchange for reduced grid fees under Module 1 (flat rebate) or Module 2 (percentage tariff).",
+            "url": "https://www.bundesnetzagentur.de/DE/Vportal/Energie/SteuerbareVerbrauchseinrichtungen/start.html",
+            "search_query": "Paragraph 14a EnWG steuerbare Verbrauchseinrichtungen Wärmepumpe Speicher BNetzA"
+        },
+        "TA_LAERM": {
+            "code": "TA Lärm",
+            "title": "TA Lärm — Technical Instructions on Noise Abatement for Heat Pumps",
+            "summary": "German noise protection rules set night-time immission limits of 35 dB(A) in purely residential areas and 40 dB(A) in general residential areas at the nearest neighbor window.",
+            "url": "https://www.verwaltungsvorschriften-im-internet.de/bsvwvbund_26081998_IG19980826.htm",
+            "search_query": "TA Lärm Wärmepumpe Abstand Nachbar Nachtgrenzwert 35 dB"
+        },
+        "VDE_AR_N_4100": {
+            "code": "VDE-AR-N 4100",
+            "title": "VDE-AR-N 4100 (TAR Low Voltage) — Meter Cabinet Technical Connection Rules",
+            "summary": "Connecting PV, battery storage, or heat pumps triggers continuous-duty operation requirements on the meter cabinet: selective main circuit breaker (SLS), Type 1+2 surge protection (SPD), and APZ space.",
+            "url": "https://www.vde.com/de/fnn/themen/tar/tar-niederspannung-vde-ar-n-4100",
+            "search_query": "VDE-AR-N 4100 Zählerschrank Photovoltaik Nachrüstung SLS Überspannungsschutz APZ"
+        },
+        "R290_SAFETY": {
+            "code": "DIN EN 378 / BWP R290",
+            "title": "DIN EN 378 — Protective Zone Requirements for R290 Propane Heat Pumps",
+            "summary": "Outdoor R290 heat pumps require a clear safety perimeter without open drains, light wells, basement windows, or ignition sources within the manufacturer and DIN EN 378 protective zone.",
+            "url": "https://www.waermepumpe.de/",
+            "search_query": "DIN EN 378 R290 Wärmepumpe Schutzbereich Kellerschacht Kanal"
+        },
+        "ROOF_INTEGRITY": {
+            "code": "ZVDH Roof Guidelines",
+            "title": "ZVDH Technical Rules — Roof Tile Condition Before PV Mounting",
+            "summary": "Roof coverings must be structurally sound and watertight prior to installing solar roof hooks; cracked or spalling tiles require replacement.",
+            "url": "https://zvdh.de/",
+            "search_query": "ZVDH Merkblatt Solartechnik Dachziegel beschädigt Photovoltaik"
+        },
+        "INSTALLATION_CLEARANCE": {
+            "code": "VDI 4645",
+            "title": "VDI 4645 — Planning and Dimensioning of Residential Heat Pump Systems",
+            "summary": "Indoor hydraulic towers and DHW/buffer cylinders require sufficient room tilt-up height, service clearance, and transport path width.",
+            "url": "https://www.vdi.de/richtlinien/details/vdi-4645-waermepumpenanlagen",
+            "search_query": "VDI 4645 Aufstellraum Wärmepumpe Kippmass Raumhöhe"
+        }
+    }
+}

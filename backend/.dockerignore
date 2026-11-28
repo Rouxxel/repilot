@@ -1,0 +1,47 @@
+# Python cache files
+__pycache__/
+*.pyc
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# Secrets & local environment files (never bake into image)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Runtime logs & local uploads/store
+logs/
+*.log
+data/uploads/
+data/store/
+
+# Git & Docker metadata
+.git/
+.gitignore
+DOCKERFILE
+.dockerignore
+docker-compose.yml
+docker-compose.*.yml
+
+# Tests, docs & dev caches
+tests/
+README.md
+.pytest_cache/
+.pytest_tmp/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.pylintrc
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
