@@ -386,7 +386,7 @@
 **Goal:** Prove pipeline accuracy on coherent synthetic site-visit benchmarks with ClickHouse telemetry visualization, and deliver complete open-source repository & technical documentation for jury evaluation.
 
 ### [M4-01] Create Synthetic Benchmark Site Visits, Evaluation Service & `/api/v1/evals` Router
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-07`
 - **Conflicts With:** `None`
@@ -412,7 +412,7 @@
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_eval_service.py -q`
 
 ### [M4-02] Build Evaluation & ClickHouse Telemetry Dashboard (`EvalDashboard.tsx`)
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M3-04, M4-01`
 - **Conflicts With:** `None`
@@ -431,7 +431,7 @@
 - **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
 
 ### [M4-03] Author Mermaid `.mmd` Sources & Rendered `.png` Architecture/Pipeline Flow Diagrams
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M4-01`
 - **Conflicts With:** `None`
@@ -455,7 +455,7 @@
 - **Verification Command:** `python -c "from pathlib import Path; names=['system_architecture','pipeline_flow','voice_and_refinement']; assert all((Path('documentation/docs/diagrams')/f'{n}.mmd').is_file() and (Path('documentation/docs/diagrams')/f'{n}.png').read_bytes()[:4]==b'\x89PNG' for n in names); print('Diagrams verified')"`
 
 ### [M4-04] Write Open-Source Root `README.md` & Specialized Jury Documentation Folders
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M3-04, M4-01, M4-03`
 - **Conflicts With:** `None`
