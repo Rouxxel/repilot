@@ -53,16 +53,32 @@ DEFAULT_ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
 
 
 def get_allowed_origins() -> list[str]:
-    """Parse the comma-separated ALLOWED_ORIGINS environment variable."""
+    """Parse the comma-separated ALLOWED_ORIGINS environment variable (stripping trailing slashes)."""
     raw_origins = os.getenv("ALLOWED_ORIGINS", DEFAULT_ALLOWED_ORIGINS)
-    origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in raw_origins.split(",")
+        if origin.strip().rstrip("/")
+    ]
     return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+def get_allowed_origin_regex() -> str | None:
+    """Return optional ALLOWED_ORIGIN_REGEX (e.g. for Vercel preview deployments)."""
+    regex = os.getenv("ALLOWED_ORIGIN_REGEX", "").strip()
+    return regex or None
+
+
+def get_server_port() -> int:
+    """Resolve bind port, honoring cloud PaaS PORT (Render/Railway) before SERVER_PORT."""
+    raw_port = os.getenv("PORT") or os.getenv("SERVER_PORT") or str(config_loader["network"]["server_port"])
+    return int(raw_port)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Manage Repilot API startup and shutdown lifecycle events."""
-    port = int(os.getenv("SERVER_PORT", str(config_loader["network"]["server_port"])))
+    port = get_server_port()
     log_handler.info(f"Repilot API server starting on port {port}")
     yield
     log_handler.info("Repilot API server shutting down")
@@ -83,6 +99,7 @@ def create_app() -> FastAPI:
     application.add_middleware(
         CORSMiddleware,
         allow_origins=get_allowed_origins(),
+        allow_origin_regex=get_allowed_origin_regex(),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
         allow_headers=["*"],
@@ -113,11 +130,13 @@ app = create_app()
 
 
 if __name__ == "__main__":
+    is_cloud_runtime = bool(os.getenv("PORT"))
     uvicorn.run(
         config_loader["network"]["uvicorn_app_reference"],
         host=os.getenv("HOST", config_loader["network"]["host"]),
-        port=int(os.getenv("SERVER_PORT", str(config_loader["network"]["server_port"]))),
-        reload=config_loader["network"]["reload"],
+        port=get_server_port(),
+        reload=False if is_cloud_runtime else config_loader["network"]["reload"],
         workers=config_loader["network"]["workers"],
-        proxy_headers=config_loader["network"]["proxy_headers"],
+        proxy_headers=True,
+        forwarded_allow_ips="*",
     )

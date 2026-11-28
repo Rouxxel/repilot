@@ -306,3 +306,37 @@ def test_favicon_endpoint_returns_icon_bytes(
     assert fallback_response.headers["content-type"].startswith("image/x-icon")
     assert len(fallback_response.content) > 0
     assert fallback_response.content.startswith(b"\x00\x00\x01\x00")
+
+
+def test_cloud_deployment_readiness_configs_and_cors_normalization(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Verify cloud PORT precedence, trailing-slash CORS normalization, and PaaS config files."""
+    import json
+
+    import main as main_module
+
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://repilot.vercel.app/ , http://localhost:5173/")
+    assert main_module.get_allowed_origins() == [
+        "https://repilot.vercel.app",
+        "http://localhost:5173",
+    ]
+
+    monkeypatch.setenv("SERVER_PORT", "8100")
+    monkeypatch.delenv("PORT", raising=False)
+    assert main_module.get_server_port() == 8100
+
+    monkeypatch.setenv("PORT", "10000")
+    assert main_module.get_server_port() == 10000
+
+    repo_root = BACKEND_DIR.parent
+    vercel_cfg = json.loads((repo_root / "frontend" / "vercel.json").read_text(encoding="utf-8"))
+    assert vercel_cfg["framework"] == "vite"
+    assert vercel_cfg["outputDirectory"] == "dist"
+
+    railway_cfg = json.loads((repo_root / "railway.json").read_text(encoding="utf-8"))
+    assert railway_cfg["deploy"]["healthcheckPath"] == "/"
+
+    render_yaml = (repo_root / "render.yaml").read_text(encoding="utf-8")
+    assert "healthCheckPath: /" in render_yaml
+    assert "uvicorn main:app --app-dir backend" in render_yaml

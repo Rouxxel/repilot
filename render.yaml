@@ -1,0 +1,52 @@
+# Render Blueprint for Repilot FastAPI Backend
+# Deploy from repository root so built-in demo presets & benchmark images
+# under documentation/challenge/images/ are available on disk.
+services:
+  - type: web
+    name: repilot-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn main:app --app-dir backend --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.5
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_FAST_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_REASONING_MODEL
+        value: gemini-2.5-pro
+      - key: NEBIUS_API_KEY
+        sync: false
+      - key: NEBIUS_BASE_URL
+        value: https://api.studio.nebius.com/v1
+      - key: NEBIUS_VLM_MODEL
+        value: Qwen/Qwen2.5-VL-72B-Instruct
+      - key: NEBIUS_LLM_MODEL
+        value: meta-llama/Llama-3.3-70B-Instruct
+      - key: GRADIUM_API_KEY
+        sync: false
+      - key: GRADIUM_VOICE_ID
+        value: default
+      - key: TAVILY_API_KEY
+        sync: false
+      - key: CLICKHOUSE_ENABLED
+        value: "false"
+      - key: CLICKHOUSE_HOST
+        sync: false
+      - key: CLICKHOUSE_PORT
+        value: "8443"
+      - key: CLICKHOUSE_USER
+        value: default
+      - key: CLICKHOUSE_PASSWORD
+        sync: false
+      - key: CLICKHOUSE_DATABASE
+        value: default
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: ALLOWED_ORIGIN_REGEX
+        value: ""
+      - key: LOG_LEVEL
+        value: info

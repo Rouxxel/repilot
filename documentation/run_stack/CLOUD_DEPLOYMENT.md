@@ -15,6 +15,11 @@ flowchart LR
 
 ## 1. Deploy the Backend First (Render or Railway)
 
+Repilot includes ready-to-use platform configs at the repository root:
+- **`render.yaml`** (Render Blueprint — auto-configures build/start commands, Python `3.12.5`, healthcheck `/`, and env var keys)
+- **`railway.json`** (Railway config-as-code — auto-configures Nixpacks build, `--proxy-headers`, and healthcheck `/`)
+- **`frontend/vercel.json`** (Vercel SPA rewrites, Vite build settings, and security headers)
+
 Deploy the FastAPI backend first so you have its public HTTPS URL (e.g. `https://repilot-api.onrender.com`) ready for the frontend's `VITE_API_BASE_URL`.
 
 > **Important Repository-Root Tip:** Always configure the backend service with **Root Directory = `.` (repository root)** rather than `backend/`. That keeps `documentation/challenge/images/` accessible on disk so all 1-click Demo Presets and the 4-scenario Synthetic Benchmark Suite work out of the box in production.
