@@ -14,6 +14,7 @@ import {
   BarChart3,
   Camera,
   CheckCircle2,
+  ChevronDown,
   ClipboardCheck,
   Clock,
   CloudUpload,
@@ -143,6 +144,8 @@ export default function App() {
   const [openingVisitId, setOpeningVisitId] = useState<string | null>(null);
   const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
   const [isMobileFieldMode, setIsMobileFieldMode] = useState(false);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const mobileNavRef = useRef<HTMLDivElement | null>(null);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') {
       return false;
@@ -334,6 +337,60 @@ export default function App() {
 
     const unresolvedFlags = visit.flags.filter((f) => !f.resolved).length;
     return { filled, total, conflicts, missing, unresolvedFlags };
+  }, [visit]);
+
+  useEffect(() => {
+    if (!isMobileNavOpen) {
+      return;
+    }
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        mobileNavRef.current &&
+        !mobileNavRef.current.contains(event.target as Node)
+      ) {
+        setIsMobileNavOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileNavOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMobileNavOpen]);
+
+  const { checklistItemTitles, checklistPartLabels } = useMemo(() => {
+    const itemTitles: Record<string, string> = {};
+    const partLabels: Record<string, string> = {};
+    const blocks = visit?.checklist?.blocks ?? [];
+    for (const block of blocks) {
+      for (const segment of block.segments ?? []) {
+        for (const item of segment.items ?? []) {
+          if (item.id && 'title' in item && item.title?.trim()) {
+            itemTitles[item.id] = item.title.trim();
+          }
+          if ('parts' in item && Array.isArray(item.parts)) {
+            for (const part of item.parts) {
+              const label =
+                'text' in part
+                  ? part.text
+                  : 'title' in part
+                    ? part.title
+                    : '';
+              if (part.id && label.trim()) {
+                partLabels[part.id] = label.trim();
+              }
+            }
+          }
+        }
+      }
+    }
+    return { checklistItemTitles: itemTitles, checklistPartLabels: partLabels };
   }, [visit]);
 
   const readinessGate = useMemo(
@@ -983,11 +1040,107 @@ export default function App() {
             </div>
           </div>
 
-          {/* Row 2: Single-Row Scrollable Mobile / Desktop Navigation Bar + Desktop Theme Switch Right Beside It */}
+          {/* Row 2: Mobile Navigation Dropdown (< md) + Desktop Horizontal Navbar & Theme Switch (md+) */}
           <div className="flex items-center justify-start gap-2">
+            {/* Mobile Dropdown Navigation */}
+            <div ref={mobileNavRef} className="relative w-full md:hidden">
+              <button
+                type="button"
+                data-testid="mobile-nav-dropdown-trigger"
+                aria-haspopup="menu"
+                aria-expanded={isMobileNavOpen}
+                onClick={() => setIsMobileNavOpen((prev) => !prev)}
+                className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/90 px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-xs transition hover:border-[#0D9488]"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {activeTab === 'home' && <Home className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  {activeTab === 'visit' && <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  {activeTab === 'history' && <History className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  {activeTab === 'trace' && <Activity className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  {activeTab === 'evals' && <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  <span className="truncate">
+                    {activeTab === 'home'
+                      ? 'Overview'
+                      : activeTab === 'visit'
+                        ? 'Visit Workspace'
+                        : activeTab === 'history'
+                          ? 'Past Inspections'
+                          : activeTab === 'trace'
+                            ? 'Pipeline Trace'
+                            : 'Evals & Telemetry'}
+                  </span>
+                  {activeTab === 'history' && savedVisits.length > 0 && (
+                    <span className="inline-flex min-w-4 items-center justify-center rounded-full bg-[#CCFBF1] px-1.5 py-0.2 text-[10px] font-bold tabular-nums text-[#0F766E]">
+                      {savedVisits.length}
+                    </span>
+                  )}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-[#475569] transition-transform ${
+                    isMobileNavOpen ? 'rotate-180' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isMobileNavOpen && (
+                <div
+                  role="menu"
+                  aria-label="Primary workspace views"
+                  data-testid="mobile-nav-dropdown-menu"
+                  className="absolute left-0 right-0 top-full z-40 mt-1.5 overflow-hidden rounded-xl border border-[#C8E2DC] bg-white p-1 shadow-xl"
+                >
+                  {(
+                    [
+                      { id: 'home', label: 'Overview', icon: Home },
+                      { id: 'visit', label: 'Visit Workspace', icon: ClipboardCheck },
+                      { id: 'history', label: 'Past Inspections', icon: History },
+                      { id: 'trace', label: 'Pipeline Trace', icon: Activity },
+                      { id: 'evals', label: 'Evals & Telemetry', icon: BarChart3 },
+                    ] as const
+                  ).map(({ id, label, icon: TabIcon }) => {
+                    const isActive = activeTab === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setActiveTab(id);
+                          setIsMobileNavOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                          isActive
+                            ? 'bg-[#0D9488] text-white'
+                            : 'text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{label}</span>
+                        </span>
+                        {id === 'history' && savedVisits.length > 0 && (
+                          <span
+                            className={`inline-flex min-w-4 items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[#CCFBF1] text-[#0F766E]'
+                            }`}
+                          >
+                            {savedVisits.length}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Horizontal Pill Navbar */}
             <nav
               aria-label="Primary workspace views"
-              className="flex flex-nowrap items-center gap-1 overflow-x-auto no-scrollbar rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1 max-w-full"
+              className="hidden md:flex flex-nowrap items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1 max-w-full"
             >
               <button
                 type="button"
@@ -1518,6 +1671,7 @@ export default function App() {
             <FlagsAndEvidenceSidebar
               flags={visit?.flags ?? []}
               photos={photosWithResolvedUrls}
+              itemTitles={checklistItemTitles}
               onJumpToItem={handleJumpToItem}
               onInspectEvidence={handleInspectEvidence}
               onSelectPhoto={handleInspectPhoto}
@@ -1563,6 +1717,8 @@ export default function App() {
             activePipelineTrace={visit?.pipelineTrace ?? []}
             activeVisitName={visit?.name ?? null}
             activeVisitId={visit?.visitId ?? null}
+            itemTitles={checklistItemTitles}
+            partLabels={checklistPartLabels}
           />
         )}
       </main>

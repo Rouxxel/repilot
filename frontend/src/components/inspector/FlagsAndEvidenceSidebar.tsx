@@ -30,6 +30,7 @@ import {
 export type FlagsAndEvidenceSidebarProps = {
   flags: FlagItem[];
   photos: PhotoAsset[];
+  itemTitles?: Record<string, string>;
   onJumpToItem?: (itemId: string) => void;
   onInspectEvidence?: (evidence: EvidenceRef) => void;
   onSelectPhoto?: (photo: PhotoAsset) => void;
@@ -148,6 +149,7 @@ function renderEvidenceLabel(evidence: EvidenceRef): string {
 export function FlagsAndEvidenceSidebar({
   flags,
   photos,
+  itemTitles,
   onJumpToItem,
   onInspectEvidence,
   onSelectPhoto,
@@ -394,22 +396,33 @@ export function FlagsAndEvidenceSidebar({
                           </button>
                         ))}
 
-                        {flag.relatedItemIds.map((itemId) => (
-                          <button
-                            key={`${flag.flagId}-jump-${itemId}`}
-                            type="button"
-                            onClick={() => onJumpToItem?.(itemId)}
-                            aria-label={`Jump to item ${itemId}`}
-                            className="inline-flex items-center gap-1 rounded-md bg-[#0D9488] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#0F766E] transition"
-                          >
-                            <span>
-                              {flag.relatedItemIds.length === 1
-                                ? 'Jump to item'
-                                : `Jump to ${itemId}`}
-                            </span>
-                            <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                          </button>
-                        ))}
+                        {flag.relatedItemIds.map((itemId, idx) => {
+                          const resolvedTitle = itemTitles?.[itemId]?.trim();
+                          const buttonLabel = resolvedTitle
+                            ? `Jump to ${resolvedTitle}`
+                            : flag.relatedItemIds.length === 1
+                              ? 'Jump to item'
+                              : `Jump to item ${idx + 1}`;
+                          return (
+                            <button
+                              key={`${flag.flagId}-jump-${itemId}`}
+                              type="button"
+                              onClick={() => onJumpToItem?.(itemId)}
+                              aria-label={
+                                resolvedTitle
+                                  ? `Jump to ${resolvedTitle}`
+                                  : `Jump to item ${idx + 1}`
+                              }
+                              title={resolvedTitle ?? undefined}
+                              className="inline-flex max-w-full items-center gap-1 rounded-md bg-[#0D9488] px-2 py-1 text-[11px] font-semibold text-white hover:bg-[#0F766E] transition"
+                            >
+                              <span className="max-w-[210px] truncate">
+                                {buttonLabel}
+                              </span>
+                              <ArrowUpRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </li>

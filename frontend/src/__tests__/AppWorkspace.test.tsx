@@ -660,7 +660,7 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     expect(
       within(landing).getByText(/inspectable pipeline & synthetic evals/i),
     ).toBeInTheDocument();
-    expect(within(landing).getByText(/^gemini 2\.5$/i)).toBeInTheDocument();
+    expect(within(landing).getByText(/^gemini 4$/i)).toBeInTheDocument();
     expect(within(landing).getByText(/^aikido security$/i)).toBeInTheDocument();
 
     // Clicking "Launch Copilot" returns to the Visit Workspace

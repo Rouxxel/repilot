@@ -15,6 +15,10 @@ import type {
   MeetingTranscript,
   PhotoAsset,
 } from '../../types/visit.types';
+import {
+  formatCamelOrSnakeLabel,
+  formatHumanTag,
+} from '../../utils/formatters';
 
 export type EvidenceModalProps = {
   isOpen: boolean;
@@ -244,7 +248,7 @@ export function EvidenceModal({
                   </span>
                   {matchedPhoto?.detectedCategory && (
                     <span className="rounded-full bg-reonic-cobalt/10 px-2.5 py-0.5 text-xs font-semibold text-reonic-cobalt">
-                      {matchedPhoto.detectedCategory}
+                      {formatCamelOrSnakeLabel(matchedPhoto.detectedCategory)}
                     </span>
                   )}
                 </div>
@@ -310,7 +314,7 @@ export function EvidenceModal({
                           className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-semibold text-red-800"
                         >
                           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                          {issue}
+                          {formatHumanTag(issue)}
                         </span>
                       ))}
                     </div>

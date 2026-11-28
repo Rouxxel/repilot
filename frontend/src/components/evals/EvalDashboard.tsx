@@ -34,6 +34,12 @@ import type {
   StageTrace,
   TelemetrySummaryResponse,
 } from '../../types/visit.types';
+import {
+  formatDisplayTimestamp,
+  formatDurationSeconds,
+  formatHumanTag,
+  formatScorecardRunLabel,
+} from '../../utils/formatters';
 
 export type EvalDashboardProps = {
   loadBenchmarks?: () => Promise<BenchmarkCase[]>;
@@ -42,6 +48,8 @@ export type EvalDashboardProps = {
   activePipelineTrace?: StageTrace[];
   activeVisitName?: string | null;
   activeVisitId?: string | null;
+  itemTitles?: Record<string, string>;
+  partLabels?: Record<string, string>;
 };
 
 type StageLatencyEntry = {
@@ -122,15 +130,23 @@ function formatError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-function formatComparisonValue(value: unknown): string {
+function formatComparisonValue(
+  value: unknown,
+  partLabels?: Record<string, string>,
+): string {
+  const resolveLabel = (raw: string): string =>
+    partLabels?.[raw]?.trim() || raw;
+
   if (value === null || value === undefined || value === '') {
     return '— (empty)';
   }
   if (typeof value === 'string') {
-    return value;
+    return resolveLabel(value);
   }
   if (Array.isArray(value)) {
-    return value.length === 0 ? '— (empty)' : value.map(String).join(', ');
+    return value.length === 0
+      ? '— (empty)'
+      : value.map((entry) => resolveLabel(String(entry))).join(', ');
   }
   if (typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>);
@@ -139,8 +155,9 @@ function formatComparisonValue(value: unknown): string {
     }
     return entries
       .map(([slotId, files]) => {
+        const slotName = partLabels?.[slotId]?.trim() || `${slotId.slice(0, 8)}…`;
         const rendered = Array.isArray(files) ? files.join(', ') : String(files);
-        return `${slotId.slice(0, 8)}…: [${rendered}]`;
+        return `${slotName}: [${rendered}]`;
       })
       .join(' | ');
   }
@@ -246,7 +263,8 @@ export function EvalDashboard({
   executeBenchmarks = runBenchmarks,
   activePipelineTrace = [],
   activeVisitName = null,
-  activeVisitId = null,
+  itemTitles,
+  partLabels,
 }: EvalDashboardProps) {
   const [benchmarks, setBenchmarks] = useState<BenchmarkCase[]>([]);
   const [telemetry, setTelemetry] = useState<TelemetrySummaryResponse | null>(
@@ -593,7 +611,6 @@ export function EvalDashboard({
               {activeVisitName && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C8E2DC] bg-[#F4FBF9] px-2.5 py-0.5 text-[#0F172A]">
                   Active Workspace: {activeVisitName}
-                  {activeVisitId ? ` (${activeVisitId.slice(-6)})` : ''}
                 </span>
               )}
             </div>
@@ -687,12 +704,15 @@ export function EvalDashboard({
         {scorecard && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums text-[#475569]">
             <span>
-              Latest Scorecard Run:{' '}
-              <span className="font-mono font-semibold text-[#0F172A]">
-                {scorecard.runId}
+              Latest Scorecard:{' '}
+              <span
+                title={scorecard.runId}
+                className="font-semibold text-[#0F172A]"
+              >
+                {formatScorecardRunLabel(scorecard.runId)}
               </span>
             </span>
-            <span>Recorded: {scorecard.createdAt}</span>
+            <span>Recorded: {formatDisplayTimestamp(scorecard.createdAt)}</span>
           </div>
         )}
       </section>
@@ -819,9 +839,8 @@ export function EvalDashboard({
                               {caseScore.name}
                             </p>
                             <p className="text-[11px] tabular-nums text-[#475569]">
-                              <span className="font-mono">{caseScore.caseId}</span>{' '}
-                              · {passedCount}/{totalComparisons} items matched ·{' '}
-                              {caseScore.durationMs} ms
+                              {passedCount}/{totalComparisons} items matched ·{' '}
+                              {formatDurationSeconds(caseScore.durationMs)}
                             </p>
                           </div>
                         </div>
@@ -874,7 +893,7 @@ export function EvalDashboard({
                               <table className="w-full min-w-[600px] border-collapse text-left text-xs">
                                 <thead>
                                   <tr className="border-b border-[#D8EAE6] text-[11px] uppercase tracking-wide text-[#475569]">
-                                    <th className="py-2 pr-3 font-semibold">Item ID</th>
+                                    <th className="py-2 pr-3 font-semibold">Checklist Item</th>
                                     <th className="py-2 pr-3 font-semibold">Expected</th>
                                     <th className="py-2 pr-3 font-semibold">Predicted</th>
                                     <th className="py-2 font-semibold text-right">Result</th>
@@ -882,56 +901,69 @@ export function EvalDashboard({
                                 </thead>
                                 <tbody className="divide-y divide-[#D8EAE6]/70">
                                   {caseScore.itemComparisons.map(
-                                    (comp: ItemComparisonResult) => (
-                                      <tr key={comp.itemId}>
-                                        <td className="py-2 pr-3 font-mono text-[11px] text-[#0F172A]">
-                                          {comp.itemId}
-                                        </td>
-                                        <td className="py-2 pr-3">
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            <span
-                                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusPillClass(comp.expectedStatus)}`}
-                                            >
-                                              {comp.expectedStatus}
-                                            </span>
-                                            <span className="text-[#0F172A]">
-                                              {formatComparisonValue(comp.expectedValue)}
-                                            </span>
-                                          </div>
-                                        </td>
-                                        <td className="py-2 pr-3">
-                                          <div className="flex flex-wrap items-center gap-1.5">
-                                            <span
-                                              className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusPillClass(comp.predictedStatus)}`}
-                                            >
-                                              {comp.predictedStatus}
-                                            </span>
-                                            <span className="text-[#0F172A]">
-                                              {formatComparisonValue(comp.predictedValue)}
-                                            </span>
-                                          </div>
-                                        </td>
-                                        <td className="py-2 text-right">
-                                          {comp.passed ? (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-[#CCFBF1] px-2 py-0.5 text-[11px] font-semibold text-[#0F766E]">
-                                              <CheckCircle2
-                                                className="h-3 w-3"
-                                                aria-hidden="true"
-                                              />
-                                              Match
-                                            </span>
-                                          ) : (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#DC2626]">
-                                              <XCircle
-                                                className="h-3 w-3"
-                                                aria-hidden="true"
-                                              />
-                                              Miss
-                                            </span>
-                                          )}
-                                        </td>
-                                      </tr>
-                                    ),
+                                    (comp: ItemComparisonResult) => {
+                                      const resolvedItemName =
+                                        itemTitles?.[comp.itemId]?.trim() || comp.itemId;
+                                      return (
+                                        <tr key={comp.itemId}>
+                                          <td
+                                            title={comp.itemId}
+                                            className="py-2 pr-3 text-xs font-medium text-[#0F172A]"
+                                          >
+                                            {resolvedItemName}
+                                          </td>
+                                          <td className="py-2 pr-3">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              <span
+                                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusPillClass(comp.expectedStatus)}`}
+                                              >
+                                                {formatHumanTag(comp.expectedStatus)}
+                                              </span>
+                                              <span className="text-[#0F172A]">
+                                                {formatComparisonValue(
+                                                  comp.expectedValue,
+                                                  partLabels,
+                                                )}
+                                              </span>
+                                            </div>
+                                          </td>
+                                          <td className="py-2 pr-3">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                              <span
+                                                className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${getStatusPillClass(comp.predictedStatus)}`}
+                                              >
+                                                {formatHumanTag(comp.predictedStatus)}
+                                              </span>
+                                              <span className="text-[#0F172A]">
+                                                {formatComparisonValue(
+                                                  comp.predictedValue,
+                                                  partLabels,
+                                                )}
+                                              </span>
+                                            </div>
+                                          </td>
+                                          <td className="py-2 text-right">
+                                            {comp.passed ? (
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-[#CCFBF1] px-2 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                                                <CheckCircle2
+                                                  className="h-3 w-3"
+                                                  aria-hidden="true"
+                                                />
+                                                Match
+                                              </span>
+                                            ) : (
+                                              <span className="inline-flex items-center gap-1 rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[11px] font-semibold text-[#DC2626]">
+                                                <XCircle
+                                                  className="h-3 w-3"
+                                                  aria-hidden="true"
+                                                />
+                                                Miss
+                                              </span>
+                                            )}
+                                          </td>
+                                        </tr>
+                                      );
+                                    },
                                   )}
                                 </tbody>
                               </table>
@@ -977,7 +1009,7 @@ export function EvalDashboard({
               <Clock className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
               Avg Latency:{' '}
               <strong className="tabular-nums text-[#0F172A]">
-                {telemetry ? `${Math.round(telemetry.averageDurationMs)} ms` : '—'}
+                {telemetry ? formatDurationSeconds(telemetry.averageDurationMs) : '—'}
               </strong>
             </span>
             <span className="inline-flex items-center gap-1 rounded-md border border-[#D8EAE6] bg-[#F4FBF9] px-2.5 py-1 font-medium text-[#475569]">
@@ -1030,7 +1062,7 @@ export function EvalDashboard({
                           {stage.label}
                         </span>
                         <span className="font-mono font-semibold tabular-nums text-[#0F172A]">
-                          {stage.durationMs} ms
+                          {formatDurationSeconds(stage.durationMs)}
                         </span>
                       </div>
                       <div

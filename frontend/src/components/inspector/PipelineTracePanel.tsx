@@ -20,6 +20,7 @@ import type {
 } from '../../types/visit.types';
 import {
   formatCamelOrSnakeLabel,
+  formatDurationSeconds,
   formatHumanTag,
 } from '../../utils/formatters';
 
@@ -367,7 +368,7 @@ export function PipelineTracePanel({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-reonic-navy"
           >
             <Clock className="h-3.5 w-3.5 text-reonic-cobalt" aria-hidden="true" />
-            <span>Total: {totalLatencyMs} ms</span>
+            <span>Total: {formatDurationSeconds(totalLatencyMs)}</span>
           </div>
 
           {failoverCount > 0 ? (
@@ -491,8 +492,8 @@ export function PipelineTracePanel({
                       style={{ width: `${widthPercent}%` }}
                     />
                   </div>
-                  <span className="w-20 shrink-0 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums">
-                    {trace.durationMs} ms
+                  <span className="w-28 shrink-0 text-right font-mono text-xs font-semibold text-slate-700 tabular-nums">
+                    {formatDurationSeconds(trace.durationMs)}
                   </span>
                 </div>
 
