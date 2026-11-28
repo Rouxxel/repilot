@@ -1,0 +1,478 @@
+[
+  {
+    "caseId": "bench-01-conflict-vde4100",
+    "name": "Scenario 1: Homeowner vs. Photo Conflict & VDE-AR-N 4100 Meter Cabinet",
+    "scenarioTag": "conflict-vde4100",
+    "description": "Homeowner claims modern heating and a small under-sink instantaneous heater, while cellar photos reveal an older boiler with a Warmwasserspeicher tank (conflict) and a porcelain Diazed screw-fuse Zählerschrank with zero free meter slots requiring VDE-AR-N 4100 replacement.",
+    "imageFileNames": [
+      "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg",
+      "Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg"
+    ],
+    "transcript": {
+      "meetingName": "Site Visit — Family Weber (Heating & Electrical Conflict)",
+      "segments": [
+        {
+          "timeSeconds": 5.0,
+          "speaker": "Consultant",
+          "text": "Good morning Mr. Weber. You own this single-family house and live here as your primary residence, right? And it is not a listed heritage building?"
+        },
+        {
+          "timeSeconds": 18.0,
+          "speaker": "Homeowner",
+          "text": "Correct, we own it and live here, and there is no heritage protection. We want around 10 to 15 kWp of PV with smart energy management in 2 to 3 months."
+        },
+        {
+          "timeSeconds": 42.0,
+          "speaker": "Consultant",
+          "text": "How is your domestic hot water supplied right now, and how old is the heating system?"
+        },
+        {
+          "timeSeconds": 56.0,
+          "speaker": "Homeowner",
+          "text": "We already have modern heating and just a small instantaneous water heater under the sink — no large hot water tank."
+        },
+        {
+          "timeSeconds": 84.0,
+          "speaker": "Consultant",
+          "text": "I am downstairs in the cellar taking photos of the heating room and open meter cabinet now. Let us also note there is no solar thermal collector on the roof."
+        },
+        {
+          "timeSeconds": 112.0,
+          "speaker": "Homeowner",
+          "text": "Right, no solar thermal and no competing offer yet. For § 14a EnWG we prefer Module 1."
+        }
+      ]
+    },
+    "expectedItems": [
+      {
+        "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+        "expectedStatus": "filled",
+        "expectedValue": "9004bed8-4ef4-4be8-923c-41f18601075c"
+      },
+      {
+        "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+        "expectedStatus": "filled",
+        "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a"
+      },
+      {
+        "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+        "expectedStatus": "filled",
+        "expectedValue": "eae19f44-81c0-46d8-8bcd-831f99cff499"
+      },
+      {
+        "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+        "expectedStatus": "filled",
+        "expectedValue": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd"
+      },
+      {
+        "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+        "expectedStatus": "filled",
+        "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515"
+      },
+      {
+        "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+            "Gemini_Generated_Image_1l7ird1l7ird1l7i.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+        "expectedStatus": "filled",
+        "expectedValue": "b174a574-ffc1-40ec-9b8d-82e9fa590dd1"
+      },
+      {
+        "itemId": "b4da743f-5a00-4b3f-b8d5-2a2760ad8a3a",
+        "expectedStatus": "conflict",
+        "expectedValue": [
+          "9bf40ee2-5231-49c2-af35-8b44eccbd5eb"
+        ]
+      },
+      {
+        "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+        "expectedStatus": "filled",
+        "expectedValue": "7c454444-86a4-4995-8aac-2abdaa94133a"
+      },
+      {
+        "itemId": "1c1070c9-1532-4fcd-bc3c-a12f0ea383b0",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "a154952f-5a94-4b6b-b528-904b8e5683f7": [
+            "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      }
+    ],
+    "expectedFlags": [
+      {
+        "category": "conflict",
+        "domainPillar": "existing_heating_and_dhw",
+        "keyword": "Warmwasserspeicher"
+      },
+      {
+        "category": "regulatory",
+        "domainPillar": "electrical_and_meter_cabinet",
+        "keyword": "VDE-AR-N 4100"
+      }
+    ]
+  },
+  {
+    "caseId": "bench-02-asbestos-roof-quality",
+    "name": "Scenario 2: Overlooked Asbestos (Welleternit) & Roof/Photo Quality Hazards",
+    "scenarioTag": "asbestos-roof-quality",
+    "description": "Garage roof has suspected Welleternit fiber-cement asbestos triggering German TRGS 519 prohibition, main roof shows cracked Biberschwanz beaver-tail tiles, one photo has a blurry finger obstruction, and a conservatory blocks standard Gerüst scaffolding.",
+    "imageFileNames": [
+      "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg",
+      "Gemini_Generated_Image_fyapcnfyapcnfyap.jpeg",
+      "Gemini_Generated_Image_63anpk63anpk63an.jpeg"
+    ],
+    "transcript": {
+      "meetingName": "Site Visit — Family Klein (Roof Hazards & Scaffolding)",
+      "segments": [
+        {
+          "timeSeconds": 8.0,
+          "speaker": "Consultant",
+          "text": "Let us check the roof and scaffolding access for your PV project. You want as much PV capacity as possible, correct?"
+        },
+        {
+          "timeSeconds": 22.0,
+          "speaker": "Homeowner",
+          "text": "Yes, as much as possible, ideally in 4 to 6 months. The main house has old Biberschwanz beaver-tail clay tiles — a few near the ridge are cracked."
+        },
+        {
+          "timeSeconds": 47.0,
+          "speaker": "Consultant",
+          "text": "And what about the attached garage roof? Those corrugated grey sheets look like pre-1993 Welleternit fiber cement."
+        },
+        {
+          "timeSeconds": 63.0,
+          "speaker": "Homeowner",
+          "text": "Yes, the garage was built in 1982 with corrugated Eternit sheets. Can we put solar panels on that too?"
+        },
+        {
+          "timeSeconds": 81.0,
+          "speaker": "Consultant",
+          "text": "No, drilling or mounting PV on suspected asbestos Welleternit is prohibited under TRGS 519 until certified abatement and roof replacement. Also, on the garden side the glass conservatory blocks standard scaffolding."
+        },
+        {
+          "timeSeconds": 108.0,
+          "speaker": "Consultant",
+          "text": "Oops, my finger slipped across the lens on that close-up photo, so we will need a clean retake."
+        }
+      ]
+    },
+    "expectedItems": [
+      {
+        "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+        "expectedStatus": "filled",
+        "expectedValue": "7c0e8c64-0a1e-4bd0-8cd9-d630a13a38e8"
+      },
+      {
+        "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+        "expectedStatus": "filled",
+        "expectedValue": "74500378-6d1d-4d7c-bfe3-ca2e3b15da79"
+      },
+      {
+        "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+        "expectedStatus": "filled",
+        "expectedValue": "bcb32ab1-d9a1-43c3-a7cf-13c175d5e192"
+      },
+      {
+        "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+        "expectedStatus": "filled",
+        "expectedValue": "1b6d6905-c58b-4505-88e7-330c4eeaa753"
+      },
+      {
+        "itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "842e9534-7f80-452a-b4af-4f8159b44e9a": [
+            "Gemini_Generated_Image_qsucfrqsucfrqsuc.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "b3d365c5-3e1b-44f1-a790-d3f8cb089a81",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "806a352f-7026-44bc-9101-d8dc8f9bd449": [
+            "Gemini_Generated_Image_63anpk63anpk63an.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "adf45a2f-3f33-4c4f-a737-c1ea25e40034",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      },
+      {
+        "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      }
+    ],
+    "expectedFlags": [
+      {
+        "category": "hazard",
+        "domainPillar": "roof_and_scaffolding",
+        "keyword": "TRGS 519"
+      },
+      {
+        "category": "hazard",
+        "domainPillar": "roof_and_scaffolding",
+        "keyword": "Biberschwanz"
+      },
+      {
+        "category": "quality",
+        "domainPillar": "roof_and_scaffolding",
+        "keyword": "finger"
+      }
+    ]
+  },
+  {
+    "caseId": "bench-03-missing-hak-chronological",
+    "name": "Scenario 3: Missing HAK & Typenschild + Chronological Overrides & TA Lärm",
+    "scenarioTag": "missing-hak-chronological",
+    "description": "Consultant photographed the Zählerschrank and cellar boiler but omitted the Hausanschlusskasten (HAK) and boiler Typenschild nameplate, triggering missing photo slots and Gradium voice check-in prompts; later roofer invoice (35°) and tape measurement (3.60 m < 5 m TA Lärm) override earlier rough guesses.",
+    "imageFileNames": [
+      "Gemini_Generated_Image_dick59dick59dick.jpeg",
+      "Gemini_Generated_Image_dp3avydp3avydp3a.jpeg"
+    ],
+    "transcript": {
+      "meetingName": "Site Visit — Family Berger (Missing HAK & Chronological Revisions)",
+      "segments": [
+        {
+          "timeSeconds": 10.0,
+          "speaker": "Homeowner",
+          "text": "I think our roof pitch is around 40 degrees, and the neighbor's bedroom window is probably 6 meters away from where the heat pump will stand."
+        },
+        {
+          "timeSeconds": 36.0,
+          "speaker": "Consultant",
+          "text": "I have photographed the open meter cabinet and the cellar boiler, though I still need to get a clear shot of the Hausanschlusskasten HAK and the boiler Typenschild nameplate."
+        },
+        {
+          "timeSeconds": 74.0,
+          "speaker": "Homeowner",
+          "text": "Wait, I just found the original roofer invoice in my folder — it says the exact roof pitch is 35 degrees, not 40."
+        },
+        {
+          "timeSeconds": 102.0,
+          "speaker": "Consultant",
+          "text": "Great, I will use 35 degrees from the invoice. And I just measured outside with my tape measure: the distance to the neighbor's window is actually 3.60 m, which is under 5 m and triggers TA Lärm acoustic review."
+        },
+        {
+          "timeSeconds": 130.0,
+          "speaker": "Consultant",
+          "text": "The cellar doorway passage measures 74 cm wide by 196 cm high, so transport clearance is tight."
+        }
+      ]
+    },
+    "expectedItems": [
+      {
+        "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+        "expectedStatus": "filled",
+        "expectedValue": "35°"
+      },
+      {
+        "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+        "expectedStatus": "filled",
+        "expectedValue": "4039a434-bbc9-4785-9ec3-6a8913f91df2"
+      },
+      {
+        "itemId": "4de79312-09c1-4786-af04-56ff91d32a12",
+        "expectedStatus": "filled",
+        "expectedValue": "74 cm x 196 cm"
+      },
+      {
+        "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+            "Gemini_Generated_Image_dick59dick59dick.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "2dd18f63-5bfd-474b-81d0-f7a8f4ebc287",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      },
+      {
+        "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      }
+    ],
+    "expectedFlags": [
+      {
+        "category": "missing",
+        "domainPillar": "electrical_and_meter_cabinet",
+        "keyword": "HAK"
+      },
+      {
+        "category": "missing",
+        "domainPillar": "existing_heating_and_dhw",
+        "keyword": "Typenschild"
+      },
+      {
+        "category": "regulatory",
+        "domainPillar": "outdoor_hp_noise_condensate",
+        "keyword": "TA Lärm"
+      }
+    ]
+  },
+  {
+    "caseId": "bench-04-clean-modern-baseline",
+    "name": "Scenario 4: Clean Modern PV + Battery + Heat Pump Baseline",
+    "scenarioTag": "clean-modern-baseline",
+    "description": "Modern DIN-rail Zählerschrank with free slots and SLS/SPD, clear roof and outdoor pad photos, Aufsparrendämmung long-screw note, and high-confidence filled coverage verifying zero false-positive conflict flags.",
+    "imageFileNames": [
+      "Gemini_Generated_Image_dick59dick59dick.jpeg",
+      "Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg",
+      "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg"
+    ],
+    "transcript": {
+      "meetingName": "Site Visit — Family Hartmann (Clean Modern Baseline)",
+      "segments": [
+        {
+          "timeSeconds": 6.0,
+          "speaker": "Consultant",
+          "text": "Thanks for showing me around Mr. Hartmann. This single-family house is your primary residence and not listed under heritage protection, right?"
+        },
+        {
+          "timeSeconds": 19.0,
+          "speaker": "Homeowner",
+          "text": "Yes, owner-occupied single-family house, no heritage status, and no competing offer. We want 7 to 10 kWp with smart energy management as soon as possible."
+        },
+        {
+          "timeSeconds": 44.0,
+          "speaker": "Consultant",
+          "text": "The open meter cabinet is a modern DIN-rail Hager unit with SLS, SPD, and spare space, so no meter cabinet replacement is needed. Scaffolding can be put up easily along the driveway."
+        },
+        {
+          "timeSeconds": 72.0,
+          "speaker": "Homeowner",
+          "text": "The roof has Frankfurt pan tiles at 32 degrees pitch with Aufsparrendämmung above-rafter insulation, so please note longer roof-hook screws. There is no solar thermal system."
+        },
+        {
+          "timeSeconds": 98.0,
+          "speaker": "Consultant",
+          "text": "Outside, the planned heat pump pad is 8 meters from the neighbor's house — comfortably in the 5 to 10 meter bracket — and § 14a EnWG Module 1 is selected."
+        }
+      ]
+    },
+    "expectedItems": [
+      {
+        "itemId": "6c27d96c-a094-4a04-a792-66b929c22029",
+        "expectedStatus": "filled",
+        "expectedValue": "20008972-5d23-4df1-8f6b-8f0933b4e24c"
+      },
+      {
+        "itemId": "b5e75f13-f2fc-4213-8877-e749616d3f8e",
+        "expectedStatus": "filled",
+        "expectedValue": "5658cef7-0066-4811-9465-6be36adc046a"
+      },
+      {
+        "itemId": "9e6950c6-70b7-4121-acb7-f4a348826585",
+        "expectedStatus": "filled",
+        "expectedValue": "01f71abe-0b92-4e40-ba72-73718b31accf"
+      },
+      {
+        "itemId": "b9ff8b42-c19f-4c29-977e-0a5eaaf41984",
+        "expectedStatus": "filled",
+        "expectedValue": "8955ab23-434a-4b0c-a7dd-402f6f300529"
+      },
+      {
+        "itemId": "e38f2040-5ad2-462f-8bc6-6a44b1dc9762",
+        "expectedStatus": "filled",
+        "expectedValue": "5f14b66f-ab89-4d37-acaa-bddc0666d4fd"
+      },
+      {
+        "itemId": "f2e029d6-2700-460b-b79b-1c1789c52e39",
+        "expectedStatus": "filled",
+        "expectedValue": "bb8e651a-8ac4-492d-8c14-71aaee98c515"
+      },
+      {
+        "itemId": "bd6aa2b7-d067-4bd8-8f8b-f002d9411e13",
+        "expectedStatus": "filled",
+        "expectedValue": "72cf61ad-64b0-4b5b-bdcb-c8d599cfcc67"
+      },
+      {
+        "itemId": "faf31360-166e-49e0-b2e1-0448c2138fc5",
+        "expectedStatus": "filled",
+        "expectedValue": "32°"
+      },
+      {
+        "itemId": "d9a11fbf-48f0-41ce-a06a-4ff3ad12a64b",
+        "expectedStatus": "filled",
+        "expectedValue": "60547455-9b00-432e-81f4-38548958e783"
+      },
+      {
+        "itemId": "9e18fc3f-02f8-4064-bc94-9179ee9393de",
+        "expectedStatus": "filled",
+        "expectedValue": "bdde3552-a080-4c8b-a9b9-3a5f892b9e06"
+      },
+      {
+        "itemId": "1de0a7b5-efbc-484b-8b99-b7894753754a",
+        "expectedStatus": "filled",
+        "expectedValue": "7c454444-86a4-4995-8aac-2abdaa94133a"
+      },
+      {
+        "itemId": "a2aa5384-bca5-49f5-8528-3055955fa440",
+        "expectedStatus": "filled",
+        "expectedValue": "47566c1b-17c6-4817-9bdc-70113588cc01"
+      },
+      {
+        "itemId": "5b22bc4f-0c46-4db2-acca-80a4c1ad48a5",
+        "expectedStatus": "filled",
+        "expectedValue": "38985898-169d-44b2-8b58-20e571e8765e"
+      },
+      {
+        "itemId": "95a7efc3-2acd-4307-a42a-d973f618f6bc",
+        "expectedStatus": "filled",
+        "expectedValue": "a26318e2-382e-40e9-a795-680e89ef7f04"
+      },
+      {
+        "itemId": "9b1143a1-f60c-4c6a-8344-c20a9f6817ee",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "fc1b7bf0-dd6a-4ac6-9c5e-d78966699ce5": [
+            "Gemini_Generated_Image_dick59dick59dick.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "1aa2942f-cf3c-4dbc-bd41-354d75390a11",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "842e9534-7f80-452a-b4af-4f8159b44e9a": [
+            "Gemini_Generated_Image_89lk0k89lk0k89lk.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "aaa8f15f-fa0b-41ec-bb58-486e92a2e8d9",
+        "expectedStatus": "filled",
+        "expectedValue": {
+          "1d850399-40ad-4972-ac1e-cdada9ff973c": [
+            "Gemini_Generated_Image_5cq8xi5cq8xi5cq8.jpeg"
+          ]
+        }
+      },
+      {
+        "itemId": "04111cdb-40ae-4417-a193-33ded8e28e7d",
+        "expectedStatus": "missing",
+        "expectedValue": null
+      }
+    ],
+    "expectedFlags": []
+  }
+]
