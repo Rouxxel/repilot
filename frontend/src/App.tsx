@@ -15,14 +15,18 @@ import {
   Camera,
   CheckCircle2,
   ClipboardCheck,
+  Clock,
+  Download,
   FolderPlus,
   History,
+  Home,
   Loader2,
   Mail,
   Mic,
   Monitor,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Smartphone,
   WifiOff,
   X,
@@ -52,6 +56,7 @@ import PastInspectionsView from './components/history/PastInspectionsView';
 import EvidenceModal from './components/inspector/EvidenceModal';
 import FlagsAndEvidenceSidebar from './components/inspector/FlagsAndEvidenceSidebar';
 import PipelineTracePanel from './components/inspector/PipelineTracePanel';
+import LandingPage from './components/landing/LandingPage';
 import VisitSetupPanel, {
   type CreateAndAnalyzePayload,
 } from './components/upload/VisitSetupPanel';
@@ -67,8 +72,23 @@ import type {
   VisitSession,
   VoiceNoteResponse,
 } from './types/visit.types';
+import {
+  computeReadinessGate,
+  downloadChecklistJson,
+} from './utils/checklistExport';
 
-type WorkspaceTab = 'visit' | 'history' | 'trace' | 'evals';
+type WorkspaceTab = 'home' | 'visit' | 'history' | 'trace' | 'evals';
+
+function getInitialWorkspaceTab(): WorkspaceTab {
+  if (typeof window === 'undefined') {
+    return 'visit';
+  }
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'home' || window.location.hash === '#home') {
+    return 'home';
+  }
+  return 'visit';
+}
 
 const SUPPORTED_STAGE_TYPES: readonly ChecklistParentType[] = [
   'h360Request',
@@ -112,7 +132,9 @@ function getIntegrationFlag(
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('visit');
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(
+    getInitialWorkspaceTab,
+  );
 
   // Health & preset bootstrap state
   const [health, setHealth] = useState<HealthStatusResponse | null>(null);
@@ -234,6 +256,11 @@ export default function App() {
     const unresolvedFlags = visit.flags.filter((f) => !f.resolved).length;
     return { filled, total, conflicts, missing, unresolvedFlags };
   }, [visit]);
+
+  const readinessGate = useMemo(
+    () => (visit ? computeReadinessGate(visit) : null),
+    [visit],
+  );
 
   const partnerPills = useMemo(() => {
     const integrations = health?.integrations;
@@ -636,6 +663,22 @@ export default function App() {
     [visit],
   );
 
+  const handleQuickDemoFromLanding = useCallback(() => {
+    if (presets.length > 0) {
+      void handleSelectPreset(presets[0].presetId);
+      return;
+    }
+    setActiveTab('visit');
+    setShowSetup(true);
+  }, [presets, handleSelectPreset]);
+
+  const handleExportChecklistJson = useCallback(() => {
+    if (!visit) {
+      return;
+    }
+    downloadChecklistJson(visit);
+  }, [visit]);
+
   const isShowingSetup = !visit || showSetup;
 
   return (
@@ -665,24 +708,31 @@ export default function App() {
       <header className="sticky top-0 z-30 border-b border-[#C8E2DC] bg-white/85 text-[#0F172A] backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(13,148,136,0.12)] pt-safe">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <img
-              src="/repilot-logo.png"
-              alt="Repilot logo"
-              className="h-9 w-9 shrink-0 rounded-full object-contain drop-shadow-xs"
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-semibold tracking-tight text-[#0F172A] sm:text-lg">
-                  Repilot
-                </h1>
-                <span className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
-                  Site Visit Copilot
-                </span>
+            <button
+              type="button"
+              onClick={() => setActiveTab('home')}
+              aria-label="Go to Repilot Overview"
+              className="group flex items-center gap-3 min-w-0 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2"
+            >
+              <img
+                src="/repilot-logo.png"
+                alt="Repilot logo"
+                className="h-9 w-9 shrink-0 rounded-full object-contain drop-shadow-xs transition group-hover:scale-105"
+              />
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h1 className="truncate text-base font-semibold tracking-tight text-[#0F172A] group-hover:text-[#0F766E] transition sm:text-lg">
+                    Repilot
+                  </h1>
+                  <span className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
+                    Site Visit Copilot
+                  </span>
+                </div>
+                <p className="truncate text-xs text-[#475569]">
+                  PV, Battery &amp; Heat Pump Multimodal Checklist Engine
+                </p>
               </div>
-              <p className="truncate text-xs text-[#475569]">
-                PV, Battery &amp; Heat Pump Multimodal Checklist Engine
-              </p>
-            </div>
+            </button>
           </div>
 
           {/* Partner Integration Health Pills */}
@@ -724,6 +774,20 @@ export default function App() {
               aria-label="Primary workspace views"
               className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
             >
+              <button
+                type="button"
+                data-testid="nav-tab-home"
+                onClick={() => setActiveTab('home')}
+                aria-current={activeTab === 'home' ? 'page' : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'home'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+                }`}
+              >
+                <Home className="h-3.5 w-3.5" />
+                Overview
+              </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('visit')}
@@ -846,10 +910,52 @@ export default function App() {
                   >
                     {visitMetrics.missing} Missing
                   </span>
+                  {readinessGate && (
+                    <span
+                      data-testid="readiness-gate-badge"
+                      title={readinessGate.blockerSummary}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-semibold ${
+                        readinessGate.status === 'blocked'
+                          ? 'border-red-300 bg-[#FEF2F2] text-[#DC2626]'
+                          : readinessGate.status === 'needs_evidence'
+                            ? 'border-amber-300 bg-amber-50 text-[#D97706]'
+                            : 'border-[#0D9488]/30 bg-[#CCFBF1] text-[#0F766E]'
+                      }`}
+                    >
+                      {readinessGate.status === 'blocked' ? (
+                        <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      ) : readinessGate.status === 'needs_evidence' ? (
+                        <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{readinessGate.label}</span>
+                      <span className="opacity-75">·</span>
+                      <span>{readinessGate.readinessPercent}%</span>
+                      <span className="hidden xl:inline opacity-75">·</span>
+                      <span className="hidden xl:inline font-medium">
+                        {readinessGate.blockerSummary}
+                      </span>
+                      <span className="hidden 2xl:inline-flex items-center gap-0.5 opacity-80">
+                        <Clock className="h-2.5 w-2.5" aria-hidden="true" />~
+                        {readinessGate.estimatedMinutesSaved}m saved
+                      </span>
+                    </span>
+                  )}
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="export-checklist-json-btn"
+                  onClick={handleExportChecklistJson}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
+                >
+                  <Download className="h-3 w-3 text-[#0D9488]" aria-hidden="true" />
+                  Export Checklist JSON
+                </button>
+
                 <button
                   type="button"
                   onClick={() => {
@@ -966,6 +1072,19 @@ export default function App() {
               <X className="h-4 w-4" />
             </button>
           </div>
+        )}
+
+        {activeTab === 'home' && (
+          <LandingPage
+            onLaunchWorkspace={() => setActiveTab('visit')}
+            onQuickDemo={handleQuickDemoFromLanding}
+            onOpenMobilePreview={() => {
+              setIsMobileFieldMode(true);
+              setActiveTab('visit');
+            }}
+            isLaunchingDemo={isAnalyzing}
+            firstPresetName={presets[0]?.name ?? null}
+          />
         )}
 
         {activeTab === 'visit' && (
