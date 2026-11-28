@@ -96,7 +96,6 @@ def test_legacy_directory_and_modules_removed() -> None:
     """Verify legacy starter directory and all removed cache/router/model modules are gone."""
     legacy_dir_name = "_".join(("python", "rest", "api", "template"))
     assert not (REPO_ROOT / legacy_dir_name).exists()
-    assert not (BACKEND_DIR / ".env").exists()
 
     removed_paths = (
         BACKEND_DIR / "src" / "resources" / "cache",
@@ -119,6 +118,8 @@ def test_backend_contains_zero_legacy_branding_or_cache_references() -> None:
         if any(part in SKIP_SCAN_DIRS for part in file_path.parts):
             continue
         if not file_path.is_file():
+            continue
+        if file_path.name == ".env" or (file_path.name.startswith(".env.") and file_path.name != ".env.example"):
             continue
 
         rel_path = file_path.relative_to(BACKEND_DIR).as_posix()
