@@ -362,7 +362,7 @@
 - **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/VoiceAndSetup.test.tsx && npm --prefix frontend run build`
 
 ### [M3-04] Assemble Responsive Mobile-First App Shell (`App.tsx`) & End-to-End Interactive Flows
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-07, M3-01, M3-02, M3-03`
 - **Conflicts With:** `None`
