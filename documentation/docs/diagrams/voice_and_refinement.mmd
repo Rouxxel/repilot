@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    participant C as "On-Site Consultant"
+    participant UI as "Mobile WebApp (VoiceCopilotWidget / ItemCard)"
+    participant API as "FastAPI (/voice-note & PATCH /items/{id})"
+    participant GSTT as "Gradium STT"
+    participant Parser as "Transcript Stage Spoken Override Parser"
+    participant Ref as "Refinement Service"
+    participant GTTS as "Gradium Streaming TTS"
+
+    Note over C,GTTS: Flow 1 — Hands-Free On-Site Voice Note & Gap Briefing
+    C->>UI: Hold-to-Speak ("Set boiler doorway to 71x198 cm, meter cabinet replacement Yes")
+    UI->>API: POST /api/v1/visits/{id}/voice-note (audio/webm or audio/wav)
+    API->>GSTT: Stream audio (Semantic VAD + energy-domain keyword boost)
+    GSTT-->>API: Timestamped transcript text
+    API->>Parser: Extract spoken field overrides & new measurements
+    Parser-->>API: Structured SpokenOverride[] & VoiceNoteEvidence
+    API->>Ref: Apply overrides (preserve userOverridden=True, resolve conflicts)
+    Ref->>Ref: Re-evaluate ConditionalAction visibility & remaining critical gaps
+    Ref-->>API: Updated VisitSession + critical gap summary (missing HAK & Typenschild)
+    API->>GTTS: Synthesize concise hands-free gap briefing
+    GTTS-->>API: Streaming TTS audio (base64 / audio stream)
+    API-->>UI: Return updated VisitSession + TTS audio payload
+    UI-->>C: Play audio ("Updated doorway. Please photograph HAK and boiler Typenschild.")
+
+    Note over C,Ref: Flow 2 — Direct Touch Edit or 1-Tap Conflict Resolution
+    C->>UI: Tap ItemCard to edit value or pick conflict option
+    UI->>API: PATCH /api/v1/visits/{id}/items/{item_id}
+    API->>Ref: Set userOverridden=True, resolve linked conflict flag, re-run ConditionalAction
+    Ref-->>API: Updated VisitSession (item status, visibility & flags)
+    API-->>UI: 200 OK (VisitSession JSON)
+    UI-->>C: Instant checklist tree & flag badge update

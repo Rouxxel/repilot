@@ -1,0 +1,38 @@
+flowchart TD
+    subgraph Inputs["Raw Site-Visit Inputs"]
+        ChecklistSchema["Reonic Checklist JSON (checklist.types.ts)"]
+        RawPhotos["Unsorted Site-Visit Photos (Raw Bytes Only — Filenames Ignored)"]
+        RawTranscript["MeetingTranscript JSON, Voice Notes & Follow-Up Emails"]
+    end
+
+    Stage1["Stage 1: Checklist Graph Index (Blocks -> Segments -> Items -> Parts & ConditionalAction Map)"]
+
+    subgraph ParallelExtraction["Parallel Multimodal Extraction"]
+        StageA["Stage A: Pixel-Only Vision & Photo Quality Gate (Concurrent Fast VLM across 6 German Energy Pillars; ImagePart Slot Matching, OCR/Hazards & Glare/Blur/Finger Checks)"]
+        StageB["Stage B: Chronological Transcript, Voice & Email Extractor (Deep Reasoning Tier; Resolves Late Self-Corrections & Consultant Measurements over Early Homeowner Guesses)"]
+    end
+
+    StageC["Stage C: Cross-Modal Conflict & Hazard Synthesis (Evidence Grounding, Anti-Hallucination Missing Policy, 6-Pillar Hazard Flags & Signature Guardrail -> needs_human)"]
+
+    subgraph StageD["Stage D: Grounding, Visibility & Telemetry"]
+        StageD1["D1: Tavily Regulatory Grounding (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
+        StageD2["D2: ConditionalAction Visibility Pass (Deterministic show/hide on partFilled)"]
+        StageD3["D3: ClickHouse Cloud + Local JSONL Telemetry & Latency Logging"]
+    end
+
+    Output["Output: VisitSession (ItemResult[], FlagItem[], PhotoAsset[], StageTrace[])"]
+
+    ChecklistSchema --> Stage1
+    Stage1 -->|"ImagePart Slots & Context"| StageA
+    Stage1 -->|"Checklist Schema Context"| StageB
+    RawPhotos -->|"Magic-Byte Validated Bytes"| StageA
+    RawTranscript -->|"Timestamped Segments"| StageB
+
+    StageA -->|"Visual Facts, Slots & QualityReport"| StageC
+    StageB -->|"Chronological Spoken Claims"| StageC
+
+    StageC -->|"High / Medium Flags"| StageD1
+    StageD1 -->|"Regulatory Citations"| StageD2
+    StageC -->|"Filled / Missing / Conflict Items"| StageD2
+    StageD2 -->|"Final Item Visibility & StageTraces"| StageD3
+    StageD3 --> Output
