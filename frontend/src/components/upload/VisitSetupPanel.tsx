@@ -4,12 +4,14 @@ import {
   CheckCircle2,
   FileJson,
   FileText,
+  Globe,
   ImagePlus,
   Loader2,
   Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
+import { INSTALLER_CHECKLIST_TEMPLATES } from '../../data/installerTemplates';
 import type { Checklist } from '../../types/checklist.types';
 import type {
   MeetingTranscript,
@@ -111,6 +113,9 @@ export default function VisitSetupPanel({
   const [transcriptError, setTranscriptError] = useState<string | null>(null);
 
   const [customChecklist, setCustomChecklist] = useState<Checklist | null>(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
+    null,
+  );
   const [checklistFileName, setChecklistFileName] = useState<string | null>(
     null,
   );
@@ -203,10 +208,31 @@ export default function VisitSetupPanel({
         return;
       }
       setCustomChecklist(parsed);
+      setSelectedTemplateId(null);
       setChecklistFileName(file.name);
     } catch {
       setChecklistError('Invalid JSON file. Could not parse Reonic checklist.');
     }
+  };
+
+  const handleSelectDefaultTemplate = () => {
+    setCustomChecklist(null);
+    setSelectedTemplateId(null);
+    setChecklistFileName(null);
+    setChecklistError(null);
+  };
+
+  const handleSelectGlobalTemplate = (templateId: string) => {
+    const template = INSTALLER_CHECKLIST_TEMPLATES.find(
+      (item) => item.id === templateId,
+    );
+    if (!template) {
+      return;
+    }
+    setCustomChecklist(template.checklist);
+    setSelectedTemplateId(template.id);
+    setChecklistFileName(null);
+    setChecklistError(null);
   };
 
   const resolvedTranscript: MeetingTranscript | string | null =
@@ -551,13 +577,13 @@ export default function VisitSetupPanel({
             )}
           </div>
 
-          {/* Optional Custom Reonic Checklist JSON */}
-          <div className="rounded-xl border border-[#D8EAE6] bg-[#F4FBF9]/80 p-3">
+          {/* Global Installer Templates & Optional Custom Reonic Checklist JSON */}
+          <div className="space-y-3 rounded-xl border border-[#D8EAE6] bg-[#F4FBF9]/80 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <FileJson className="h-4 w-4 text-[#0D9488]" />
-                <span className="text-xs font-medium text-[#0F172A]">
-                  Optional Custom Reonic Checklist JSON
+                <span className="text-xs font-semibold text-[#0F172A]">
+                  Checklist Template &amp; Global Presets
                 </span>
               </div>
               <label
@@ -578,19 +604,86 @@ export default function VisitSetupPanel({
               </label>
             </div>
 
+            {/* 1-Click Global Installer Template Switcher */}
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
+                <Globe className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />
+                <span>Global Installer Templates</span>
+              </div>
+              <div
+                role="group"
+                aria-label="Global Installer Templates"
+                className="flex flex-wrap gap-1.5"
+              >
+                <button
+                  type="button"
+                  data-testid="template-pill-default"
+                  disabled={isAnalyzing}
+                  aria-pressed={customChecklist === null}
+                  onClick={handleSelectDefaultTemplate}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    customChecklist === null
+                      ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs'
+                      : 'border-[#C8E2DC] bg-white text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
+                  }`}
+                >
+                  <span>Default DACH Checklist</span>
+                </button>
+
+                {INSTALLER_CHECKLIST_TEMPLATES.map((template) => {
+                  const isActive = selectedTemplateId === template.id;
+                  return (
+                    <button
+                      key={template.id}
+                      type="button"
+                      data-testid={`template-pill-${template.id}`}
+                      disabled={isAnalyzing}
+                      aria-pressed={isActive}
+                      title={template.description}
+                      onClick={() => handleSelectGlobalTemplate(template.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                        isActive
+                          ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs'
+                          : 'border-[#C8E2DC] bg-white text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
+                      }`}
+                    >
+                      <span>{template.shortLabel}</span>
+                      <span
+                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                          isActive
+                            ? 'bg-white/20 text-[#CCFBF1]'
+                            : 'bg-[#EBF8F5] text-[#0F766E]'
+                        }`}
+                      >
+                        {template.marketBadge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {customChecklist && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[#0D9488]/30 bg-[#CCFBF1]/50 px-2.5 py-1.5 text-xs text-[#0F766E]">
-                <span className="truncate tabular-nums">
-                  Loaded <strong>{customChecklist.name ?? checklistFileName}</strong>{' '}
-                  ({customChecklist.type} · {customChecklist.blocks.length} blocks)
-                </span>
+              <div
+                data-testid="loaded-checklist-chip"
+                className="flex items-center justify-between gap-2 rounded-md border border-[#0D9488]/30 bg-[#CCFBF1]/50 px-2.5 py-1.5 text-xs text-[#0F766E]"
+              >
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <CheckCircle2
+                    className="h-3.5 w-3.5 shrink-0 text-[#0D9488]"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate tabular-nums">
+                    Loaded: <strong>{customChecklist.name ?? checklistFileName}</strong>{' '}
+                    ({customChecklist.blocks.length}{' '}
+                    {customChecklist.blocks.length === 1 ? 'block' : 'blocks'} ·{' '}
+                    {customChecklist.type})
+                  </span>
+                </div>
                 <button
                   type="button"
                   disabled={isAnalyzing}
-                  onClick={() => {
-                    setCustomChecklist(null);
-                    setChecklistFileName(null);
-                  }}
+                  onClick={handleSelectDefaultTemplate}
                   className="shrink-0 font-semibold underline"
                 >
                   Remove
@@ -599,7 +692,7 @@ export default function VisitSetupPanel({
             )}
 
             {checklistError && (
-              <p role="alert" className="mt-2 text-xs font-medium text-[#DC2626]">
+              <p role="alert" className="text-xs font-medium text-[#DC2626]">
                 {checklistError}
               </p>
             )}

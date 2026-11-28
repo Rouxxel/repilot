@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  CloudUpload,
   Download,
   FolderPlus,
   History,
@@ -76,6 +77,14 @@ import {
   computeReadinessGate,
   downloadChecklistJson,
 } from './utils/checklistExport';
+import {
+  enqueuePhotoCapture,
+  enqueueVoiceNoteCapture,
+  flushOfflineQueue,
+  type QueuedCaptureItem,
+  type QueuedPhotoCapture,
+  type QueuedVoiceNoteCapture,
+} from './utils/offlineQueue';
 
 type WorkspaceTab = 'home' | 'visit' | 'history' | 'trace' | 'evals';
 
@@ -168,8 +177,43 @@ export default function App() {
   const [isGeneratingFollowup, setIsGeneratingFollowup] = useState(false);
   const [isIngestingFollowup, setIsIngestingFollowup] = useState(false);
 
+  // Cellar Offline-Queue Resilience state
+  const [isBrowserOnline, setIsBrowserOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+  const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
+  const [offlineQueue, setOfflineQueue] = useState<QueuedCaptureItem[]>([]);
+  const [isSyncingOfflineQueue, setIsSyncingOfflineQueue] = useState(false);
+  const [offlineStatusNotice, setOfflineStatusNotice] = useState<string | null>(
+    null,
+  );
+
+  const isEffectivelyOffline = !isBrowserOnline || isOfflineSimulated;
+
   const quickPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const quickCameraInputRef = useRef<HTMLInputElement | null>(null);
+  const visitRef = useRef<VisitSession | null>(visit);
+  const wasOfflineRef = useRef<boolean>(isEffectivelyOffline);
+  const isFlushingOfflineRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    visitRef.current = visit;
+  }, [visit]);
+
+  // Listen to browser online/offline connectivity events
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const handleOnline = () => setIsBrowserOnline(true);
+    const handleOffline = () => setIsBrowserOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const refreshSavedVisits = useCallback(async () => {
     setIsLoadingHistory(true);
@@ -468,6 +512,21 @@ export default function App() {
         return;
       }
       setErrorMessage(null);
+      if (isEffectivelyOffline) {
+        setOfflineQueue((prev) =>
+          enqueuePhotoCapture(prev, {
+            visitId: visit.visitId,
+            files,
+            slotTarget: target,
+          }),
+        );
+        setOfflineStatusNotice(
+          `Queued ${files.length} slot ${
+            files.length === 1 ? 'photo' : 'photos'
+          } for auto-sync when cellar signal returns.`,
+        );
+        return;
+      }
       try {
         const existingIds = new Set(visit.photos.map((p) => p.photoId));
         const afterUpload = await uploadPhotos(visit.visitId, files);
@@ -504,7 +563,7 @@ export default function App() {
         );
       }
     },
-    [visit],
+    [visit, isEffectivelyOffline],
   );
 
   const handleQuickPhotoChange = useCallback(
@@ -515,6 +574,20 @@ export default function App() {
         return;
       }
       setErrorMessage(null);
+      if (isEffectivelyOffline) {
+        setOfflineQueue((prev) =>
+          enqueuePhotoCapture(prev, {
+            visitId: visit.visitId,
+            files: selected,
+          }),
+        );
+        setOfflineStatusNotice(
+          `Queued ${selected.length} site ${
+            selected.length === 1 ? 'photo' : 'photos'
+          } for auto-sync when cellar signal returns.`,
+        );
+        return;
+      }
       setIsUploadingQuickPhoto(true);
       try {
         const updated = await uploadPhotos(visit.visitId, selected);
@@ -525,7 +598,7 @@ export default function App() {
         setIsUploadingQuickPhoto(false);
       }
     },
-    [visit],
+    [visit, isEffectivelyOffline],
   );
 
   const triggerQuickAddPhoto = useCallback(() => {
@@ -594,6 +667,19 @@ export default function App() {
         return;
       }
       setErrorMessage(null);
+      if (isEffectivelyOffline) {
+        setOfflineQueue((prev) =>
+          enqueueVoiceNoteCapture(prev, {
+            visitId: visit.visitId,
+            audio: audioFile,
+            fallbackText,
+          }),
+        );
+        setOfflineStatusNotice(
+          'Queued voice note for auto-sync when cellar signal returns.',
+        );
+        return;
+      }
       setIsSubmittingVoice(true);
       try {
         const response = await submitVoiceNote(
@@ -609,8 +695,118 @@ export default function App() {
         setIsSubmittingVoice(false);
       }
     },
-    [visit],
+    [visit, isEffectivelyOffline],
   );
+
+  // Auto-flush queued cellar captures when connectivity returns
+  useEffect(() => {
+    const wasOffline = wasOfflineRef.current;
+    wasOfflineRef.current = isEffectivelyOffline;
+
+    if (
+      !wasOffline ||
+      isEffectivelyOffline ||
+      offlineQueue.length === 0 ||
+      isFlushingOfflineRef.current
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    const itemsToFlush = [...offlineQueue];
+    isFlushingOfflineRef.current = true;
+    setIsSyncingOfflineQueue(true);
+    setErrorMessage(null);
+
+    const runFlush = async () => {
+      let latestVisit = visitRef.current;
+
+      const result = await flushOfflineQueue(itemsToFlush, {
+        onFlushPhoto: async (item: QueuedPhotoCapture) => {
+          const existingIds = new Set(
+            latestVisit && latestVisit.visitId === item.visitId
+              ? latestVisit.photos.map((p) => p.photoId)
+              : [],
+          );
+          const afterUpload = await uploadPhotos(item.visitId, item.files);
+          let nextVisit = afterUpload;
+
+          if (item.slotTarget) {
+            const addedPhotoIds = afterUpload.photos
+              .filter((p) => !existingIds.has(p.photoId))
+              .map((p) => p.photoId);
+
+            if (addedPhotoIds.length > 0) {
+              const existingItemValue =
+                afterUpload.items[item.slotTarget.itemId]?.value;
+              const currentSlotMap: Record<string, string[]> =
+                existingItemValue !== null &&
+                typeof existingItemValue === 'object' &&
+                !Array.isArray(existingItemValue)
+                  ? { ...existingItemValue }
+                  : {};
+              const prevPartIds = currentSlotMap[item.slotTarget.partId] ?? [];
+              currentSlotMap[item.slotTarget.partId] = Array.from(
+                new Set([...prevPartIds, ...addedPhotoIds]),
+              );
+              nextVisit = await patchVisitItem(
+                item.visitId,
+                item.slotTarget.itemId,
+                {
+                  value: currentSlotMap,
+                  status: 'filled',
+                },
+              );
+            }
+          }
+
+          if (latestVisit?.visitId === item.visitId) {
+            latestVisit = nextVisit;
+            if (!cancelled) {
+              setVisit(nextVisit);
+            }
+          }
+        },
+        onFlushVoiceNote: async (item: QueuedVoiceNoteCapture) => {
+          const response = await submitVoiceNote(
+            item.visitId,
+            item.audio,
+            item.fallbackText,
+          );
+          if (!cancelled && latestVisit?.visitId === item.visitId) {
+            latestVisit = response.visit;
+            setLastVoiceResponse(response);
+            setVisit(response.visit);
+          }
+        },
+      });
+
+      isFlushingOfflineRef.current = false;
+      if (cancelled) {
+        return;
+      }
+      setIsSyncingOfflineQueue(false);
+      setOfflineQueue(result.remaining);
+
+      if (result.syncedCount > 0) {
+        setOfflineStatusNotice(
+          `Synced ${result.syncedCount} queued cellar ${
+            result.syncedCount === 1 ? 'capture' : 'captures'
+          }`,
+        );
+        void refreshSavedVisits();
+      }
+      if (result.failedError) {
+        setErrorMessage(result.failedError);
+      }
+    };
+
+    void runFlush();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isEffectivelyOffline, offlineQueue, refreshSavedVisits]);
 
   const handleGenerateFollowupDraft = useCallback(async () => {
     if (!visit) {
@@ -948,6 +1144,26 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
+                  data-testid="offline-cellar-toggle"
+                  aria-pressed={isOfflineSimulated}
+                  onClick={() => setIsOfflineSimulated((prev) => !prev)}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    isOfflineSimulated
+                      ? 'border-amber-400 bg-amber-100 text-amber-950 shadow-xs hover:bg-amber-200/80'
+                      : 'border-[#C8E2DC] bg-white/90 text-[#0F172A] hover:border-amber-400 hover:text-amber-800'
+                  }`}
+                >
+                  <WifiOff
+                    className={`h-3 w-3 ${
+                      isOfflineSimulated ? 'text-[#D97706]' : 'text-[#475569]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {isOfflineSimulated ? 'Offline Cellar: ON' : 'Offline Cellar'}
+                </button>
+
+                <button
+                  type="button"
                   data-testid="export-checklist-json-btn"
                   onClick={handleExportChecklistJson}
                   className="inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
@@ -1032,14 +1248,30 @@ export default function App() {
                 On-Site Mobile Mode
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => setIsMobileFieldMode(false)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white/25"
-            >
-              <Monitor className="h-3 w-3" aria-hidden="true" />
-              Desktop Planner Mode
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="mobile-offline-cellar-toggle"
+                aria-pressed={isOfflineSimulated}
+                onClick={() => setIsOfflineSimulated((prev) => !prev)}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
+                  isOfflineSimulated
+                    ? 'bg-amber-300 text-slate-900 shadow-xs hover:bg-amber-200'
+                    : 'bg-white/15 text-white hover:bg-white/25'
+                }`}
+              >
+                <WifiOff className="h-3 w-3" aria-hidden="true" />
+                Offline Cellar
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMobileFieldMode(false)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white/25"
+              >
+                <Monitor className="h-3 w-3" aria-hidden="true" />
+                Desktop Planner Mode
+              </button>
+            </div>
           </div>
         )}
 
@@ -1050,6 +1282,90 @@ export default function App() {
               : 'mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 lg:py-6 mb-safe-nav lg:pb-8'
           }
         >
+        {/* Cellar Offline-Queue Resilience Banner */}
+        {isEffectivelyOffline && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="cellar-offline-banner"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-xl border-[1.5px] border-amber-300 bg-gradient-to-r from-amber-50 to-slate-50 px-4 py-3 text-xs text-slate-900 shadow-xs"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-[#D97706]">
+                <WifiOff className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold text-slate-900">
+                  Cellar Offline Mode — Captures Queued for Auto-Sync
+                </p>
+                {offlineStatusNotice && (
+                  <p className="text-[11px] text-slate-600">
+                    {offlineStatusNotice}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span
+                data-testid="offline-queue-count-badge"
+                className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-amber-950"
+              >
+                Queued: {offlineQueue.length}
+              </span>
+              {isOfflineSimulated && (
+                <button
+                  type="button"
+                  onClick={() => setIsOfflineSimulated(false)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0D9488] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition hover:bg-[#0F766E]"
+                >
+                  <CloudUpload className="h-3 w-3 text-[#CCFBF1]" aria-hidden="true" />
+                  Go Online &amp; Sync
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Eco-Teal Auto-Sync Confirmation Toast */}
+        {!isEffectivelyOffline && (isSyncingOfflineQueue || offlineStatusNotice) && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="offline-sync-toast"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-[#0D9488]/30 bg-[#CCFBF1]/70 px-4 py-2.5 text-xs text-[#0F766E] shadow-xs"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              {isSyncingOfflineQueue ? (
+                <Loader2
+                  className="h-4 w-4 shrink-0 animate-spin text-[#0D9488]"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CheckCircle2
+                  className="h-4 w-4 shrink-0 text-[#0D9488]"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="font-semibold">
+                {isSyncingOfflineQueue
+                  ? 'Syncing queued cellar captures…'
+                  : offlineStatusNotice}
+              </span>
+            </div>
+            {!isSyncingOfflineQueue && (
+              <button
+                type="button"
+                onClick={() => setOfflineStatusNotice(null)}
+                aria-label="Dismiss sync notice"
+                className="rounded-md p-1 text-[#0F766E] hover:bg-[#0D9488]/15"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Global Error Banner */}
         {errorMessage && (
           <div
