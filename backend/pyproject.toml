@@ -1,0 +1,21 @@
+[project]
+name = "repilot-backend"
+version = "1.0.0"
+description = "Repilot — Reonic Site Visit Copilot backend API and multimodal pipeline"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["backend", ".", ".."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["main", "src"]

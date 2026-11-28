@@ -1,0 +1,103 @@
+{
+    "defaults": {
+        "domain_rules_path": "src/core_specs/data/domain_rules.json",
+        "max_upload_bytes": 20971520,
+        "max_photos_per_visit": 60
+    },
+    "models": {
+        "gemini_fast_model": "gemini-2.5-flash",
+        "gemini_reasoning_model": "gemini-2.5-pro",
+        "nebius_base_url": "https://api.studio.nebius.com/v1",
+        "nebius_vlm_model": "Qwen/Qwen2.5-VL-72B-Instruct",
+        "nebius_llm_model": "meta-llama/Llama-3.3-70B-Instruct"
+    },
+    "logging": {
+        "logging_level": "info",
+        "dir_name": "logs",
+        "log_file_name": "repilot_api"
+    },
+    "email_validation": {
+        "allowed_providers": [
+            "gmail",
+            "outlook",
+            "yahoo",
+            "hotmail",
+            "icloud",
+            "protonmail",
+            "aol",
+            "zoho",
+            "gmx",
+            "mail",
+            "web",
+            "t-online",
+            "reonic"
+        ],
+        "allowed_tlds": [
+            "com",
+            "org",
+            "net",
+            "co",
+            "io",
+            "edu",
+            "gov",
+            "de",
+            "at",
+            "ch",
+            "eu"
+        ]
+    },
+    "network": {
+        "uvicorn_app_reference": "main:app",
+        "server_port": 8000,
+        "host": "0.0.0.0",
+        "reload": false,
+        "workers": 1,
+        "proxy_headers": true
+    },
+    "endpoints": {
+        "root": {
+            "request_limit": 60,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "",
+            "endpoint_tag": "health",
+            "endpoint_route": "/"
+        },
+        "presets": {
+            "request_limit": 60,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "/api/v1/presets",
+            "endpoint_tag": "presets",
+            "endpoint_route": ""
+        },
+        "visits": {
+            "request_limit": 60,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "/api/v1/visits",
+            "endpoint_tag": "visits",
+            "endpoint_route": "",
+            "analyze_limit": 15
+        },
+        "voice": {
+            "request_limit": 30,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "/api/v1/visits",
+            "endpoint_tag": "voice",
+            "endpoint_route": "/{visit_id}/voice-note"
+        },
+        "followup": {
+            "request_limit": 30,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "/api/v1/visits",
+            "endpoint_tag": "followup",
+            "endpoint_route": "/{visit_id}/followup-draft",
+            "ingest_route": "/{visit_id}/ingest-message"
+        },
+        "evals": {
+            "request_limit": 30,
+            "unit_of_time_for_limit": "minute",
+            "endpoint_prefix": "/api/v1/evals",
+            "endpoint_tag": "evals",
+            "endpoint_route": ""
+        }
+    }
+}
