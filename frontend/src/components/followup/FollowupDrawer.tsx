@@ -88,12 +88,12 @@ export default function FollowupDrawer({
       />
 
       {/* Drawer Panel */}
-      <div className="relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-h-dvh sm:max-w-lg sm:rounded-none sm:rounded-l-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between gap-3 bg-reonic-navy px-5 py-4 text-white rounded-t-2xl sm:rounded-none sm:rounded-tl-2xl">
+      <div className="relative z-10 flex max-h-[90dvh] w-full flex-col rounded-t-2xl border-l border-[#C8E2DC] bg-white shadow-2xl sm:max-h-dvh sm:max-w-lg sm:rounded-none sm:rounded-l-2xl">
+        {/* Header (Warm Amber / Eco-Teal Accent) */}
+        <div className="flex items-center justify-between gap-3 border-b-2 border-[#D97706] bg-gradient-to-r from-[#0F766E] to-[#0D9488] px-5 py-4 text-white rounded-t-2xl sm:rounded-none sm:rounded-tl-2xl">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-reonic-cobalt">
-              <Mail className="h-4 w-4 text-reonic-pv" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D97706]/90 ring-1 ring-white/25">
+              <Mail className="h-4 w-4 text-white" />
             </span>
             <div className="min-w-0">
               <h2
@@ -102,7 +102,7 @@ export default function FollowupDrawer({
               >
                 Homeowner Follow-Up &amp; Reply Ingest
               </h2>
-              <p className="truncate text-[11px] text-slate-300">
+              <p className="truncate text-[11px] text-[#CCFBF1]">
                 Close missing checklist items &amp; photo slots asynchronously
               </p>
             </div>
@@ -112,7 +112,7 @@ export default function FollowupDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close follow-up drawer"
-            className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1.5 text-[#CCFBF1] hover:bg-white/15 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>

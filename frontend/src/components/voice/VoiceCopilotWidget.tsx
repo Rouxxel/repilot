@@ -160,13 +160,13 @@ export default function VoiceCopilotWidget({
   return (
     <section
       aria-labelledby="voice-copilot-heading"
-      className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden"
+      className="rounded-2xl border-[1.5px] border-[#C8E2DC] bg-white shadow-[0_8px_28px_-8px_rgba(2,132,199,0.22)] overflow-hidden"
     >
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 bg-reonic-navy px-4 py-3 text-white">
+      {/* Header (Sky-Aqua Accent) */}
+      <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0284C7] to-[#0D9488] px-4 py-3 text-white">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-reonic-cobalt">
-            <Mic className="h-4 w-4 text-reonic-pv" />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/20">
+            <Mic className="h-4 w-4 text-[#CCFBF1]" />
           </span>
           <div className="min-w-0">
             <h2
@@ -175,7 +175,7 @@ export default function VoiceCopilotWidget({
             >
               Voice Copilot
             </h2>
-            <p className="truncate text-[11px] text-slate-300">
+            <p className="truncate text-[11px] text-sky-100">
               Hands-free field overrides &amp; audio gap briefings
             </p>
           </div>
@@ -187,8 +187,8 @@ export default function VoiceCopilotWidget({
               data-testid="voice-provider-badge"
               className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                 providerBadge.isGradium
-                  ? 'bg-reonic-pv/20 text-reonic-pv'
-                  : 'bg-white/15 text-slate-200'
+                  ? 'bg-[#CCFBF1]/25 text-[#CCFBF1] ring-1 ring-[#CCFBF1]/40'
+                  : 'bg-white/15 text-sky-100'
               }`}
             >
               {providerBadge.label}
@@ -199,7 +199,7 @@ export default function VoiceCopilotWidget({
               type="button"
               onClick={onClose}
               aria-label="Close voice copilot"
-              className="rounded-md p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+              className="rounded-md p-1 text-sky-100 hover:bg-white/15 hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>

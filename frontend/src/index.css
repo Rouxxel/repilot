@@ -6,6 +6,22 @@
   --color-reonic-pv: #92d050;
   --color-reonic-slate: #425889;
   --color-reonic-callout: #fdf5e1;
+
+  --color-eco-canvas: #f4fbf9;
+  --color-eco-wash: #ebf8f5;
+  --color-eco-teal: #0d9488;
+  --color-eco-teal-hover: #0f766e;
+  --color-eco-sky: #0284c7;
+  --color-eco-mint: #ccfbf1;
+  --color-eco-amber: #d97706;
+  --color-eco-border: #c8e2dc;
+  --color-eco-border-soft: #d8eae6;
+  --color-eco-ink: #0f172a;
+  --color-eco-ink-muted: #475569;
+  --color-eco-danger: #dc2626;
+  --color-eco-danger-tint: #fef2f2;
+  --color-eco-human: #4f46e5;
+  --color-eco-human-tint: #eef2ff;
 }
 
 :root {
@@ -14,12 +30,29 @@
   --reonic-pv-green: #92d050;
   --reonic-hp-slate: #425889;
   --reonic-warm-callout: #fdf5e1;
+
+  --eco-canvas: #f4fbf9;
+  --eco-wash: #ebf8f5;
+  --eco-teal: #0d9488;
+  --eco-teal-hover: #0f766e;
+  --eco-sky: #0284c7;
+  --eco-mint: #ccfbf1;
+  --eco-amber: #d97706;
+  --eco-border: #c8e2dc;
+  --eco-border-soft: #d8eae6;
+  --eco-ink: #0f172a;
+  --eco-ink-muted: #475569;
+  --eco-danger: #dc2626;
+  --eco-danger-tint: #fef2f2;
+  --eco-human: #4f46e5;
+  --eco-human-tint: #eef2ff;
   color-scheme: light;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    background-color: var(--eco-canvas);
   }
 
   html,
@@ -30,6 +63,8 @@
 
   body {
     margin: 0;
+    background: linear-gradient(180deg, #ebf8f5 0%, #f4fbf9 240px, #f4fbf9 100%);
+    color: var(--eco-ink);
     font-family:
       Inter,
       ui-sans-serif,
@@ -40,6 +75,22 @@
       Roboto,
       sans-serif;
   }
+}
+
+.bg-eco-canvas-wash {
+  background: linear-gradient(180deg, #ebf8f5 0%, #f4fbf9 240px, #f4fbf9 100%);
+}
+
+.eco-card {
+  background-color: #ffffff;
+  border: 1.5px solid #d8eae6;
+  box-shadow: 0 2px 10px -3px rgba(13, 148, 136, 0.08);
+}
+
+.eco-glass {
+  background-color: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 /* Safe-area padding helpers for mobile notch & home-indicator bars */
@@ -58,13 +109,13 @@
 /* Smooth highlight pulse when jumping to a flagged checklist item */
 @keyframes repilot-highlight-pulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(19, 43, 120, 0.35);
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0.35);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(19, 43, 120, 0);
+    box-shadow: 0 0 0 8px rgba(13, 148, 136, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(19, 43, 120, 0);
+    box-shadow: 0 0 0 0 rgba(13, 148, 136, 0);
   }
 }
 
