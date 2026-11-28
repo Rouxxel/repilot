@@ -28,6 +28,7 @@ export type CreateAndAnalyzePayload = {
 export type VisitSetupPanelProps = {
   presets: VisitPresetSummary[];
   isAnalyzing: boolean;
+  analysisStartedAt?: number | null;
   onSelectPreset: (presetId: string) => Promise<void> | void;
   onCreateAndAnalyze: (
     payload: CreateAndAnalyzePayload,
@@ -99,6 +100,7 @@ function isChecklist(value: unknown): value is Checklist {
 export default function VisitSetupPanel({
   presets,
   isAnalyzing,
+  analysisStartedAt = null,
   onSelectPreset,
   onCreateAndAnalyze,
 }: VisitSetupPanelProps) {
@@ -264,12 +266,9 @@ export default function VisitSetupPanel({
       return;
     }
 
-    setActiveStageIdx(0);
-    setElapsedSeconds(0);
-
-    const startTime = Date.now();
-    const intervalId = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const startTime = analysisStartedAt ?? Date.now();
+    const syncProgress = () => {
+      const elapsed = Math.max(0, Math.floor((Date.now() - startTime) / 1000));
       setElapsedSeconds(elapsed);
       if (elapsed < 2) {
         setActiveStageIdx(0);
@@ -280,10 +279,13 @@ export default function VisitSetupPanel({
       } else {
         setActiveStageIdx(3);
       }
-    }, 500);
+    };
+
+    syncProgress();
+    const intervalId = setInterval(syncProgress, 500);
 
     return () => clearInterval(intervalId);
-  }, [isAnalyzing]);
+  }, [isAnalyzing, analysisStartedAt]);
 
   return (
     <section
