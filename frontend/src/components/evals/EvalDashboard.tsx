@@ -114,7 +114,7 @@ const HONEST_EDGE_CASES: readonly EdgeCaseItem[] = [
     description:
       'Legal sign-off fields and unresolved photo-vs-transcript contradictions cannot be safely auto-committed by an autonomous agent.',
     mitigation:
-      'Signature items remain locked as needs_human, and conflicts require explicit consultant resolution before final export.',
+      'Signature items remain locked as "needs human", and conflicts require explicit consultant resolution before final export.',
   },
 ];
 
