@@ -37,6 +37,7 @@ export type FlagsAndEvidenceSidebarProps = {
   onCloseMobile?: () => void;
   isDesktopExpanded?: boolean;
   onToggleDesktopExpanded?: () => void;
+  forceMobileMode?: boolean;
 };
 
 const SEVERITY_RANK: Record<FlagItem['level'], number> = {
@@ -154,6 +155,7 @@ export function FlagsAndEvidenceSidebar({
   onCloseMobile,
   isDesktopExpanded = true,
   onToggleDesktopExpanded,
+  forceMobileMode = false,
 }: FlagsAndEvidenceSidebarProps) {
   const [photoFilter, setPhotoFilter] = useState<'all' | 'unsorted'>('all');
   const [showResolved, setShowResolved] = useState(false);
@@ -618,7 +620,7 @@ export function FlagsAndEvidenceSidebar({
     </button>
   );
 
-  // Mobile slide-up sheet when explicitly opened on mobile viewports
+  // Mobile slide-up sheet when explicitly opened on mobile viewports (or in Mobile Field Mode)
   if (isOpenMobile) {
     return (
       <>
@@ -628,23 +630,33 @@ export function FlagsAndEvidenceSidebar({
           aria-modal="true"
           aria-label="Flags and Evidence Inspector"
           data-testid="flags-mobile-sheet"
-          className="fixed inset-0 z-40 flex flex-col justify-end lg:hidden"
+          className={`fixed inset-0 z-40 flex flex-col justify-end ${
+            forceMobileMode ? '' : 'lg:hidden'
+          }`}
         >
           <div
             aria-hidden="true"
             onClick={onCloseMobile}
             className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
           />
-          <div className="relative z-10 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-[#C8E2DC] bg-[#F4FBF9] px-4 pb-6 pt-3 shadow-2xl pb-safe">
+          <div
+            className={`relative z-10 max-h-[85dvh] overflow-y-auto rounded-t-2xl border-t border-[#C8E2DC] bg-[#F4FBF9] px-4 pb-6 pt-3 shadow-2xl pb-safe ${
+              forceMobileMode ? 'mx-auto w-full max-w-[430px]' : ''
+            }`}
+          >
             <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-[#C8E2DC]" />
             {panelContent}
           </div>
         </div>
 
         {/* Desktop Fixed Collapsible Sidebar */}
-        {desktopInspector}
+        {!forceMobileMode && desktopInspector}
       </>
     );
+  }
+
+  if (forceMobileMode) {
+    return null;
   }
 
   return desktopInspector;

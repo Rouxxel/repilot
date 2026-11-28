@@ -297,6 +297,25 @@ async def get_visit(request: Request, visit_id: str) -> VisitSession:
     return _load_visit_or_404(get_visit_store(), visit_id)
 
 
+@router.delete(
+    "/visits/{visit_id}",
+    tags=[_VISITS_CFG["endpoint_tag"]],
+)
+@slow_limiter.limit(_VISITS_LIMIT)
+async def delete_visit(request: Request, visit_id: str) -> dict[str, object]:
+    """Delete a persisted site visit and its uploaded photo directory."""
+    del request
+    store = get_visit_store()
+    try:
+        deleted = store.delete_visit(visit_id, uploads_dir=get_uploads_dir())
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=f"Visit '{visit_id}' not found.") from exc
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Visit '{visit_id}' not found.")
+    log_handler.info(f"Deleted site visit '{visit_id}'")
+    return {"deleted": True, "visitId": visit_id}
+
+
 @router.get(
     "/visits/{visit_id}/photos/{photo_id}",
     tags=[_VISITS_CFG["endpoint_tag"]],

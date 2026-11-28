@@ -157,6 +157,18 @@ export async function listVisits(): Promise<VisitSession[]> {
   return requestJson<VisitSession[]>('/api/v1/visits');
 }
 
+/** DELETE /api/v1/visits/{visitId} — Permanently delete a persisted site visit and its uploaded photos. */
+export async function deleteVisit(
+  visitId: string,
+): Promise<{ deleted: boolean; visitId: string }> {
+  return requestJson<{ deleted: boolean; visitId: string }>(
+    `/api/v1/visits/${encodeURIComponent(visitId)}`,
+    {
+      method: 'DELETE',
+    },
+  );
+}
+
 /**
  * POST /api/v1/visits/{visitId}/photos — Upload 1..N site-visit photos via multipart FormData (`files`).
  */

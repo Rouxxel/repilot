@@ -74,6 +74,7 @@ export function ImageSlotDropzone({
 }: ImageSlotDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
   const resolvedPhotos = useMemo(() => {
     const photoMap = new Map<string, PhotoAsset>();
@@ -146,6 +147,9 @@ export function ImageSlotDropzone({
   };
 
   const inputId = `slot-upload-${itemId}-${part.id}`;
+  const cameraInputId = `slot-camera-${itemId}-${part.id}`;
+  const supportsCameraCapture =
+    part.allowedAttachmentType !== 'Pdf' && part.allowedAttachmentType !== 'Video';
 
   return (
     <div
@@ -275,15 +279,44 @@ export function ImageSlotDropzone({
           className="sr-only"
         />
 
-        <button
-          type="button"
-          disabled={disabled || isAtCapacity}
-          onClick={() => inputRef.current?.click()}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-reonic-navy px-3 py-2 text-xs font-medium text-white transition hover:bg-reonic-cobalt disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Camera className="h-4 w-4" aria-hidden="true" />
-          <span>Add Photo</span>
-        </button>
+        {supportsCameraCapture && (
+          <input
+            ref={cameraInputRef}
+            id={cameraInputId}
+            data-testid={`image-slot-camera-input-${part.id}`}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            disabled={disabled || isAtCapacity}
+            onChange={handleFileChange}
+            className="sr-only"
+          />
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {supportsCameraCapture && (
+            <button
+              type="button"
+              disabled={disabled || isAtCapacity}
+              onClick={() => cameraInputRef.current?.click()}
+              aria-label={`Take camera photo for ${part.title}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Camera className="h-4 w-4" aria-hidden="true" />
+              <span>Camera</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            disabled={disabled || isAtCapacity}
+            onClick={() => inputRef.current?.click()}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-reonic-navy px-3 py-2 text-xs font-medium text-white transition hover:bg-reonic-cobalt disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Upload className="h-4 w-4" aria-hidden="true" />
+            <span>Add Photo</span>
+          </button>
+        </div>
       </div>
     </div>
   );

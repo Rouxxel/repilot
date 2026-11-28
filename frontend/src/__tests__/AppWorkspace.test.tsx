@@ -17,6 +17,9 @@ vi.mock('../api/client', async () => {
     ...actual,
     fetchHealth: vi.fn(),
     fetchPresets: vi.fn(),
+    listVisits: vi.fn(),
+    getVisit: vi.fn(),
+    deleteVisit: vi.fn(),
     createVisit: vi.fn(),
     analyzeVisit: vi.fn(),
     patchVisitItem: vi.fn(),
@@ -261,6 +264,7 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     vi.clearAllMocks();
     vi.mocked(apiClient.fetchHealth).mockResolvedValue(MOCK_HEALTH);
     vi.mocked(apiClient.fetchPresets).mockResolvedValue(MOCK_PRESETS);
+    vi.mocked(apiClient.listVisits).mockResolvedValue([]);
   });
 
   it('loads health + presets on mount, runs a preset, inspects evidence, resolves conflicts, edits fields, and drives Trace, Voice & Follow-Up flows', async () => {
@@ -544,5 +548,95 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     expect(
       screen.getByText(/meter cabinet full — vde-ar-n 4100 upgrade required/i),
     ).toBeInTheDocument();
+  });
+
+  it('lists saved visits in Past Inspections, opens a visit, and deletes a visit with two-step confirmation', async () => {
+    const savedVisit = createBaseVisitSession();
+    vi.mocked(apiClient.listVisits)
+      .mockResolvedValueOnce([savedVisit])
+      .mockResolvedValueOnce([]);
+    vi.mocked(apiClient.getVisit).mockResolvedValue(savedVisit);
+    vi.mocked(apiClient.deleteVisit).mockResolvedValue({
+      deleted: true,
+      visitId: savedVisit.visitId,
+    });
+
+    render(<App />);
+
+    const desktopNav = screen.getByRole('navigation', {
+      name: /primary workspace views/i,
+    });
+    const historyTabBtn = within(desktopNav).getByRole('button', {
+      name: /past inspections/i,
+    });
+    expect(await screen.findByTestId('nav-history-count-badge')).toHaveTextContent('1');
+
+    // Switch to Past Inspections tab
+    fireEvent.click(historyTabBtn);
+    const historyView = await screen.findByTestId('past-inspections-view');
+    const card = within(historyView).getByTestId(
+      `past-inspection-card-${savedVisit.visitId}`,
+    );
+    expect(
+      within(card).getByText(/müller residence — pv \+ heat pump conflict/i),
+    ).toBeInTheDocument();
+
+    // Open Inspection loads the visit into the Site Visit workspace
+    fireEvent.click(
+      within(card).getByRole('button', { name: /open inspection/i }),
+    );
+    await waitFor(() => {
+      expect(apiClient.getVisit).toHaveBeenCalledWith(savedVisit.visitId);
+    });
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+
+    // Switch back to Past Inspections and delete with two-step confirmation
+    fireEvent.click(historyTabBtn);
+    const cardAgain = await screen.findByTestId(
+      `past-inspection-card-${savedVisit.visitId}`,
+    );
+    fireEvent.click(within(cardAgain).getByRole('button', { name: /^delete$/i }));
+    fireEvent.click(
+      within(cardAgain).getByRole('button', { name: /confirm delete/i }),
+    );
+
+    await waitFor(() => {
+      expect(apiClient.deleteVisit).toHaveBeenCalledWith(savedVisit.visitId);
+    });
+    expect(
+      await screen.findByTestId('past-inspections-empty'),
+    ).toBeInTheDocument();
+  });
+
+  it('toggles On-Site Mobile Field Mode with visible bottom action bar and toggles back cleanly', () => {
+    render(<App />);
+
+    const toggleBtn = screen.getByTestId('mobile-field-mode-toggle');
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.queryByTestId('mobile-field-mode-frame'),
+    ).not.toBeInTheDocument();
+
+    // Activate Mobile Field Mode
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('mobile-field-mode-frame')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-field-mode-banner')).toHaveTextContent(
+      /on-site mobile mode/i,
+    );
+
+    const mobileNav = screen.getByRole('navigation', {
+      name: /mobile field actions/i,
+    });
+    expect(mobileNav).toBeInTheDocument();
+    expect(mobileNav.className).not.toContain('lg:hidden');
+    expect(screen.queryByTestId('flags-desktop-panel')).not.toBeInTheDocument();
+
+    // Toggle back to Desktop Mode
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      screen.queryByTestId('mobile-field-mode-frame'),
+    ).not.toBeInTheDocument();
   });
 });
