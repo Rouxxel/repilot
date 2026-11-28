@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import * as apiClient from '../api/client';
+import { buildChecklistExportPayload } from '../utils/checklistExport';
 import type {
   FollowupDraftResponse,
   HealthStatusResponse,
@@ -638,5 +639,152 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     expect(
       screen.queryByTestId('mobile-field-mode-frame'),
     ).not.toBeInTheDocument();
+  });
+
+  it('opens the Product Landing Page from Overview nav and header logo, and returns to workspace via Launch Copilot', async () => {
+    render(<App />);
+
+    const desktopNav = screen.getByRole('navigation', {
+      name: /primary workspace views/i,
+    });
+
+    // Click Overview tab
+    fireEvent.click(
+      within(desktopNav).getByRole('button', { name: /overview/i }),
+    );
+
+    const landing = await screen.findByTestId('landing-page');
+    expect(landing).toBeInTheDocument();
+    expect(
+      within(landing).getByRole('heading', {
+        name: /zero-click site capture for solar, storage & heat pump visits/i,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(landing).getByText(/pixel-first photo sorting & quality gate/i),
+    ).toBeInTheDocument();
+    expect(
+      within(landing).getByText(/cross-modal conflict & hazard detection/i),
+    ).toBeInTheDocument();
+    expect(
+      within(landing).getByText(/hands-free on-site voice copilot/i),
+    ).toBeInTheDocument();
+    expect(
+      within(landing).getByText(/inspectable pipeline & synthetic evals/i),
+    ).toBeInTheDocument();
+    expect(within(landing).getByText(/^gemini 2\.5$/i)).toBeInTheDocument();
+    expect(within(landing).getByText(/^aikido security$/i)).toBeInTheDocument();
+
+    // Clicking "Launch Copilot" returns to the Visit Workspace
+    fireEvent.click(within(landing).getByTestId('landing-launch-copilot-btn'));
+    expect(screen.queryByTestId('landing-page')).not.toBeInTheDocument();
+    expect(screen.getByTestId('visit-split-pane')).toBeInTheDocument();
+
+    // Clicking the Repilot logo in the header also opens the Landing Page
+    fireEvent.click(
+      screen.getByRole('button', { name: /go to repilot overview/i }),
+    );
+    expect(await screen.findByTestId('landing-page')).toBeInTheDocument();
+  });
+
+  it('updates the Pre-Proposal Technical Readiness Gate live from Blocked for Proposal to Needs Evidence to Ready for Quote and exports Checklist JSON cleanly', async () => {
+    const baseVisit = createBaseVisitSession();
+    const resolvedVisit: VisitSession = {
+      ...baseVisit,
+      items: {
+        ...baseVisit.items,
+        'item-meter-slots': {
+          ...baseVisit.items['item-meter-slots'],
+          status: 'filled',
+          value: 'opt-no',
+          displayValue: 'No, cabinet full',
+          conflictOptions: [],
+          userOverridden: true,
+        },
+      },
+      flags: baseVisit.flags.map((f) => ({ ...f, resolved: true })),
+    };
+
+    const readyVisit: VisitSession = {
+      ...resolvedVisit,
+      items: {
+        ...resolvedVisit.items,
+        'item-doorway-dims': {
+          ...resolvedVisit.items['item-doorway-dims'],
+          status: 'filled',
+          value: '74x200 cm',
+          displayValue: '74x200 cm',
+          userOverridden: true,
+        },
+      },
+    };
+
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.patchVisitItem)
+      .mockResolvedValueOnce(resolvedVisit)
+      .mockResolvedValueOnce(readyVisit);
+
+    render(<App />);
+
+    // Load preset with 1 conflict + 1 unresolved high hazard + 1 missing field
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /müller residence — pv \+ heat pump conflict/i,
+      }),
+    );
+
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+
+    // 1. Blocked for Proposal
+    const gateBadge = screen.getByTestId('readiness-gate-badge');
+    expect(gateBadge).toHaveTextContent(/blocked for proposal/i);
+    expect(gateBadge).toHaveTextContent(/0%/i);
+
+    // 2. Resolve conflict + high flag -> transitions live to Needs Evidence (50%)
+    fireEvent.click(screen.getByTestId('conflict-option-item-meter-slots-0'));
+    await waitFor(() => {
+      expect(screen.getByTestId('readiness-gate-badge')).toHaveTextContent(
+        /needs evidence/i,
+      );
+    });
+    expect(screen.getByTestId('readiness-gate-badge')).toHaveTextContent(/50%/i);
+
+    // 3. Fill remaining missing item -> transitions live to Ready for Quote (100%)
+    const doorwayInput = screen.getByLabelText(/boiler room doorway width/i);
+    fireEvent.change(doorwayInput, { target: { value: '74x200 cm' } });
+    await waitFor(() => {
+      expect(screen.getByTestId('readiness-gate-badge')).toHaveTextContent(
+        /ready for quote/i,
+      );
+    });
+    expect(screen.getByTestId('readiness-gate-badge')).toHaveTextContent(/100%/i);
+
+    // 4. 1-Click Export Checklist JSON runs cleanly without throwing
+    const originalCreateObjectURL = URL.createObjectURL;
+    const originalRevokeObjectURL = URL.revokeObjectURL;
+    const createObjectUrlSpy = vi.fn(() => 'blob:mock-checklist-export');
+    const revokeObjectUrlSpy = vi.fn();
+    URL.createObjectURL = createObjectUrlSpy;
+    URL.revokeObjectURL = revokeObjectUrlSpy;
+
+    try {
+      const exportBtn = screen.getByTestId('export-checklist-json-btn');
+      expect(exportBtn).toHaveTextContent(/export checklist json/i);
+      expect(() => fireEvent.click(exportBtn)).not.toThrow();
+      expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-checklist-export');
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL;
+      URL.revokeObjectURL = originalRevokeObjectURL;
+    }
+
+    // Verify exported payload schema structure directly
+    const payload = buildChecklistExportPayload(readyVisit);
+    expect(payload.schemaVersion).toBe('1.0.0');
+    expect(payload.visitId).toBe('visit-101');
+    expect(payload.readinessGate.status).toBe('ready');
+    expect(payload.readinessGate.label).toBe('Ready for Quote');
+    expect(payload.unresolvedFlags).toHaveLength(0);
   });
 });
