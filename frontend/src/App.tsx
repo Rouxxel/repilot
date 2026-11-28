@@ -942,11 +942,11 @@ export default function App() {
             )}
           </div>
 
-          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar + Light/Dark Switch on Right */}
-          <div className="flex items-center justify-between gap-3">
+          {/* Row 2: Left-Aligned Primary Workspace Navigation Bar + Light/Dark Switch Right Beside It */}
+          <div className="flex flex-wrap items-center justify-start gap-2">
             <nav
               aria-label="Primary workspace views"
-              className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
+              className="flex flex-wrap items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
             >
               <button
                 type="button"
@@ -1035,7 +1035,7 @@ export default function App() {
               aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={() => setIsDarkMode((prev) => !prev)}
-              className={`ml-auto inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+              className={`inline-flex shrink-0 items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
                 isDarkMode
                   ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
                   : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
