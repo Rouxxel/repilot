@@ -194,10 +194,19 @@ export type ItemResult = {
   userOverridden: boolean;
 };
 
+export type DomainPillar =
+  | "customer_profile_consumption"
+  | "roof_and_scaffolding"
+  | "electrical_and_meter_cabinet"
+  | "equipment_and_cable_routing"
+  | "existing_heating_and_dhw"
+  | "outdoor_hp_noise_condensate";
+
 export type FlagItem = {
   flagId: string;
   level: "high" | "medium" | "low";
   category: "hazard" | "conflict" | "missing" | "quality" | "regulatory";
+  domainPillar?: DomainPillar;
   title: string;
   description: string;
   relatedItemIds: string[];
