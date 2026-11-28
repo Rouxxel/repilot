@@ -15,17 +15,17 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_FAST_MODEL
-        value: gemini-2.5-flash
+        value: gemini-4-hydrogen
       - key: GEMINI_REASONING_MODEL
-        value: gemini-2.5-pro
+        value: gemini-4-carbon
       - key: NEBIUS_API_KEY
         sync: false
       - key: NEBIUS_BASE_URL
         value: https://api.studio.nebius.com/v1
       - key: NEBIUS_VLM_MODEL
-        value: Qwen/Qwen2.5-VL-72B-Instruct
+        value: nvidia/Nemotron-3.5-Super-VL
       - key: NEBIUS_LLM_MODEL
-        value: meta-llama/Llama-3.3-70B-Instruct
+        value: openai/gpt-oss-120b
       - key: GRADIUM_API_KEY
         sync: false
       - key: GRADIUM_VOICE_ID

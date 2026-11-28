@@ -6,7 +6,7 @@ Repilot uses a clean **decoupled SPA + REST API** architecture so the frontend c
 flowchart LR
     User["Consultant Mobile / Planner Browser"] -->|"HTTPS"| FE["Frontend Static SPA (Vercel / Netlify)"]
     FE -->|"HTTPS + CORS (VITE_API_BASE_URL)"| BE["FastAPI Backend (Render / Railway / Fly.io)"]
-    BE -->|"HTTPS"| AI["Gemini 2.5 + Nebius Failover"]
+    BE -->|"HTTPS"| AI["Gemini 4 + Nebius Failover"]
     BE -->|"HTTPS / WS"| Partners["Gradium Voice + Tavily Search"]
     BE -->|"HTTPS :8443"| CH["ClickHouse Cloud"]
 ```
@@ -42,12 +42,12 @@ Deploy the FastAPI backend first so you have its public HTTPS URL (e.g. `https:/
 3. Add **Environment Variables** in Render (copy keys from `backend/.env.example`):
    - `PYTHON_VERSION=3.12.5`
    - `GEMINI_API_KEY=<your-key>`
-   - `GEMINI_FAST_MODEL=gemini-2.5-flash`
-   - `GEMINI_REASONING_MODEL=gemini-2.5-pro`
+   - `GEMINI_FAST_MODEL=gemini-4-hydrogen`
+   - `GEMINI_REASONING_MODEL=gemini-4-carbon`
    - `NEBIUS_API_KEY=<your-key>` *(optional failover)*
    - `NEBIUS_BASE_URL=https://api.studio.nebius.com/v1`
-   - `NEBIUS_VLM_MODEL=Qwen/Qwen2.5-VL-72B-Instruct`
-   - `NEBIUS_LLM_MODEL=meta-llama/Llama-3.3-70B-Instruct`
+   - `NEBIUS_VLM_MODEL=nvidia/Nemotron-3.5-Super-VL`
+   - `NEBIUS_LLM_MODEL=openai/gpt-oss-120b`
    - `GRADIUM_API_KEY=<your-key>` *(optional live STT/TTS)*
    - `GRADIUM_VOICE_ID=default`
    - `TAVILY_API_KEY=<your-key>` *(optional live regulatory citations)*
