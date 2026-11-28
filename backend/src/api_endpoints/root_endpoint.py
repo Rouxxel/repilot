@@ -34,6 +34,7 @@ def _is_clickhouse_enabled() -> bool:
 
 
 @router.get(_ROOT_CFG["endpoint_route"])
+@router.get("/health")
 @slow_limiter.limit(f"{_ROOT_CFG['request_limit']}/{_ROOT_CFG['unit_of_time_for_limit']}")
 async def root_endpoint(request: Request) -> dict[str, Any]:
     """Return service health and partner integration configuration flags."""

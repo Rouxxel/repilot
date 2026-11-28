@@ -335,8 +335,12 @@ def test_cloud_deployment_readiness_configs_and_cors_normalization(
     assert vercel_cfg["outputDirectory"] == "dist"
 
     railway_cfg = json.loads((repo_root / "railway.json").read_text(encoding="utf-8"))
-    assert railway_cfg["deploy"]["healthcheckPath"] == "/"
+    assert railway_cfg["deploy"]["healthcheckPath"] == "/health"
 
     render_yaml = (repo_root / "render.yaml").read_text(encoding="utf-8")
-    assert "healthCheckPath: /" in render_yaml
+    assert "healthCheckPath: /health" in render_yaml
     assert "uvicorn main:app --app-dir backend" in render_yaml
+
+    health_resp = TestClient(create_app()).get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json()["status"] == "ok"

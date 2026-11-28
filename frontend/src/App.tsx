@@ -227,9 +227,13 @@ export default function App() {
     }
   }, []);
 
-  // Bootstrap health, presets, and saved visits gracefully on mount
+  // Bootstrap health (/health wake-up ping for Render free tier), presets, and saved visits on mount
   useEffect(() => {
     let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+    const MAX_WAKE_RETRIES = 15;
+    const WAKE_RETRY_MS = 4000;
 
     const bootstrap = async () => {
       const [healthResult, presetsResult, visitsResult] = await Promise.allSettled([
@@ -248,6 +252,14 @@ export default function App() {
       } else {
         setHealth(null);
         setBackendOffline(true);
+        if (attempts < MAX_WAKE_RETRIES) {
+          attempts += 1;
+          retryTimer = setTimeout(() => {
+            if (!cancelled) {
+              void bootstrap();
+            }
+          }, WAKE_RETRY_MS);
+        }
       }
 
       if (presetsResult.status === 'fulfilled') {
@@ -262,6 +274,9 @@ export default function App() {
     void bootstrap();
     return () => {
       cancelled = true;
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+      }
     };
   }, []);
 

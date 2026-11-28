@@ -128,9 +128,9 @@ function normalizeTranscriptPayload(transcript: MeetingTranscript | string): Mee
   };
 }
 
-/** GET / — Service health check and partner integration readiness flags. */
+/** GET /health — Service health check, Render cold-start wake-up ping, and partner readiness flags. */
 export async function fetchHealth(): Promise<HealthStatusResponse> {
-  return requestJson<HealthStatusResponse>('/');
+  return requestJson<HealthStatusResponse>('/health', { cache: 'no-store' });
 }
 
 /** GET /api/v1/presets — List built-in 1-click demo and benchmark visit presets. */
