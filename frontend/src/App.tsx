@@ -1095,46 +1095,41 @@ export default function App() {
 
             <button
               type="button"
+              data-testid="mobile-field-mode-toggle"
+              aria-pressed={isMobileFieldMode}
+              aria-label={isMobileFieldMode ? 'Switch to desktop view' : 'Switch to mobile view'}
+              title={isMobileFieldMode ? 'Switch to desktop view' : 'Switch to mobile view'}
+              onClick={() => setIsMobileFieldMode((prev) => !prev)}
+              className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
+                isMobileFieldMode
+                  ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
+                  : 'border-[#9EC4B8] bg-white text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
+              }`}
+            >
+              {isMobileFieldMode ? (
+                <Monitor className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />
+              ) : (
+                <Smartphone className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
               data-testid="theme-toggle-btn"
               aria-pressed={isDarkMode}
               aria-label={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={() => setIsDarkMode((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center justify-center rounded-xl border-2 p-2 text-xs font-semibold transition ${
                 isDarkMode
                   ? 'border-[#38BDF8]/50 bg-[#0B2545] text-[#FDE68A] hover:bg-[#133B5C]'
                   : 'border-[#0B2545]/25 bg-[#0B2545] text-white hover:bg-[#133B5C]'
               }`}
             >
               {isDarkMode ? (
-                <Sun className="h-3.5 w-3.5 text-[#FDE68A]" aria-hidden="true" />
+                <Sun className="h-4 w-4 text-[#FDE68A]" aria-hidden="true" />
               ) : (
-                <Moon className="h-3.5 w-3.5 text-[#5EEAD4]" aria-hidden="true" />
-              )}
-              <span className="hidden xl:inline">{isDarkMode ? 'Light' : 'Dark'}</span>
-            </button>
-
-            <button
-              type="button"
-              data-testid="mobile-field-mode-toggle"
-              aria-pressed={isMobileFieldMode}
-              onClick={() => setIsMobileFieldMode((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border-[1.5px] px-3 py-1.5 text-xs font-semibold transition ${
-                isMobileFieldMode
-                  ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
-                  : 'border-[#C8E2DC] bg-white/90 text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
-              }`}
-            >
-              {isMobileFieldMode ? (
-                <>
-                  <Monitor className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
-                  <span>Desktop Mode</span>
-                </>
-              ) : (
-                <>
-                  <Smartphone className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
-                  <span>Mobile Field Mode</span>
-                </>
+                <Moon className="h-4 w-4 text-[#5EEAD4]" aria-hidden="true" />
               )}
             </button>
           </div>
