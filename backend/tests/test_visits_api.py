@@ -402,6 +402,7 @@ def test_unknown_visit_id_returns_404_across_all_endpoints(
     missing = "visit_does_not_exist"
 
     assert isolated_api_client.get(f"/api/v1/visits/{missing}").status_code == 404
+    assert isolated_api_client.delete(f"/api/v1/visits/{missing}").status_code == 404
     assert isolated_api_client.get(f"/api/v1/visits/{missing}/photos/photo_1").status_code == 404
     assert (
         isolated_api_client.post(
@@ -440,6 +441,36 @@ def test_unknown_visit_id_returns_404_across_all_endpoints(
         ).status_code
         == 404
     )
+
+
+def test_delete_visit_removes_record_and_uploads_and_returns_404_for_unknown(
+    isolated_api_client: TestClient,
+) -> None:
+    """Verify DELETE /api/v1/visits/{id} removes the visit, cleans uploads, and returns 404 when absent."""
+    created = isolated_api_client.post("/api/v1/visits", json={"name": "Disposable Visit"}).json()
+    visit_id = created["visitId"]
+
+    upload_resp = isolated_api_client.post(
+        f"/api/v1/visits/{visit_id}/photos",
+        files=[("files", ("temp_panel.jpg", _minimal_jpeg_bytes(), "image/jpeg"))],
+    )
+    assert upload_resp.status_code == 200
+    upload_dir = visit_router.get_uploads_dir() / visit_id
+    assert upload_dir.is_dir()
+
+    list_before = isolated_api_client.get("/api/v1/visits").json()
+    assert any(item["visitId"] == visit_id for item in list_before)
+
+    delete_resp = isolated_api_client.delete(f"/api/v1/visits/{visit_id}")
+    assert delete_resp.status_code == 200
+    assert delete_resp.json() == {"deleted": True, "visitId": visit_id}
+    assert not upload_dir.exists()
+
+    list_after = isolated_api_client.get("/api/v1/visits").json()
+    assert all(item["visitId"] != visit_id for item in list_after)
+    assert isolated_api_client.get(f"/api/v1/visits/{visit_id}").status_code == 404
+    assert isolated_api_client.delete(f"/api/v1/visits/{visit_id}").status_code == 404
+    assert isolated_api_client.delete("/api/v1/visits/visit_unknown_999").status_code == 404
 
 
 def test_checklist_types_imported_sanity() -> None:
