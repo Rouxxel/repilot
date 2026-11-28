@@ -11,7 +11,7 @@
 <!-- factory:sessions:start -->
 | Issue ID | Branch | Worktree Path | PR Link / # | Status | Last Worker Contact |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| *(None currently active)* | | | | | |
+| `M1-01` | `feat/M1-01-backend-foundation` | `C:/Users/Acer/Documents/GitHub/wt-M1-01` | - | `IN_PROGRESS` | 2026-11-28T14:33:42Z - Moved python_rest_api_template to backend and removed Redis/example modules; upd |
 <!-- factory:sessions:end -->
 
 ## Blockers & Escalations
