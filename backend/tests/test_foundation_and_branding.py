@@ -284,3 +284,25 @@ def test_cors_middleware_enforces_allowed_origins(monkeypatch: pytest.MonkeyPatc
         },
     )
     assert "access-control-allow-origin" not in localhost_now_blocked.headers
+
+
+def test_favicon_endpoint_returns_icon_bytes(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Verify GET /favicon.ico returns HTTP 200 with valid ICO bytes and fallback support."""
+    import main as main_module
+
+    response = client.get("/favicon.ico")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/x-icon")
+    assert len(response.content) > 0
+    assert response.content.startswith(b"\x00\x00\x01\x00")
+
+    monkeypatch.setattr(main_module, "_FAVICON_PATH", tmp_path / "missing-favicon.ico")
+    fallback_response = client.get("/favicon.ico")
+    assert fallback_response.status_code == 200
+    assert fallback_response.headers["content-type"].startswith("image/x-icon")
+    assert len(fallback_response.content) > 0
+    assert fallback_response.content.startswith(b"\x00\x00\x01\x00")
