@@ -3,12 +3,45 @@
 from __future__ import annotations
 
 import re
+from pathlib import PurePosixPath
+from typing import Optional
 
 import phonenumbers
 from fastapi import HTTPException
 
 from src.core_specs.configuration.config_loader import config_loader
 from src.utils.custom_logger import log_handler
+
+DEFAULT_MAX_UPLOAD_BYTES = int(config_loader.get("defaults", {}).get("max_upload_bytes", 20 * 1024 * 1024))
+
+_DANGEROUS_EXTENSIONS = frozenset(
+    {
+        ".bat",
+        ".cmd",
+        ".com",
+        ".dll",
+        ".exe",
+        ".htm",
+        ".html",
+        ".jar",
+        ".js",
+        ".mjs",
+        ".msi",
+        ".php",
+        ".ps1",
+        ".py",
+        ".rb",
+        ".scr",
+        ".sh",
+        ".svg",
+        ".vbs",
+    }
+)
+
+_SAFE_EXTENSION_RE = re.compile(r"^\.[A-Za-z0-9]{1,10}$")
+_CONTROL_CHARS_RE = re.compile(r"[\x00-\x1f\x7f]")
+_UNSAFE_STEM_CHARS_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_MULTI_UNDERSCORE_RE = re.compile(r"_+")
 
 
 def validate_email_format(email: str) -> None:
@@ -125,3 +158,97 @@ def validate_phone_format(phone: str) -> None:
         raise HTTPException(status_code=400, detail=message)
 
     log_handler.debug(f"Phone '{phone}' is valid, proceeding")
+
+
+def sanitize_filename(filename: str) -> str:
+    """Strip directory paths, control characters, and unsafe symbols while preserving a safe extension."""
+    cleaned = _CONTROL_CHARS_RE.sub("", filename or "").strip()
+    if not cleaned:
+        return "upload"
+
+    # Split on both POSIX and Windows path separators so traversal segments are always removed.
+    segments = [segment for segment in re.split(r"[/\\]+", cleaned) if segment]
+    basename = segments[-1] if segments else ""
+    basename = basename.lstrip(".")
+    if not basename:
+        return "upload"
+
+    parsed = PurePosixPath(basename)
+    raw_suffix = parsed.suffix.lower()
+    if _SAFE_EXTENSION_RE.fullmatch(raw_suffix):
+        safe_ext = raw_suffix
+        raw_stem = parsed.stem
+    else:
+        safe_ext = ""
+        raw_stem = basename
+
+    safe_stem = _UNSAFE_STEM_CHARS_RE.sub("_", raw_stem)
+    safe_stem = _MULTI_UNDERSCORE_RE.sub("_", safe_stem).strip("._-")
+    if not safe_stem:
+        safe_stem = "upload"
+    safe_stem = safe_stem[:100]
+
+    return f"{safe_stem}{safe_ext}"
+
+
+def detect_magic_mime(data: bytes) -> Optional[str]:
+    """Detect authoritative MIME type from leading magic-byte file signatures."""
+    if not data:
+        return None
+
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"%PDF-"):
+        return "application/pdf"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "audio/wav"
+    if data.startswith(b"\x1a\x45\xdf\xa3"):
+        return "audio/webm"
+    if data.startswith(b"OggS"):
+        return "audio/ogg"
+    if data.startswith(b"ID3"):
+        return "audio/mpeg"
+    # Raw MPEG ADTS/MP3 frame sync: 11 leading 1-bits, valid MPEG version (!= 01), valid layer (!= 00).
+    if len(data) >= 2 and data[0] == 0xFF and (data[1] & 0xE0) == 0xE0:
+        version_bits = (data[1] >> 3) & 0x03
+        layer_bits = (data[1] >> 1) & 0x03
+        if version_bits != 0x01 and layer_bits != 0x00:
+            return "audio/mpeg"
+
+    return None
+
+
+def validate_uploaded_file(
+    filename: str,
+    data: bytes,
+    allowed_mimes: set[str],
+    max_bytes: int = DEFAULT_MAX_UPLOAD_BYTES,
+) -> tuple[str, str]:
+    """Validate upload size, filename safety, and magic-byte MIME signature.
+
+    Returns ``(safe_filename, detected_mime)`` or raises ``ValueError`` on invalid uploads.
+    """
+    if max_bytes <= 0:
+        raise ValueError("max_bytes must be positive.")
+    if not data:
+        raise ValueError("Uploaded file is empty.")
+    if len(data) > max_bytes:
+        raise ValueError(f"Uploaded file exceeds maximum allowed size of {max_bytes} bytes.")
+
+    safe_filename = sanitize_filename(filename)
+    ext = PurePosixPath(safe_filename).suffix.lower()
+    if ext in _DANGEROUS_EXTENSIONS:
+        raise ValueError(f"Disallowed executable or script file extension '{ext}'.")
+
+    detected_mime = detect_magic_mime(data)
+    if detected_mime is None:
+        raise ValueError("Unsupported or spoofed file content: unrecognized magic-byte signature.")
+
+    if detected_mime not in allowed_mimes:
+        raise ValueError(f"Disallowed file type '{detected_mime}'.")
+
+    return safe_filename, detected_mime
