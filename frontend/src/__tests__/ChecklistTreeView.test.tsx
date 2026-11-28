@@ -514,15 +514,16 @@ describe('ChecklistTreeView, ItemCard & ImageSlotDropzone', () => {
       'true',
     );
 
-    // Slot count and quality badges
+    // Slot count and quality badges (human-readable, zero underscores)
     expect(
       screen.getByTestId('image-slot-count-slot-cabinet-open'),
     ).toHaveTextContent('1 / 3');
     expect(
       screen.getByTestId('slot-photo-warning-photo-meter-1'),
     ).toBeInTheDocument();
-    expect(screen.getByText('glare')).toBeInTheDocument();
-    expect(screen.getByText('fingers_in_frame')).toBeInTheDocument();
+    expect(screen.getByText('Glare')).toBeInTheDocument();
+    expect(screen.getByText('Fingers in frame')).toBeInTheDocument();
+    expect(screen.queryByText('fingers_in_frame')).not.toBeInTheDocument();
 
     // Click thumbnail invokes onInspectPhoto
     fireEvent.click(
@@ -540,5 +541,43 @@ describe('ChecklistTreeView, ItemCard & ImageSlotDropzone', () => {
       itemId: 'image-meter',
       partId: 'slot-cabinet-open',
     });
+  });
+
+  it('auto-resizes Freetext multiline textareas without overflow-y-auto clipping', () => {
+    const checklist = makeRichTestChecklist();
+    const longNote =
+      'Meter cabinet is located in the basement hallway next to the main water shutoff valve. '.repeat(
+        4,
+      );
+
+    const items: Record<string, ItemResult> = {
+      'freetext-notes': makeItemResult({
+        itemId: 'freetext-notes',
+        itemType: 'Freetext',
+        status: 'filled',
+        value: longNote,
+      }),
+    };
+
+    render(<ChecklistTreeView checklist={checklist} items={items} />);
+
+    const textarea = screen.getByRole('textbox', {
+      name: 'Installation Notes',
+    }) as HTMLTextAreaElement;
+
+    expect(textarea).toHaveClass('overflow-hidden');
+    expect(textarea).toHaveClass('resize-none');
+    expect(textarea.className).not.toContain('overflow-y-auto');
+    expect(textarea.style.height).toBe('72px');
+
+    Object.defineProperty(textarea, 'scrollHeight', {
+      configurable: true,
+      value: 164,
+    });
+    fireEvent.change(textarea, {
+      target: { value: `${longNote} Additional line.` },
+    });
+
+    expect(textarea.style.height).toBe('164px');
   });
 });
