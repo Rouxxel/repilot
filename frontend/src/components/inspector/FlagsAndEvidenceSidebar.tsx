@@ -581,7 +581,7 @@ export function FlagsAndEvidenceSidebar({
       aria-label="Flags and Evidence Inspector"
       className={`${
         isOpenMobile === false ? 'hidden lg:flex' : 'flex'
-      } flex-col lg:fixed lg:right-4 lg:top-20 lg:bottom-4 lg:z-30 lg:w-[380px] xl:w-[410px] lg:rounded-2xl lg:border-[1.5px] lg:border-[#C8E2DC] ${desktopLeftAccentClass} lg:bg-[#F4FBF9]/90 lg:backdrop-blur-md lg:p-3 lg:shadow-[0_10px_30px_-8px_rgba(15,23,42,0.16)] lg:overflow-y-auto`}
+      } flex-col lg:fixed lg:right-4 lg:top-20 lg:bottom-4 lg:z-30 lg:w-[380px] xl:w-[410px] lg:rounded-2xl lg:border-2 lg:border-[#9EC4B8] ${desktopLeftAccentClass} lg:bg-[#E4F0EC]/95 lg:backdrop-blur-md lg:p-3 lg:shadow-[0_14px_34px_-8px_rgba(15,23,42,0.22)] lg:overflow-y-auto`}
     >
       {panelContent}
     </aside>
@@ -591,7 +591,13 @@ export function FlagsAndEvidenceSidebar({
       onClick={onToggleDesktopExpanded}
       aria-label="Expand Flags & Evidence Inspector"
       data-testid="flags-inspector-expand-pill"
-      className="hidden lg:inline-flex fixed right-4 top-24 z-30 items-center gap-2.5 rounded-full border-[1.5px] border-[#C8E2DC] bg-white/85 px-3.5 py-2.5 text-xs font-semibold text-[#0F172A] backdrop-blur-md shadow-[0_6px_22px_-6px_rgba(13,148,136,0.25)] transition hover:border-[#0D9488] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D9488]/40"
+      className={`hidden lg:inline-flex fixed right-4 top-24 z-30 items-center gap-2.5 rounded-full border-[2.5px] px-4 py-2.5 text-xs font-bold text-[#0F172A] backdrop-blur-md shadow-[0_10px_28px_-6px_rgba(15,23,42,0.28)] transition hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#0D9488]/50 ${
+        hasHighSeverityFlags
+          ? 'border-[#DC2626] bg-[#FEF2F2]/95 hover:bg-[#FEE2E2]'
+          : unresolvedFlags.length > 0
+            ? 'border-[#D97706] bg-[#FFFBEB]/95 hover:bg-[#FEF3C7]'
+            : 'border-[#0D9488] bg-[#E6F8F3]/95 hover:bg-[#CCFBF1]'
+      }`}
     >
       <ChevronLeft className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
       <ShieldAlert
