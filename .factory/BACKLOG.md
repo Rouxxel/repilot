@@ -145,7 +145,7 @@
 **Goal:** Build the deterministic Reonic conditional checklist engine, two-tier Gemini + Nebius VLM/LLM router, partner integrations (Tavily, Gradium, ClickHouse, Aikido upload security), and the 3-stage multimodal extraction & synthesis API.
 
 ### [M2-01] Implement Deterministic Checklist Engine & `ConditionalAction` Evaluator (Backend + Frontend)
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
@@ -165,7 +165,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_checklist_engine.py -q && npm --prefix frontend exec -- vitest run src/__tests__/conditionalEngine.test.ts`
 
 ### [M2-02] Build Two-Tier Model Router (`Gemini` Primary + `Nebius Token Factory` Failover) & Upload Security Guard
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
@@ -188,7 +188,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_model_router_and_security.py -q`
 
 ### [M2-03] Implement Tavily Regulatory Grounding, Gradium Voice Service & ClickHouse Telemetry Sink
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
@@ -209,7 +209,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_partner_integrations.py -q`
 
 ### [M2-04] Implement Stage A: Parallel Pixel-Only Vision & Photo Quality Inspector
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-01, M2-02`
 - **Conflicts With:** `None`
@@ -231,7 +231,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_vision_and_quality.py -q`
 
 ### [M2-05] Implement Stage B: Chronological Transcript, Voice & Email Claim Extractor
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-01, M2-02`
 - **Conflicts With:** `None`
@@ -250,7 +250,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_transcript_stage.py -q`
 
 ### [M2-06] Implement Stage C: Cross-Modal Synthesis, Conflict/Hazard Engine, Refinement & Follow-Up Services
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-03, M2-04, M2-05`
 - **Conflicts With:** `None`
@@ -275,7 +275,7 @@
 - **Verification Command:** `python -m pytest backend/tests/test_synthesis_and_pipeline.py -q`
 
 ### [M2-07] Wire Visit, Demo Presets, Voice Copilot & Follow-Up FastAPI Routers
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `M1-03, M2-06`
 - **Conflicts With:** `None`
@@ -302,7 +302,7 @@
 **Goal:** Deliver a responsive mobile-first React + Vite + Tailwind web application supporting on-site photo/voice capture, Reonic checklist review, 1-tap conflict resolution, evidence inspection, and backend Pipeline Trace visibility.
 
 ### [M3-01] Build Mobile-First Checklist Tree, Item Cards, 1-Tap Conflict Picker & Image Slot Dropzones
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04, M2-01`
 - **Conflicts With:** `None`
@@ -322,7 +322,7 @@
 - **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/ChecklistTreeView.test.tsx && npm --prefix frontend run build`
 
 ### [M3-02] Build Flags Sheet/Sidebar, Zoomed Evidence Modal & Backend Pipeline Trace Inspector
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
@@ -342,7 +342,7 @@
 - **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/InspectorPanels.test.tsx && npm --prefix frontend run build`
 
 ### [M3-03] Build Visit Upload/Preset Setup, Gradium Voice Copilot Widget & Homeowner Follow-Up Drawer
-- **Status:** `TODO`
+- **Status:** `DONE`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
@@ -362,7 +362,7 @@
 - **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/VoiceAndSetup.test.tsx && npm --prefix frontend run build`
 
 ### [M3-04] Assemble Responsive Mobile-First App Shell (`App.tsx`) & End-to-End Interactive Flows
-- **Status:** `TODO`
+- **Status:** `IN_PROGRESS`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-07, M3-01, M3-02, M3-03`
 - **Conflicts With:** `None`
@@ -386,7 +386,7 @@
 **Goal:** Prove pipeline accuracy on coherent synthetic site-visit benchmarks with ClickHouse telemetry visualization, and deliver complete open-source repository & technical documentation for jury evaluation.
 
 ### [M4-01] Create Synthetic Benchmark Site Visits, Evaluation Service & `/api/v1/evals` Router
-- **Status:** `TODO`
+- **Status:** `IN_PROGRESS`
 - **Execution Mode:** `PARALLEL`
 - **Depends On:** `M1-03, M2-07`
 - **Conflicts With:** `None`
