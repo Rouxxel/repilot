@@ -206,6 +206,13 @@ html.dark [class*="bg-[#FFFBEB]"] {
   color: #f1f5f9 !important;
 }
 
+/* Warm Callout Cards (Tavily Regulatory Citations, Conflict Pickers, Cited Transcripts) */
+html.dark [class*="bg-reonic-callout"] {
+  background-color: #162738 !important;
+  color: #f1f5f9 !important;
+  border-color: #3b556e !important;
+}
+
 /* Nested Inner Cards & Dropzones (Layer 2 — alternates cleanly against #10202E) */
 html.dark .eco-card-inner,
 html.dark [class*="bg-[#F1F7F5]"],
@@ -260,7 +267,29 @@ html.dark [class*="bg-sky-100"] {
   color: #7dd3fc !important;
 }
 
-/* Keep Solid Primary Brand Buttons Crisp in Dark Mode */
+html.dark [class*="bg-rose-50"],
+html.dark [class*="bg-rose-100"] {
+  background-color: rgba(225, 29, 72, 0.24) !important;
+  color: #fda4af !important;
+}
+
+html.dark [class*="bg-violet-50"],
+html.dark [class*="bg-violet-100"] {
+  background-color: rgba(124, 58, 237, 0.24) !important;
+  color: #ddd6fe !important;
+}
+
+html.dark [class*="bg-reonic-cobalt/10"],
+html.dark [class*="bg-reonic-navy/10"] {
+  background-color: rgba(56, 189, 248, 0.18) !important;
+  color: #bae6fd !important;
+}
+
+html.dark .text-reonic-cobalt {
+  color: #7dd3fc !important;
+}
+
+/* Keep Solid Primary Brand Buttons & Progress Bars Crisp in Dark Mode */
 html.dark .bg-\[\#0D9488\] {
   background-color: #0d9488 !important;
   color: #ffffff !important;
@@ -276,6 +305,28 @@ html.dark .bg-\[\#0B2545\] {
 html.dark .bg-\[\#DC2626\] {
   background-color: #dc2626 !important;
   color: #ffffff !important;
+}
+html.dark .bg-emerald-500 {
+  background-color: #10b981 !important;
+}
+html.dark .bg-amber-500,
+html.dark .bg-\[\#D97706\] {
+  background-color: #f59e0b !important;
+}
+html.dark .bg-red-500 {
+  background-color: #ef4444 !important;
+}
+html.dark .bg-reonic-cobalt {
+  background-color: #38bdf8 !important;
+}
+html.dark .bg-reonic-slate {
+  background-color: #64748b !important;
+}
+html.dark [class*="bg-[#D8EAE6]"] {
+  background-color: #1e3a4c !important;
+}
+html.dark [class*="hover:text-reonic-navy"]:hover {
+  color: #f8fafc !important;
 }
 
 /* Hover States — Never Flash White-on-White in Dark Mode */

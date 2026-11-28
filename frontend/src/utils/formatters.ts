@@ -85,3 +85,63 @@ export function formatCamelOrSnakeLabel(raw: string): string {
     })
     .join(' ');
 }
+
+/**
+ * Formats a millisecond duration into adaptive human-readable units:
+ * - < 1,000 ms: "2 ms", "840 ms"
+ * - 1 s – 59.9 s: "9.7 seconds", "14.2 seconds"
+ * - >= 60 s: "3m 4s", "4m 20s"
+ */
+export function formatDurationSeconds(durationMs: number): string {
+  const safe = Number.isFinite(durationMs) ? Math.max(0, durationMs) : 0;
+  if (safe < 1000) {
+    return `${Math.round(safe)} ms`;
+  }
+  const totalSeconds = safe / 1000;
+  if (totalSeconds < 60) {
+    return `${totalSeconds.toFixed(1)} seconds`;
+  }
+  const minutes = Math.floor(totalSeconds / 60);
+  const remSeconds = Math.round(totalSeconds % 60);
+  if (remSeconds === 60) {
+    return `${minutes + 1}m 0s`;
+  }
+  return `${minutes}m ${remSeconds}s`;
+}
+
+/**
+ * Formats an ISO-8601 timestamp into a readable local date & time
+ * (e.g. "Nov 28, 2026, 11:24 PM").
+ */
+export function formatDisplayTimestamp(isoString: string): string {
+  if (!isoString) {
+    return '—';
+  }
+  const parsed = new Date(isoString);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoString;
+  }
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(parsed);
+  } catch {
+    return parsed.toLocaleString();
+  }
+}
+
+/**
+ * Formats an internal scorecard run ID (e.g. "eval_736d94cf0e34") into a
+ * concise human badge ("Run #736d94cf").
+ */
+export function formatScorecardRunLabel(runId: string): string {
+  const cleaned = runId.replace(/^(?:eval|run)[_-]+/i, '').trim();
+  if (!cleaned) {
+    return 'Latest Run';
+  }
+  return `Run #${cleaned.slice(0, 8)}`;
+}

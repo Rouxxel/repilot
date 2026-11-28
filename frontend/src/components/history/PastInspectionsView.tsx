@@ -222,7 +222,7 @@ export default function PastInspectionsView({
               type="search"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder="Search by title, visit ID, or preset…"
+              placeholder="Search by inspection title or scenario…"
               aria-label="Search past inspections"
               className="w-full rounded-lg border-[1.5px] border-[#D8EAE6] bg-[#F4FBF9]/60 py-1.5 pl-9 pr-3 text-xs text-[#0F172A] placeholder:text-slate-400 focus:border-[#0D9488] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20"
             />
@@ -374,9 +374,6 @@ export default function PastInspectionsView({
                       <span className="inline-flex items-center gap-1 tabular-nums">
                         <Clock className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
                         Updated {formatTimestamp(visit.updatedAt || visit.createdAt)}
-                      </span>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {visit.visitId}
                       </span>
                     </div>
 

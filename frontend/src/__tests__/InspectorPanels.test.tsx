@@ -242,9 +242,10 @@ describe('FlagsAndEvidenceSidebar', () => {
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noreferrer');
 
-    // Jump-to-item callback
+    // Jump-to-item callback (via human-readable card button)
+    const asbestosCard = screen.getByTestId('flag-card-flag-high-asbestos');
     fireEvent.click(
-      screen.getByRole('button', { name: /jump to item item-roof-type/i }),
+      within(asbestosCard).getByRole('button', { name: /jump to/i }),
     );
     expect(onJumpToItem).toHaveBeenCalledWith('item-roof-type');
 
@@ -356,9 +357,9 @@ describe('EvidenceModal', () => {
     expect(
       screen.getByText('Welleternit corrugated fiber-cement'),
     ).toBeInTheDocument();
-    expect(screen.getByText('blurry')).toBeInTheDocument();
-    expect(screen.getByText('fingers_in_frame')).toBeInTheDocument();
-    expect(screen.getByText('glare')).toBeInTheDocument();
+    expect(screen.getByText('Blurry')).toBeInTheDocument();
+    expect(screen.getByText('Fingers in frame')).toBeInTheDocument();
+    expect(screen.getByText('Glare')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /close evidence modal/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -404,7 +405,7 @@ describe('PipelineTracePanel', () => {
 
     expect(screen.getByText('Completed')).toBeInTheDocument();
     expect(screen.getByTestId('total-latency-badge')).toHaveTextContent(
-      'Total: 3238 ms',
+      'Total: 3.2 seconds',
     );
 
     // Provider badges: Deterministic, Gemini, Nebius Failover, Tavily
