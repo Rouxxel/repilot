@@ -22,6 +22,7 @@ This document is the complete reference for the **Repilot FastAPI REST API (`/ap
 | Method & Path | Rate Limit | Status Codes | Description |
 | --- | --- | --- | --- |
 | `GET /` | `60/minute` | `200`, `429` | Returns service health and boolean configuration readiness for `gemini`, `nebius`, `gradium`, `tavily`, and `clickhouse`. |
+| `GET /favicon.ico` | Exempt | `200` | Serves the Repilot brand icon (`image/x-icon`, `Cache-Control: public, max-age=86400`) with a built-in ICO fallback for backend-only deployments. |
 
 **Example Response (`200 OK`):**
 ```json
@@ -49,6 +50,7 @@ This document is the complete reference for the **Repilot FastAPI REST API (`/ap
 | `GET /api/v1/visits` | `60/minute` | `application/json` | `200`, `429` | Lists all persisted `VisitSession` objects ordered newest to oldest. |
 | `POST /api/v1/visits` | `60/minute` | `application/json` | `201`, `404`, `422`, `429` | Creates a blank visit, a visit from a custom Reonic `Checklist` JSON, or a 1-click preset (`presetId`). |
 | `GET /api/v1/visits/{visit_id}` | `60/minute` | `application/json` | `200`, `404`, `429` | Retrieves a single persisted `VisitSession`. |
+| `DELETE /api/v1/visits/{visit_id}` | `60/minute` | `application/json` | `200`, `404`, `429` | Permanently deletes a persisted `VisitSession` and its path-confined uploaded photos, returning `{"deleted": true, "visitId": "..."}` or `404 Not Found`. |
 | `POST /api/v1/visits/{visit_id}/photos` | `60/minute` | `multipart/form-data` | `200`, `400`, `404`, `429` | Uploads 1..N site-visit photos using multipart field **`files`**. Magic-byte validated for `image/jpeg`, `image/png`, `image/webp`. |
 | `GET /api/v1/visits/{visit_id}/photos/{photo_id}` | `60/minute` | Binary image | `200`, `403`, `404`, `429` | Serves a stored or preset photo safely with strict directory confinement and magic-byte `Content-Type`. |
 | `POST /api/v1/visits/{visit_id}/transcript` | `60/minute` | `application/json` | `200`, `404`, `422`, `429` | Attaches or replaces the diarized `MeetingTranscript` (`meetingName`, `segments[]`). |

@@ -1,7 +1,7 @@
-# Repilot — Reonic Site Visit Copilot
+# Repilot — AI Site Visit Copilot
 
 **Multimodal AI copilot for residential solar (PV), battery storage, wallbox, and heat pump site visits.**
-Built for **Big Berlin Hack 2026** (Reonic Challenge) with a mobile-first field interface, an inspectable multi-stage vision-and-transcript backend, hands-free voice check-ins, live German regulatory grounding, synthetic benchmark evaluation, and security-by-design guardrails.
+Built as an **independent Big Berlin Hack 2026 prototype** deeply aligned with residential energy installer workflows and Reonic's canonical checklist JSON schema (`checklist.types.ts`)—featuring a clean-energy product landing page, desktop planner + mobile field mode, cellar offline-queue resilience, an inspectable multi-stage vision-and-transcript backend, hands-free voice check-ins, live German regulatory grounding, synthetic benchmark evaluation, and security-by-design guardrails.
 
 ---
 
@@ -9,21 +9,24 @@ Built for **Big Berlin Hack 2026** (Reonic Challenge) with a mobile-first field 
 
 Scaling residential solar (PV), battery storage, wallboxes, and heat pumps in Europe is no longer bottlenecked by homeowner demand—it is bottlenecked by **installer planning capacity and costly site-visit errors**.
 
-During a 30–45 minute on-site visit, an energy consultant walks a dark cellar, photographs the meter cabinet (`Zählerschrank`), roof tiles, boiler nameplate (`Typenschild`), and garden setbacks, while holding a free-flowing conversation with the homeowner. Afterward, consultants and back-office planners spend hours manually sorting photos and filling out complex Reonic checklists—and critical defects routinely slip through:
+During a 30–45 minute on-site visit, an energy consultant walks a dark cellar, photographs the meter cabinet (`Zählerschrank`), roof tiles, boiler nameplate (`Typenschild`), and garden setbacks, while holding a free-flowing conversation with the homeowner. Afterward, consultants and back-office planners spend hours manually sorting photos and filling out complex installation checklists—and critical defects routinely slip through:
 
 - **Costly Electrical Surprises:** Porcelain Diazed screw-in fuses (`Schraubsicherungen`) and zero free `Zählerfelder` requiring a mandatory **VDE-AR-N 4100** meter cabinet replacement discovered only on installation day.
 - **Compliance & Safety Hazards:** Suspected pre-1993 asbestos corrugated fiber-cement (`Welleternit`) roofs where drilling is prohibited under **TRGS 519**, cracked `Biberschwanz` tiles, or heat pump outdoor clearances violating **TA Lärm** (`< 5 m` to neighbor windows).
 - **Spoken vs. Visual Contradictions:** Homeowners casually claiming *"modern heating and just a small instantaneous heater under the sink"* when the cellar photo clearly shows an older boiler paired with a 200 L `Warmwasserspeicher` tank.
 - **Missing Evidence & Return Trips:** Forgotten `Hausanschlusskasten` (`HAK`) photos, blurry or finger-obstructed close-ups, and missing doorway/ceiling measurements (`< 2.10 m`) that force a second truck roll.
 
-**Repilot** eliminates manual post-visit data entry and catches hazards *before* the consultant leaves the driveway. Given unsorted site-visit photos, a diarized conversation transcript (plus optional on-site voice notes or homeowner follow-up emails), and **any** Reonic checklist JSON conforming to `checklist.types.ts`, Repilot:
+**Repilot** eliminates manual post-visit data entry and catches hazards *before* the consultant leaves the driveway. Because installers already record customer site-visit meetings, **Stage B processes the existing diarized conversation transcript directly**, while **Gradium Voice** handles quick 5-second hands-free consultant field updates and spoken missing-photo reminders. Given unsorted site-visit photos, a diarized transcript (plus optional on-site voice notes or homeowner follow-up emails), and **any** checklist JSON conforming to `checklist.types.ts`, Repilot delivers:
 
-1. **Sorts raw photos pixel-first** (ignoring filenames) into exact `ImagePart` slots while running an automated photo-quality gate (glare, brightness, finger obstructions).
-2. **Fills `Radio`, `Checkbox`, and `Freetext` fields** with clickable photo and timestamped transcript citations, confidence scores, and deterministic `ConditionalAction` visibility evaluation (`show` / `hide` on `partFilled`).
-3. **Never hallucinates missing answers** and never pre-fills `Signature` items (`status: "needs_human"`).
-4. **Flags cross-modal conflicts and 6-pillar domain hazards** with live German regulatory citations via **Tavily Search**.
-5. **Guides consultants hands-free on site** via **Gradium Voice AI** (STT for spoken measurements/corrections + streaming TTS gap briefings).
-6. **Proves reliability quantitatively** via an automated synthetic benchmark suite and **ClickHouse** + local JSONL telemetry dashboard.
+1. **Pixel-First Photo Sorting & Quality Gate:** Sorts raw photos purely from pixel content (ignoring filenames) into exact `ImagePart` slots while flagging glare, poor brightness, and finger obstructions.
+2. **Grounded Checklist Filling & `ConditionalAction` Parity:** Fills `Radio`, `Checkbox`, and auto-growing `Freetext` fields with clickable photo and timestamped transcript citations, human-readable formatted tags, confidence scores, and deterministic `show` / `hide` visibility evaluation on `partFilled`.
+3. **Zero-Hallucination & Human Signature Guardrails:** Never guesses missing answers and never pre-fills `Signature` items (`status: "needs_human"`).
+4. **Cross-Modal Conflict Detection & Live Regulatory Grounding:** Flags spoken-vs.-visual contradictions and 6-pillar domain hazards with live German regulatory citations via **Tavily Search** inside a fixed, collapsible desktop **Flags & Evidence Inspector**.
+5. **Pre-Proposal Technical Readiness Gate & 1-Click Export Checklist JSON:** Computes live proposal readiness (`Blocked for Proposal` / `Needs Evidence` / `Ready for Quote`, readiness `%`, and estimated minutes saved) and downloads a generic, interoperable populated checklist JSON for zero-friction handoff to downstream quoting or ERP tools.
+6. **Product Landing Page & Dedicated Past Inspections Screen:** Opens on a clean-energy Reonic-aligned + restrained Frutiger Eco **Overview** landing page (`#home`) with custom transparent brand assets and `/favicon.ico`, paired with a **Past Inspections** tab (`GET /api/v1/visits`, `GET /api/v1/visits/{id}`, `DELETE /api/v1/visits/{id}`) offering search, status/flag counts, 1-click reopen, and inline-confirmed delete.
+7. **On-Site Mobile Field Mode, Rear-Camera Capture & Cellar Offline-Queue:** 1-click toggle between Desktop Planner Mode and Mobile Field Mode (`430px` phone frame + sticky 5-action bottom thumb bar), direct rear-camera capture (`capture="environment"`), and a **Cellar Offline-Queue** that buffers photos and voice notes when signal drops in basements and auto-syncs on reconnect.
+8. **Global Installer Template Switcher:** 1-click **LATAM Solar + Wallbox** and **Commercial PV + BESS** templates alongside the DACH default, proving zero-hardcode adaptability to any installer's checklist JSON across 13+ markets.
+9. **Hands-Free Voice Copilot, Pretty/Raw Stage Trace & Quantitative Evals:** **Gradium Voice AI** handles quick hands-free consultant updates and spoken missing-photo briefings, **Pipeline Trace** toggles between **Pretty View** and **Raw JSON**, and **EvalDashboard** proves reliability via 4-scenario benchmarks and **ClickHouse** + local JSONL telemetry.
 
 ---
 
@@ -321,8 +324,8 @@ Detailed engineering, API, evaluation, deployment, user-testing, and pitch docum
 
 ## 6. 2-Minute Demo Video Summary
 
-1. **Hook & 1-Click Visit (`0:00–0:15`):** Open Repilot (`VisitSetupPanel`), highlighting generic Reonic `Checklist` JSON support plus unsorted photos and diarized transcripts.
-2. **Pixel-Only Sorting, Conflict & VDE-AR-N 4100 (`0:15–0:45`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
-3. **Asbestos Hazard & Photo Quality Gate (`0:45–1:10`):** Show the **`Welleternit` asbestos** red flag enriched with live **Tavily TRGS 519** regulatory citations alongside automated glare/finger-in-frame quality checks.
-4. **Missing Mandatory Photos & Gradium Voice Copilot (`1:10–1:35`):** Confirm missing `HAK`/`Typenschild` slots stay strictly `missing` (and `Signature` stays `needs_human`), then submit a spoken measurement via **Voice Copilot** -> watch Gradium STT update fields live and Gradium TTS read back the on-site photo reminder.
-5. **Pipeline Trace & Evals (`1:35–2:00`):** Flash **Pipeline Trace** (`gemini-2.5-flash` / `gemini-2.5-pro` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, zero-hallucination rate, and ClickHouse telemetry.
+1. **Landing Page & Architecture (`0:00–0:27`):** Open Repilot on the clean-energy **Overview** landing page (`#home`), click **Launch Copilot**, and explain the 4-stage pipeline—highlighting that Stage B ingests the installer's existing diarized meeting transcript directly while Gradium Voice handles quick hands-free field updates.
+2. **Pixel-Only Sorting, Conflict, Readiness Gate & VDE-AR-N 4100 (`0:27–0:57`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, watch the **Pre-Proposal Technical Readiness Gate** update live, flash **Export Checklist JSON**, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
+3. **Asbestos Hazard, Tavily Grounding & Photo Quality Gate (`0:57–1:17`):** Show the **`Welleternit` asbestos** red flag in the collapsible **Flags & Evidence Inspector** with live **Tavily TRGS 519** regulatory citations alongside automated glare/finger-in-frame quality checks.
+4. **Missing Photos, Mobile Field Mode, Offline-Queue & Gradium Voice (`1:17–1:40`):** Confirm missing `HAK`/`Typenschild` slots stay strictly `missing` (`Signature` stays `needs_human`), toggle **Mobile Field Mode** (`430px` frame + **Cellar Offline-Queue** + **Global Installer Templates**), and submit a spoken update via **Gradium Voice Copilot** for live checklist updates and a spoken missing-photo reminder.
+5. **Pretty Pipeline Trace & ClickHouse Evals (`1:40–2:00`):** Flash **Pipeline Trace (Pretty View / Raw JSON)** (`gemini-2.5-flash` / `gemini-2.5-pro` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, 100% zero-hallucination rate, and ClickHouse telemetry.
