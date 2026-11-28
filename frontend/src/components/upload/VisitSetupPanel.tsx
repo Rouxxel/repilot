@@ -238,15 +238,15 @@ export default function VisitSetupPanel({
           role="status"
           aria-live="polite"
           data-testid="pipeline-progress-banner"
-          className="rounded-xl border border-reonic-cobalt/30 bg-reonic-navy p-4 text-white shadow-md"
+          className="rounded-2xl border-[1.5px] border-[#0D9488]/30 bg-gradient-to-r from-[#0F766E] to-[#0284C7] p-4 text-white shadow-[0_6px_20px_-6px_rgba(13,148,136,0.35)]"
         >
           <div className="flex items-center gap-2.5">
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-reonic-pv" />
+            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#CCFBF1]" />
             <div>
               <p className="text-sm font-semibold">
                 Analyzing Site Visit Across Multimodal Pipeline…
               </p>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#CCFBF1]/90">
                 Running pixel-only vision inspection, chronological transcript
                 extraction, and regulatory synthesis.
               </p>
@@ -257,18 +257,18 @@ export default function VisitSetupPanel({
             {PIPELINE_STAGES.map((stage) => (
               <li
                 key={stage.id}
-                className="rounded-lg border border-white/15 bg-reonic-cobalt/60 px-3 py-2"
+                className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur-xs"
               >
                 <div className="flex items-center gap-2">
                   <span
-                    className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-reonic-pv"
+                    className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#CCFBF1]"
                     aria-hidden="true"
                   />
                   <span className="text-xs font-semibold text-white">
                     {stage.label}
                   </span>
                 </div>
-                <p className="mt-0.5 text-[11px] leading-snug text-slate-200">
+                <p className="mt-0.5 text-[11px] leading-snug text-white/85">
                   {stage.detail}
                 </p>
               </li>
@@ -278,322 +278,333 @@ export default function VisitSetupPanel({
       )}
 
       {/* 1-Click Demo Scenario Presets */}
-      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-reonic-cobalt" />
+      <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#C8E2DC] border-t-4 border-t-[#0D9488] bg-white shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D8EAE6] bg-[#F4FBF9]/90 px-4 py-3.5 sm:px-5">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0D9488]">
+              <Sparkles className="h-4 w-4" />
+            </span>
             <h2
               id="visit-setup-heading"
-              className="text-sm font-semibold text-reonic-navy"
+              className="text-sm font-semibold text-[#0F172A]"
             >
               1-Click Demo Scenario Presets
             </h2>
           </div>
-          <span className="rounded-full bg-reonic-callout px-2.5 py-0.5 text-[11px] font-medium text-reonic-navy">
+          <span className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1]/70 px-2.5 py-0.5 text-[11px] font-semibold text-[#0F766E]">
             Instant Ground-Truth Visits
           </span>
         </div>
 
-        {presets.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-500">
-            No demo presets available. Upload photos and a transcript below to
-            start a custom site visit.
-          </p>
-        ) : (
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {presets.map((preset) => (
-              <button
-                key={preset.presetId}
-                type="button"
-                disabled={isAnalyzing}
-                onClick={() => void onSelectPreset(preset.presetId)}
-                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-left transition hover:border-reonic-cobalt hover:bg-white hover:shadow-xs focus:outline-none focus:ring-2 focus:ring-reonic-cobalt disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="rounded-md bg-reonic-navy/10 px-2 py-0.5 text-[11px] font-semibold text-reonic-navy">
-                      {preset.scenarioTag}
-                    </span>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
-                      <span className="rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200">
-                        {preset.photoCount}{' '}
-                        {preset.photoCount === 1 ? 'photo' : 'photos'}
+        <div className="p-4 sm:p-5">
+          {presets.length === 0 ? (
+            <p className="text-xs text-[#475569]">
+              No demo presets available. Upload photos and a transcript below to
+              start a custom site visit.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {presets.map((preset) => (
+                <button
+                  key={preset.presetId}
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() => void onSelectPreset(preset.presetId)}
+                  className="group flex flex-col justify-between rounded-xl border-[1.5px] border-[#D8EAE6] bg-[#F4FBF9]/60 p-3.5 text-left transition hover:border-[#0D9488] hover:bg-white hover:shadow-[0_4px_14px_-4px_rgba(13,148,136,0.18)] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/40 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="rounded-md border border-[#0D9488]/20 bg-[#CCFBF1]/80 px-2 py-0.5 text-[11px] font-semibold text-[#0F766E]">
+                        {preset.scenarioTag}
                       </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 ${
-                          preset.hasTranscript
-                            ? 'bg-reonic-pv/20 text-reonic-navy'
-                            : 'bg-slate-200/70 text-slate-600'
-                        }`}
-                      >
-                        {preset.hasTranscript ? 'Transcript' : 'Photos only'}
-                      </span>
+                      <div className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums text-[#475569]">
+                        <span className="rounded-full bg-white px-2 py-0.5 ring-1 ring-[#D8EAE6]">
+                          {preset.photoCount}{' '}
+                          {preset.photoCount === 1 ? 'photo' : 'photos'}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 ${
+                            preset.hasTranscript
+                              ? 'bg-sky-100 text-[#0284C7]'
+                              : 'bg-slate-200/70 text-[#475569]'
+                          }`}
+                        >
+                          {preset.hasTranscript ? 'Transcript' : 'Photos only'}
+                        </span>
+                      </div>
                     </div>
+                    <h3 className="mt-2 text-sm font-semibold text-[#0F172A] group-hover:text-[#0F766E]">
+                      {preset.name}
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                      {preset.description}
+                    </p>
                   </div>
-                  <h3 className="mt-2 text-sm font-semibold text-slate-900 group-hover:text-reonic-cobalt">
-                    {preset.name}
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    {preset.description}
-                  </p>
-                </div>
 
-                <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-reonic-cobalt">
-                  Load &amp; Analyze Scenario &rarr;
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
+                  <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[#0D9488] group-hover:text-[#0F766E]">
+                    Load &amp; Analyze Scenario &rarr;
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Custom Site Visit Upload & Staging Form */}
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5 space-y-4"
+        className="overflow-hidden rounded-2xl border-[1.5px] border-[#C8E2DC] border-t-4 border-t-[#D97706] bg-white shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]"
       >
-        <div className="border-b border-slate-100 pb-3">
-          <h3 className="text-sm font-semibold text-reonic-navy">
-            Custom Site Visit Upload
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Capture or drop unsorted site photos, attach a consultation
-            transcript, and optionally load a custom Reonic checklist template.
-          </p>
-        </div>
-
-        {/* Visit Name */}
-        <div>
-          <label
-            htmlFor="visit-name-input"
-            className="block text-xs font-medium text-slate-700"
-          >
-            Visit Name
-          </label>
-          <input
-            id="visit-name-input"
-            type="text"
-            value={visitName}
-            onChange={(e) => setVisitName(e.target.value)}
-            disabled={isAnalyzing}
-            placeholder="e.g. Müller Residence — PV + Heat Pump"
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-reonic-cobalt focus:outline-none focus:ring-2 focus:ring-reonic-cobalt/20 disabled:bg-slate-100"
-          />
-        </div>
-
-        {/* Camera / Multi-Photo Picker */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="visit-photos-input"
-              className="text-xs font-medium text-slate-700"
-            >
-              Site Photos (Unsorted)
-            </label>
-            <span className="text-[11px] text-slate-500">
-              {files.length} {files.length === 1 ? 'file' : 'files'} staged
-            </span>
+        <div className="flex items-start gap-2.5 border-b border-amber-200/70 bg-amber-50/45 px-4 py-3.5 sm:px-5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-[#D97706]">
+            <Upload className="h-4 w-4" />
+          </span>
+          <div>
+            <h3 className="text-sm font-semibold text-[#0F172A]">
+              Custom Site Visit Upload
+            </h3>
+            <p className="mt-0.5 text-xs text-[#475569]">
+              Capture or drop unsorted site photos, attach a consultation
+              transcript, and optionally load a custom Reonic checklist template.
+            </p>
           </div>
+        </div>
 
-          <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4 text-center">
-            <div className="flex items-center gap-2 text-reonic-cobalt">
-              <Camera className="h-5 w-5" />
-              <ImagePlus className="h-5 w-5" />
-            </div>
-            <p className="mt-1.5 text-xs font-medium text-slate-700">
-              Tap to snap photos or select multiple images
-            </p>
-            <p className="text-[11px] text-slate-500">
-              JPEG, PNG, or WEBP — filenames are ignored during pixel-only
-              classification
-            </p>
+        <div className="space-y-4 p-4 sm:p-5">
+          {/* Visit Name */}
+          <div>
+            <label
+              htmlFor="visit-name-input"
+              className="block text-xs font-semibold text-[#0F172A]"
+            >
+              Visit Name
+            </label>
             <input
-              ref={photoInputRef}
-              id="visit-photos-input"
-              type="file"
-              accept="image/*"
-              multiple
+              id="visit-name-input"
+              type="text"
+              value={visitName}
+              onChange={(e) => setVisitName(e.target.value)}
               disabled={isAnalyzing}
-              onChange={handlePhotoChange}
-              className="mt-3 block w-full max-w-xs cursor-pointer text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-reonic-navy file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-reonic-cobalt disabled:cursor-not-allowed disabled:opacity-60"
+              placeholder="e.g. Müller Residence — PV + Heat Pump"
+              className="mt-1 w-full rounded-lg border-[1.5px] border-[#C8E2DC] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 disabled:bg-slate-100"
             />
           </div>
 
-          {files.length > 0 && (
-            <ul className="flex flex-wrap gap-2" aria-label="Staged site photos">
-              {files.map((file, idx) => (
-                <li
-                  key={`${file.name}-${file.size}-${idx}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
-                >
-                  <span className="max-w-[160px] truncate font-medium">
-                    {file.name}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isAnalyzing}
-                    onClick={() => handleRemovePhoto(idx)}
-                    aria-label={`Remove ${file.name}`}
-                    className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-50"
-                  >
-                    <Trash2 className="h-3 w-3" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+          {/* Camera / Multi-Photo Picker */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="visit-photos-input"
+                className="text-xs font-semibold text-[#0F172A]"
+              >
+                Site Photos (Unsorted)
+              </label>
+              <span className="text-[11px] font-medium tabular-nums text-[#475569]">
+                {files.length} {files.length === 1 ? 'file' : 'files'} staged
+              </span>
+            </div>
 
-        {/* Consultation Transcript (JSON Upload or Raw Text) */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <label
-              htmlFor="visit-transcript-textarea"
-              className="text-xs font-medium text-slate-700"
-            >
-              Consultation Transcript (JSON Upload or Raw Text)
-            </label>
-            <label
-              htmlFor="visit-transcript-file"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-reonic-cobalt hover:bg-slate-100"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Upload Transcript JSON
+            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#C8E2DC] bg-[#F4FBF9]/80 p-4 text-center">
+              <div className="flex items-center gap-2 text-[#0284C7]">
+                <Camera className="h-5 w-5" />
+                <ImagePlus className="h-5 w-5" />
+              </div>
+              <p className="mt-1.5 text-xs font-semibold text-[#0F172A]">
+                Tap to snap photos or select multiple images
+              </p>
+              <p className="text-[11px] text-[#475569]">
+                JPEG, PNG, or WEBP — filenames are ignored during pixel-only
+                classification
+              </p>
               <input
-                ref={transcriptInputRef}
-                id="visit-transcript-file"
+                ref={photoInputRef}
+                id="visit-photos-input"
                 type="file"
-                accept=".json,application/json,.txt,text/plain"
+                accept="image/*"
+                multiple
                 disabled={isAnalyzing}
-                onChange={(e) => void handleTranscriptFileChange(e)}
-                className="sr-only"
+                onChange={handlePhotoChange}
+                className="mt-3 block w-full max-w-xs cursor-pointer text-xs text-[#475569] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0D9488] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
               />
-            </label>
+            </div>
+
+            {files.length > 0 && (
+              <ul className="flex flex-wrap gap-2" aria-label="Staged site photos">
+                {files.map((file, idx) => (
+                  <li
+                    key={`${file.name}-${file.size}-${idx}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#C8E2DC] bg-[#F4FBF9] px-2.5 py-1 text-xs text-[#0F172A]"
+                  >
+                    <span className="max-w-[160px] truncate font-medium">
+                      {file.name}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={isAnalyzing}
+                      onClick={() => handleRemovePhoto(idx)}
+                      aria-label={`Remove ${file.name}`}
+                      className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          {parsedTranscript && (
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
-              <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span className="truncate font-medium">
-                  {transcriptFileName ?? parsedTranscript.meetingName} (
-                  {parsedTranscript.segments.length} segments)
-                </span>
+          {/* Consultation Transcript (JSON Upload or Raw Text) */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="visit-transcript-textarea"
+                className="text-xs font-semibold text-[#0F172A]"
+              >
+                Consultation Transcript (JSON Upload or Raw Text)
+              </label>
+              <label
+                htmlFor="visit-transcript-file"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C8E2DC] bg-[#F4FBF9] px-2.5 py-1 text-[11px] font-semibold text-[#0284C7] hover:border-[#0284C7] hover:bg-sky-50 transition"
+              >
+                <FileText className="h-3.5 w-3.5" />
+                Upload Transcript JSON
+                <input
+                  ref={transcriptInputRef}
+                  id="visit-transcript-file"
+                  type="file"
+                  accept=".json,application/json,.txt,text/plain"
+                  disabled={isAnalyzing}
+                  onChange={(e) => void handleTranscriptFileChange(e)}
+                  className="sr-only"
+                />
+              </label>
+            </div>
+
+            {parsedTranscript && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-[#0D9488]/30 bg-[#CCFBF1]/50 px-3 py-2 text-xs text-[#0F766E]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0D9488]" />
+                  <span className="truncate font-medium tabular-nums">
+                    {transcriptFileName ?? parsedTranscript.meetingName} (
+                    {parsedTranscript.segments.length} segments)
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() => {
+                    setParsedTranscript(null);
+                    setTranscriptFileName(null);
+                  }}
+                  className="shrink-0 text-xs font-semibold text-[#0F766E] underline hover:text-[#0F172A]"
+                >
+                  Clear
+                </button>
               </div>
-              <button
-                type="button"
-                disabled={isAnalyzing}
-                onClick={() => {
+            )}
+
+            <textarea
+              id="visit-transcript-textarea"
+              rows={3}
+              value={transcriptText}
+              onChange={(e) => {
+                setTranscriptText(e.target.value);
+                if (parsedTranscript) {
                   setParsedTranscript(null);
                   setTranscriptFileName(null);
-                }}
-                className="shrink-0 text-xs font-semibold text-emerald-800 underline hover:text-emerald-950"
-              >
-                Clear
-              </button>
-            </div>
-          )}
+                }
+                setTranscriptError(null);
+              }}
+              disabled={isAnalyzing}
+              placeholder="Paste consultation transcript notes or upload a structured transcript JSON above…"
+              className="w-full rounded-lg border-[1.5px] border-[#C8E2DC] bg-white px-3 py-2 text-xs leading-relaxed text-[#0F172A] placeholder:text-slate-400 focus:border-[#0D9488] focus:outline-none focus:ring-2 focus:ring-[#0D9488]/20 disabled:bg-slate-100"
+            />
 
-          <textarea
-            id="visit-transcript-textarea"
-            rows={3}
-            value={transcriptText}
-            onChange={(e) => {
-              setTranscriptText(e.target.value);
-              if (parsedTranscript) {
-                setParsedTranscript(null);
-                setTranscriptFileName(null);
-              }
-              setTranscriptError(null);
-            }}
-            disabled={isAnalyzing}
-            placeholder="Paste consultation transcript notes or upload a structured transcript JSON above…"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-reonic-cobalt focus:outline-none focus:ring-2 focus:ring-reonic-cobalt/20 disabled:bg-slate-100"
-          />
-
-          {transcriptError && (
-            <p role="alert" className="text-xs font-medium text-red-600">
-              {transcriptError}
-            </p>
-          )}
-        </div>
-
-        {/* Optional Custom Reonic Checklist JSON */}
-        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <FileJson className="h-4 w-4 text-reonic-slate" />
-              <span className="text-xs font-medium text-slate-700">
-                Optional Custom Reonic Checklist JSON
-              </span>
-            </div>
-            <label
-              htmlFor="custom-checklist-file"
-              className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
-            >
-              <Upload className="h-3 w-3" />
-              Upload Checklist JSON
-              <input
-                ref={checklistInputRef}
-                id="custom-checklist-file"
-                type="file"
-                accept=".json,application/json"
-                disabled={isAnalyzing}
-                onChange={(e) => void handleChecklistFileChange(e)}
-                className="sr-only"
-              />
-            </label>
+            {transcriptError && (
+              <p role="alert" className="text-xs font-medium text-[#DC2626]">
+                {transcriptError}
+              </p>
+            )}
           </div>
 
-          {customChecklist && (
-            <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs text-emerald-900">
-              <span className="truncate">
-                Loaded <strong>{customChecklist.name ?? checklistFileName}</strong>{' '}
-                ({customChecklist.type} · {customChecklist.blocks.length} blocks)
-              </span>
-              <button
-                type="button"
-                disabled={isAnalyzing}
-                onClick={() => {
-                  setCustomChecklist(null);
-                  setChecklistFileName(null);
-                }}
-                className="shrink-0 font-semibold underline"
+          {/* Optional Custom Reonic Checklist JSON */}
+          <div className="rounded-xl border border-[#D8EAE6] bg-[#F4FBF9]/80 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <FileJson className="h-4 w-4 text-[#0D9488]" />
+                <span className="text-xs font-medium text-[#0F172A]">
+                  Optional Custom Reonic Checklist JSON
+                </span>
+              </div>
+              <label
+                htmlFor="custom-checklist-file"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
               >
-                Remove
-              </button>
+                <Upload className="h-3 w-3 text-[#0D9488]" />
+                Upload Checklist JSON
+                <input
+                  ref={checklistInputRef}
+                  id="custom-checklist-file"
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={isAnalyzing}
+                  onChange={(e) => void handleChecklistFileChange(e)}
+                  className="sr-only"
+                />
+              </label>
             </div>
-          )}
 
-          {checklistError && (
-            <p role="alert" className="mt-2 text-xs font-medium text-red-600">
-              {checklistError}
-            </p>
-          )}
-        </div>
-
-        {/* Submit Action */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[11px] text-slate-500">
-            Add at least one photo or transcript to run automated analysis.
-          </p>
-          <button
-            type="submit"
-            disabled={!canSubmitCustom}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-reonic-navy px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-reonic-cobalt focus:outline-none focus:ring-2 focus:ring-reonic-cobalt focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isAnalyzing ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin text-reonic-pv" />
-                Analyzing Visit…
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 text-reonic-pv" />
-                Create &amp; Analyze Site Visit
-              </>
+            {customChecklist && (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-[#0D9488]/30 bg-[#CCFBF1]/50 px-2.5 py-1.5 text-xs text-[#0F766E]">
+                <span className="truncate tabular-nums">
+                  Loaded <strong>{customChecklist.name ?? checklistFileName}</strong>{' '}
+                  ({customChecklist.type} · {customChecklist.blocks.length} blocks)
+                </span>
+                <button
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() => {
+                    setCustomChecklist(null);
+                    setChecklistFileName(null);
+                  }}
+                  className="shrink-0 font-semibold underline"
+                >
+                  Remove
+                </button>
+              </div>
             )}
-          </button>
+
+            {checklistError && (
+              <p role="alert" className="mt-2 text-xs font-medium text-[#DC2626]">
+                {checklistError}
+              </p>
+            )}
+          </div>
+
+          {/* Submit Action */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] text-[#475569]">
+              Add at least one photo or transcript to run automated analysis.
+            </p>
+            <button
+              type="submit"
+              disabled={!canSubmitCustom}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0D9488] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isAnalyzing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin text-[#CCFBF1]" />
+                  Analyzing Visit…
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 text-[#CCFBF1]" />
+                  Create &amp; Analyze Site Visit
+                </>
+              )}
+            </button>
+          </div>
         </div>
       </form>
     </section>

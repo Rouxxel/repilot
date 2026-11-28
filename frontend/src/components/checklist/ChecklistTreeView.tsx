@@ -277,9 +277,11 @@ export function ChecklistTreeView({
   return (
     <div data-testid="checklist-tree-view" className="space-y-4">
       {/* Status Filter Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
-        <div className="flex items-center gap-2 text-xs font-semibold text-reonic-navy">
-          <Filter className="h-4 w-4 text-reonic-cobalt" aria-hidden="true" />
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-[1.5px] border-[#D8EAE6] bg-white p-3.5 shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#0F172A]">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#CCFBF1] text-[#0D9488]">
+            <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
           <span>{checklist.name || 'Checklist Items'}</span>
         </div>
 
@@ -296,18 +298,18 @@ export function ChecklistTreeView({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setStatusFilter(pill.id)}
-                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-reonic-cobalt/40 ${
+                className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#0D9488]/40 ${
                   isActive
-                    ? 'bg-reonic-navy text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
+                    : 'border border-[#D8EAE6] bg-[#F4FBF9] text-[#475569] hover:border-[#0D9488]/40 hover:bg-[#EBF8F5] hover:text-[#0F172A]'
                 }`}
               >
                 <span>{pill.label}</span>
                 <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                     isActive
                       ? 'bg-white/20 text-white'
-                      : 'bg-white text-slate-700'
+                      : 'bg-white text-[#0F172A] ring-1 ring-[#D8EAE6]'
                   }`}
                 >
                   {pill.count}
@@ -322,12 +324,12 @@ export function ChecklistTreeView({
       {renderedBlocks.length === 0 ? (
         <div
           data-testid="checklist-empty-filter"
-          className="rounded-xl border border-slate-200 bg-white p-6 text-center text-xs text-slate-600 shadow-xs"
+          className="rounded-xl border-[1.5px] border-[#D8EAE6] bg-white p-6 text-center text-xs text-[#475569] shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]"
         >
           No checklist items match the <strong>{statusFilter}</strong> filter.
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {renderedBlocks.map(({ block, blockIdx, segments }) => {
             const isBlockCollapsed = collapsedBlocks.has(blockIdx);
 
@@ -335,7 +337,7 @@ export function ChecklistTreeView({
               <section
                 key={`block-${blockIdx}-${block.name}`}
                 data-testid={`checklist-block-${blockIdx}`}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs"
+                className="overflow-hidden rounded-2xl border-[1.5px] border-[#D8EAE6] bg-white shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]"
               >
                 {/* Authentic Reonic Block Header */}
                 <button
@@ -365,7 +367,7 @@ export function ChecklistTreeView({
                       {block.name}
                     </span>
                   </div>
-                  <span className="shrink-0 rounded-full bg-black/15 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <span className="shrink-0 rounded-full bg-black/15 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
                     {segments.length}{' '}
                     {segments.length === 1 ? 'segment' : 'segments'}
                   </span>
@@ -373,7 +375,7 @@ export function ChecklistTreeView({
 
                 {/* Segments inside Block */}
                 {!isBlockCollapsed && (
-                  <div className="divide-y divide-slate-200">
+                  <div className="divide-y divide-[#D8EAE6]">
                     {segments.map(
                       ({
                         segment,
@@ -388,7 +390,7 @@ export function ChecklistTreeView({
                           <div
                             key={key}
                             data-testid={`checklist-segment-${key}`}
-                            className="bg-slate-50/40"
+                            className="bg-[#F4FBF9]/70"
                           >
                             {/* Authentic Reonic Segment Header */}
                             <button
@@ -418,7 +420,7 @@ export function ChecklistTreeView({
                               </div>
                               <span
                                 data-testid={`segment-counter-${key}`}
-                                className="shrink-0 rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-semibold"
+                                className="shrink-0 rounded-full bg-black/20 px-2 py-0.5 text-[11px] font-semibold tabular-nums"
                               >
                                 {filledCount} / {totalFillable}
                               </span>
@@ -426,7 +428,7 @@ export function ChecklistTreeView({
 
                             {/* Items inside Segment */}
                             {!isSegCollapsed && (
-                              <div className="space-y-3 p-3 sm:p-4">
+                              <div className="space-y-3.5 p-3.5 sm:p-4">
                                 {segmentItems.map((item) => (
                                   <ItemCard
                                     key={item.id}

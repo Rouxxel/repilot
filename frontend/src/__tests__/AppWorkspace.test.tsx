@@ -497,4 +497,52 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
       screen.getByText(/no demo presets available/i),
     ).toBeInTheDocument();
   });
+
+  it('renders the Frutiger Eco Repilot logo in the header and collapses/expands the fixed desktop Flags & Evidence Inspector with live flag counts', async () => {
+    const baseVisit = createBaseVisitSession();
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+
+    render(<App />);
+
+    // Real Frutiger Eco logo image in header
+    const logoImg = screen.getByRole('img', { name: /repilot logo/i });
+    expect(logoImg).toBeInTheDocument();
+    expect(logoImg).toHaveAttribute('src', '/repilot-logo.png');
+
+    // Load preset so we have an active high-severity flag
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /müller residence — pv \+ heat pump conflict/i,
+      }),
+    );
+
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+
+    // Expanded desktop Flags & Evidence Inspector is visible by default
+    expect(screen.getByTestId('flags-desktop-panel')).toBeInTheDocument();
+    const collapseBtn = screen.getByRole('button', {
+      name: /collapse flags & evidence inspector/i,
+    });
+    expect(collapseBtn).toBeInTheDocument();
+
+    // Collapse into floating right-edge pill with live unresolved flag count badge
+    fireEvent.click(collapseBtn);
+    expect(screen.queryByTestId('flags-desktop-panel')).not.toBeInTheDocument();
+
+    const expandPill = screen.getByRole('button', {
+      name: /expand flags & evidence inspector/i,
+    });
+    expect(expandPill).toBeInTheDocument();
+    expect(
+      within(expandPill).getByTestId('flags-collapsed-count-badge'),
+    ).toHaveTextContent('1');
+
+    // Expand back to full desktop inspector
+    fireEvent.click(expandPill);
+    expect(screen.getByTestId('flags-desktop-panel')).toBeInTheDocument();
+    expect(
+      screen.getByText(/meter cabinet full — vde-ar-n 4100 upgrade required/i),
+    ).toBeInTheDocument();
+  });
 });

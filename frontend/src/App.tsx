@@ -123,6 +123,7 @@ export default function App() {
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
   const [activeEvidence, setActiveEvidence] = useState<EvidenceRef | null>(null);
   const [isFlagsMobileOpen, setIsFlagsMobileOpen] = useState(false);
+  const [isFlagsDesktopExpanded, setIsFlagsDesktopExpanded] = useState(true);
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
   const [isSubmittingVoice, setIsSubmittingVoice] = useState(false);
   const [lastVoiceResponse, setLastVoiceResponse] =
@@ -551,7 +552,7 @@ export default function App() {
   const isShowingSetup = !visit || showSetup;
 
   return (
-    <div className="min-h-dvh flex flex-col bg-slate-50 text-slate-900">
+    <div className="min-h-dvh flex flex-col bg-eco-canvas-wash text-[#0F172A]">
       {/* Hidden Quick Photo Input for Mobile & Desktop "Add Photo" */}
       <input
         ref={quickPhotoInputRef}
@@ -563,26 +564,25 @@ export default function App() {
         className="sr-only"
       />
 
-      {/* Top Brand, Integration Health & Readiness Header */}
-      <header className="sticky top-0 z-30 bg-reonic-navy text-white shadow-md pt-safe">
+      {/* Top Brand, Integration Health & Readiness Header (Frosted Eco-Glass) */}
+      <header className="sticky top-0 z-30 border-b border-[#C8E2DC] bg-white/85 text-[#0F172A] backdrop-blur-md shadow-[0_2px_12px_-4px_rgba(13,148,136,0.12)] pt-safe">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-reonic-cobalt ring-1 ring-white/15"
-              aria-hidden="true"
-            >
-              <ClipboardCheck className="h-5 w-5 text-reonic-pv" />
-            </span>
+            <img
+              src="/repilot-logo.png"
+              alt="Repilot logo"
+              className="h-9 w-9 shrink-0 rounded-full object-contain drop-shadow-xs"
+            />
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-semibold tracking-tight sm:text-lg">
+                <h1 className="truncate text-base font-semibold tracking-tight text-[#0F172A] sm:text-lg">
                   Repilot
                 </h1>
-                <span className="rounded-full bg-reonic-pv/20 px-2 py-0.5 text-xs font-medium text-reonic-pv">
+                <span className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 text-xs font-semibold text-[#0F766E]">
                   Site Visit Copilot
                 </span>
               </div>
-              <p className="truncate text-xs text-slate-300">
+              <p className="truncate text-xs text-[#475569]">
                 PV, Battery &amp; Heat Pump Multimodal Checklist Engine
               </p>
             </div>
@@ -594,7 +594,7 @@ export default function App() {
             className="hidden xl:flex items-center gap-1.5"
           >
             {backendOffline ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-medium text-amber-200 ring-1 ring-amber-400/30">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#D97706]">
                 <WifiOff className="h-3 w-3" aria-hidden="true" />
                 Backend Offline
               </span>
@@ -603,15 +603,15 @@ export default function App() {
                 <span
                   key={pill.id}
                   data-testid={`health-pill-${pill.id}`}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ${
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
                     pill.active
-                      ? 'bg-emerald-500/15 text-emerald-200 ring-emerald-400/30'
-                      : 'bg-white/10 text-slate-300 ring-white/15'
+                      ? 'border-[#0D9488]/30 bg-[#CCFBF1]/70 text-[#0F766E]'
+                      : 'border-[#D8EAE6] bg-[#F4FBF9] text-[#475569]'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      pill.active ? 'bg-reonic-pv' : 'bg-slate-400'
+                      pill.active ? 'bg-[#0D9488]' : 'bg-slate-400'
                     }`}
                     aria-hidden="true"
                   />
@@ -624,16 +624,16 @@ export default function App() {
           {/* Desktop Workspace Mode Switcher */}
           <nav
             aria-label="Primary workspace views"
-            className="hidden md:flex items-center gap-1 rounded-lg bg-reonic-cobalt/70 p-1"
+            className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
           >
             <button
               type="button"
               onClick={() => setActiveTab('visit')}
               aria-current={activeTab === 'visit' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === 'visit'
-                  ? 'bg-white text-reonic-navy shadow-xs'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
               }`}
             >
               <ClipboardCheck className="h-3.5 w-3.5" />
@@ -643,10 +643,10 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab('trace')}
               aria-current={activeTab === 'trace' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === 'trace'
-                  ? 'bg-white text-reonic-navy shadow-xs'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
               }`}
             >
               <Activity className="h-3.5 w-3.5" />
@@ -656,10 +656,10 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab('evals')}
               aria-current={activeTab === 'evals' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition ${
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                 activeTab === 'evals'
-                  ? 'bg-white text-reonic-navy shadow-xs'
-                  : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#0D9488] text-white shadow-xs'
+                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
               }`}
             >
               <BarChart3 className="h-3.5 w-3.5" />
@@ -668,25 +668,25 @@ export default function App() {
           </nav>
         </div>
 
-        {/* Active Visit Status & Quick Actions Sub-Header */}
+        {/* Active Visit Status & Quick Actions Sub-Header (Frosted Eco-Glass Strip) */}
         {visit && (
-          <div className="border-t border-white/10 bg-reonic-cobalt/75">
+          <div className="relative border-t border-[#B8DDD5] bg-[#EBF8F5]/85 backdrop-blur-md before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-gradient-to-b before:from-[#0D9488] before:to-[#0284C7]">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
               <div className="flex flex-wrap items-center gap-2 min-w-0">
-                <span className="truncate text-xs font-semibold text-white">
+                <span className="truncate text-xs font-semibold text-[#0F172A]">
                   {visit.name}
                 </span>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px] tabular-nums">
                   <span
                     data-testid="summary-filled-chip"
-                    className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-medium text-emerald-100"
+                    className="rounded-full border border-[#0D9488]/25 bg-[#CCFBF1] px-2.5 py-0.5 font-semibold text-[#0F766E]"
                   >
                     {visitMetrics.filled}/{visitMetrics.total} Filled
                   </span>
                   {visitMetrics.conflicts > 0 && (
                     <span
                       data-testid="summary-conflict-chip"
-                      className="rounded-full bg-red-500/25 px-2 py-0.5 font-semibold text-red-100"
+                      className="rounded-full border border-red-200 bg-[#FEF2F2] px-2.5 py-0.5 font-semibold text-[#DC2626]"
                     >
                       {visitMetrics.conflicts} Conflict
                       {visitMetrics.conflicts > 1 ? 's' : ''}
@@ -694,7 +694,7 @@ export default function App() {
                   )}
                   <span
                     data-testid="summary-missing-chip"
-                    className="rounded-full bg-white/15 px-2 py-0.5 font-medium text-slate-200"
+                    className="rounded-full border border-indigo-200 bg-[#EEF2FF] px-2.5 py-0.5 font-semibold text-[#4F46E5]"
                   >
                     {visitMetrics.missing} Missing
                   </span>
@@ -708,16 +708,16 @@ export default function App() {
                     setActiveTab('visit');
                     setShowSetup((prev) => !prev);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20 transition"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] transition"
                 >
                   {showSetup ? (
                     <>
-                      <ArrowLeft className="h-3 w-3" />
+                      <ArrowLeft className="h-3 w-3 text-[#0D9488]" />
                       Back to Visit
                     </>
                   ) : (
                     <>
-                      <FolderPlus className="h-3 w-3 text-reonic-pv" />
+                      <FolderPlus className="h-3 w-3 text-[#0D9488]" />
                       New Visit / Presets
                     </>
                   )}
@@ -727,10 +727,10 @@ export default function App() {
                   type="button"
                   disabled={isAnalyzing}
                   onClick={() => void handleReanalyzeVisit()}
-                  className="hidden sm:inline-flex items-center gap-1 rounded-md bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/20 disabled:opacity-50 transition"
+                  className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-[#C8E2DC] bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E] disabled:opacity-50 transition"
                 >
                   <RefreshCw
-                    className={`h-3 w-3 ${isAnalyzing ? 'animate-spin' : ''}`}
+                    className={`h-3 w-3 text-[#0D9488] ${isAnalyzing ? 'animate-spin' : ''}`}
                   />
                   Re-Analyze
                 </button>
@@ -738,18 +738,18 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setIsVoiceOpen(true)}
-                  className="hidden lg:inline-flex items-center gap-1 rounded-md bg-reonic-navy px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 hover:bg-reonic-navy/80 transition"
+                  className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[#0284C7] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-sky-700 transition"
                 >
-                  <Mic className="h-3 w-3 text-reonic-pv" />
+                  <Mic className="h-3 w-3 text-[#CCFBF1]" />
                   Voice Copilot
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsFollowupOpen(true)}
-                  className="hidden lg:inline-flex items-center gap-1 rounded-md bg-reonic-navy px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 hover:bg-reonic-navy/80 transition"
+                  className="hidden lg:inline-flex items-center gap-1 rounded-lg bg-[#0D9488] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E] transition"
                 >
-                  <Mail className="h-3 w-3 text-reonic-pv" />
+                  <Mail className="h-3 w-3 text-[#CCFBF1]" />
                   Follow-Up
                 </button>
               </div>
@@ -758,17 +758,17 @@ export default function App() {
         )}
       </header>
 
-      {/* Main Responsive Container (Mobile Stack -> Desktop Split-Pane) */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 lg:py-6 mb-safe-nav lg:pb-6">
+      {/* Main Responsive Container (Mobile Stack -> Desktop Fixed Collapsible Inspector) */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 lg:py-6 mb-safe-nav lg:pb-8">
         {/* Global Error Banner */}
         {errorMessage && (
           <div
             role="alert"
-            className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-900 shadow-xs"
+            className="mb-4 flex items-center justify-between gap-3 rounded-xl border-[1.5px] border-red-200 bg-[#FEF2F2] px-4 py-3 text-xs text-red-900 shadow-xs"
           >
             <div className="flex items-center gap-2 min-w-0">
               <AlertCircle
-                className="h-4 w-4 shrink-0 text-red-600"
+                className="h-4 w-4 shrink-0 text-[#DC2626]"
                 aria-hidden="true"
               />
               <span className="font-medium">{errorMessage}</span>
@@ -787,29 +787,32 @@ export default function App() {
         {activeTab === 'visit' && (
           <div
             data-testid="visit-split-pane"
-            className="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-6"
+            className="relative"
           >
             {/* Primary Checklist & Upload Column */}
             <section
               aria-labelledby="checklist-workspace-heading"
-              className="space-y-4 lg:col-span-8"
+              className={`space-y-5 transition-[padding] duration-200 ${
+                isFlagsDesktopExpanded
+                  ? 'lg:pr-[404px] xl:pr-[434px]'
+                  : 'lg:pr-0'
+              }`}
             >
               {/* Workspace Canvas Header */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+              <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#C8E2DC] border-l-4 border-l-[#0D9488] bg-white p-4 shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <CheckCircle2
-                      className="h-5 w-5 shrink-0 text-reonic-cobalt"
-                      aria-hidden="true"
-                    />
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0D9488]">
+                      <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    </span>
                     <div className="min-w-0">
                       <h2
                         id="checklist-workspace-heading"
-                        className="truncate text-sm font-semibold text-reonic-navy"
+                        className="truncate text-sm font-semibold text-[#0F172A]"
                       >
                         Reonic Checklist Canvas
                       </h2>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-[#475569]">
                         {visit && !showSetup
                           ? `${visit.checklist.name || visit.name} · ${visit.checklist.type}`
                           : `Supports ${SUPPORTED_STAGE_TYPES.join(', ')} templates with grounded photo & transcript evidence`}
@@ -823,18 +826,18 @@ export default function App() {
                         type="button"
                         disabled={isUploadingQuickPhoto}
                         onClick={triggerQuickAddPhoto}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-reonic-cobalt hover:text-reonic-cobalt disabled:opacity-50 transition"
+                        className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#C8E2DC] bg-[#F4FBF9] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0D9488] hover:bg-[#CCFBF1]/50 hover:text-[#0F766E] disabled:opacity-50 transition"
                       >
                         {isUploadingQuickPhoto ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D9488]" />
                         ) : (
-                          <Camera className="h-3.5 w-3.5 text-reonic-cobalt" />
+                          <Camera className="h-3.5 w-3.5 text-[#0D9488]" />
                         )}
                         Add Photo
                       </button>
                     </div>
                   ) : (
-                    <span className="rounded-md bg-reonic-slate/10 px-2.5 py-1 text-xs font-medium text-reonic-slate">
+                    <span className="rounded-full border border-[#C8E2DC] bg-[#EBF8F5] px-2.5 py-1 text-xs font-semibold text-[#0F766E]">
                       {isAnalyzing
                         ? 'Analyzing Visit…'
                         : visit
@@ -875,18 +878,20 @@ export default function App() {
               )}
             </section>
 
-            {/* Secondary Flags & Evidence Inspector Sidebar (Desktop Split-Pane + Mobile Bottom Sheet) */}
-            <div className="lg:col-span-4">
-              <FlagsAndEvidenceSidebar
-                flags={visit?.flags ?? []}
-                photos={photosWithResolvedUrls}
-                onJumpToItem={handleJumpToItem}
-                onInspectEvidence={handleInspectEvidence}
-                onSelectPhoto={handleInspectPhoto}
-                isOpenMobile={isFlagsMobileOpen}
-                onCloseMobile={() => setIsFlagsMobileOpen(false)}
-              />
-            </div>
+            {/* Fixed Collapsible Flags & Evidence Inspector (Desktop Right-Edge Dock + Mobile Bottom Sheet) */}
+            <FlagsAndEvidenceSidebar
+              flags={visit?.flags ?? []}
+              photos={photosWithResolvedUrls}
+              onJumpToItem={handleJumpToItem}
+              onInspectEvidence={handleInspectEvidence}
+              onSelectPhoto={handleInspectPhoto}
+              isOpenMobile={isFlagsMobileOpen}
+              onCloseMobile={() => setIsFlagsMobileOpen(false)}
+              isDesktopExpanded={isFlagsDesktopExpanded}
+              onToggleDesktopExpanded={() =>
+                setIsFlagsDesktopExpanded((prev) => !prev)
+              }
+            />
           </div>
         )}
 
@@ -953,24 +958,24 @@ export default function App() {
       {/* Thumb-Friendly Mobile Bottom Navigation & Field Action Bar (< lg) */}
       <nav
         aria-label="Mobile field actions"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-xs pb-safe lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#C8E2DC] bg-white/85 backdrop-blur-md shadow-[0_-4px_16px_-6px_rgba(13,148,136,0.14)] pb-safe lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 py-1.5">
           <button
             type="button"
             onClick={triggerQuickAddPhoto}
-            className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+            className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <Camera className="h-4 w-4 text-reonic-cobalt" aria-hidden="true" />
+            <Camera className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
             <span className="mt-0.5">Add Photo</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsVoiceOpen(true)}
-            className="flex min-h-11 flex-col items-center justify-center rounded-lg bg-reonic-navy py-1.5 text-[11px] font-semibold text-white shadow-xs"
+            className="flex min-h-11 flex-col items-center justify-center rounded-lg bg-[#0D9488] py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E]"
           >
-            <Mic className="h-4 w-4 text-reonic-pv" aria-hidden="true" />
+            <Mic className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />
             <span className="mt-0.5">Voice</span>
           </button>
 
@@ -980,14 +985,14 @@ export default function App() {
               setActiveTab('visit');
               setIsFlagsMobileOpen(true);
             }}
-            className="relative flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+            className="relative flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <ShieldAlert className="h-4 w-4 text-amber-600" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
             <span className="mt-0.5">Flags</span>
             {visitMetrics.unresolvedFlags > 0 && (
               <span
                 data-testid="mobile-flags-badge"
-                className="absolute right-2 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white"
+                className="absolute right-2 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold tabular-nums text-white"
               >
                 {visitMetrics.unresolvedFlags}
               </span>
@@ -997,9 +1002,9 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsFollowupOpen(true)}
-            className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+            className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <Mail className="h-4 w-4 text-reonic-cobalt" aria-hidden="true" />
+            <Mail className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
             <span className="mt-0.5">Follow-Up</span>
           </button>
 
@@ -1011,12 +1016,12 @@ export default function App() {
             aria-current={activeTab === 'trace' ? 'page' : undefined}
             className={`flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium ${
               activeTab === 'trace'
-                ? 'bg-reonic-navy/10 text-reonic-navy'
-                : 'text-slate-700 hover:bg-slate-100'
+                ? 'bg-[#CCFBF1] text-[#0F766E]'
+                : 'text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]'
             }`}
           >
             <AlertTriangle
-              className="h-4 w-4 text-reonic-slate"
+              className="h-4 w-4 text-[#475569]"
               aria-hidden="true"
             />
             <span className="mt-0.5">Trace</span>
