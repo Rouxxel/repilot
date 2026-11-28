@@ -787,4 +787,137 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     expect(payload.readinessGate.label).toBe('Ready for Quote');
     expect(payload.unresolvedFlags).toHaveLength(0);
   });
+
+  it('loads the LATAM Solar + Wallbox global installer template in 1 click and passes its checklist into createVisit', async () => {
+    const baseVisit = createBaseVisitSession();
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.uploadTranscript).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+
+    render(<App />);
+
+    const latamPill = await screen.findByTestId('template-pill-latam-solar-wallbox');
+    expect(latamPill).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(latamPill);
+    expect(latamPill).toHaveAttribute('aria-pressed', 'true');
+
+    const loadedChip = screen.getByTestId('loaded-checklist-chip');
+    expect(loadedChip).toHaveTextContent(
+      /loaded: latam residential solar & ev wallbox survey — es\/en \(2 blocks/i,
+    );
+
+    fireEvent.change(screen.getByLabelText(/visit name/i), {
+      target: { value: 'Casa Guadalajara — Solar + Wallbox' },
+    });
+    fireEvent.change(screen.getByLabelText(/consultation transcript/i), {
+      target: { value: 'Clay tile roof facing south, 220V split-phase panel ready for wallbox.' },
+    });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /create & analyze site visit/i }),
+    );
+
+    await waitFor(() => {
+      expect(apiClient.createVisit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Casa Guadalajara — Solar + Wallbox',
+          checklist: expect.objectContaining({
+            name: 'LATAM Residential Solar & EV Wallbox Survey — ES/EN',
+            type: 'h360Offer',
+          }),
+        }),
+      );
+    });
+  });
+
+  it('queues voice notes while Offline Cellar mode is active and auto-flushes them when back online', async () => {
+    const baseVisit = createBaseVisitSession();
+    const updatedVisit: VisitSession = {
+      ...baseVisit,
+      items: {
+        ...baseVisit.items,
+        'item-doorway-dims': {
+          ...baseVisit.items['item-doorway-dims'],
+          status: 'filled',
+          value: '78x200 cm',
+          displayValue: '78x200 cm',
+          userOverridden: true,
+        },
+      },
+    };
+    const voiceResponse: VoiceNoteResponse = {
+      transcriptText: 'Cellar doorway width is 78x200 cm',
+      appliedUpdates: ['Boiler Room Doorway Width → 78x200 cm'],
+      briefingText: 'Synced cellar voice note.',
+      audioBase64: null,
+      audioMimeType: null,
+      provider: 'gradium',
+      visit: updatedVisit,
+    };
+
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.submitVoiceNote).mockResolvedValue(voiceResponse);
+
+    render(<App />);
+
+    // Load active visit first
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /müller residence — pv \+ heat pump conflict/i,
+      }),
+    );
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+
+    // Toggle Offline Cellar mode ON
+    const offlineToggle = screen.getByTestId('offline-cellar-toggle');
+    expect(offlineToggle).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(offlineToggle);
+    expect(offlineToggle).toHaveAttribute('aria-pressed', 'true');
+
+    const offlineBanner = screen.getByTestId('cellar-offline-banner');
+    expect(offlineBanner).toHaveTextContent(
+      /cellar offline mode — captures queued for auto-sync/i,
+    );
+    expect(screen.getByTestId('offline-queue-count-badge')).toHaveTextContent(
+      'Queued: 0',
+    );
+
+    // Submit a voice note while offline -> queued locally, submitVoiceNote NOT called yet
+    const mobileNav = screen.getByRole('navigation', {
+      name: /mobile field actions/i,
+    });
+    fireEvent.click(within(mobileNav).getByRole('button', { name: /voice/i }));
+
+    const voiceInput = await screen.findByLabelText(/quick spoken-command fallback/i);
+    fireEvent.change(voiceInput, {
+      target: { value: 'Cellar doorway width is 78x200 cm' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('offline-queue-count-badge')).toHaveTextContent(
+        'Queued: 1',
+      );
+    });
+    expect(apiClient.submitVoiceNote).not.toHaveBeenCalled();
+
+    // Close voice modal and toggle back online -> auto-flushes queued voice note
+    fireEvent.click(screen.getByRole('button', { name: /close voice copilot/i }));
+    fireEvent.click(offlineToggle);
+    expect(offlineToggle).toHaveAttribute('aria-pressed', 'false');
+
+    await waitFor(() => {
+      expect(apiClient.submitVoiceNote).toHaveBeenCalledWith(
+        'visit-101',
+        null,
+        'Cellar doorway width is 78x200 cm',
+      );
+    });
+
+    expect(await screen.findByTestId('offline-sync-toast')).toHaveTextContent(
+      /synced 1 queued cellar capture/i,
+    );
+  });
 });
