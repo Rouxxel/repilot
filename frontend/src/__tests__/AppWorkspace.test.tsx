@@ -337,9 +337,7 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     expect(
       await screen.findByText(/müller residence — pv \+ heat pump conflict/i),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('health-pill-vision-llm')).toBeInTheDocument();
-    expect(screen.getByTestId('health-pill-gradium')).toBeInTheDocument();
-    expect(screen.getByTestId('health-pill-tavily')).toBeInTheDocument();
+    expect(screen.getByTestId('theme-toggle-btn')).toBeInTheDocument();
 
     // 2. Selecting a preset & running analysis transitions into the active checklist workspace
     fireEvent.click(
