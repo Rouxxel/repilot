@@ -146,7 +146,23 @@ function formatModelDisplay(model: string): string {
   return model.includes('_') ? formatCamelOrSnakeLabel(model) : model;
 }
 
+const REGULATORY_TOPIC_LABELS: Record<string, string> = {
+  ENWG_14A: 'EnWG §14a',
+  VDE_AR_N_4100: 'VDE-AR-N 4100',
+  TA_LAERM: 'TA Lärm',
+  TRGS_519: 'TRGS 519',
+  R290_SAFETY: 'R290 Safety',
+  INSTALLATION_CLEARANCE: 'Installation Clearance',
+};
+
 function formatPrettyString(raw: string): string {
+  const upper = raw.trim().toUpperCase();
+  if (REGULATORY_TOPIC_LABELS[upper]) {
+    return REGULATORY_TOPIC_LABELS[upper];
+  }
+  if (/^[a-zA-Z0-9]+(?:_[a-zA-Z0-9]+)+$/.test(raw)) {
+    return formatCamelOrSnakeLabel(raw);
+  }
   if (/^[a-z]+(?:_[a-z0-9]+)*$/.test(raw)) {
     return formatHumanTag(raw);
   }
