@@ -1,0 +1,431 @@
+# Project Backlog
+
+## Execution Schedule
+| Issue | Mode | Depends On | Conflicts With | Execution Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `M1-01` | Serial | `None` | `None` | Rename `python_rest_api_template/` -> `backend/`, strip Redis & template branding, UTF-8 deps |
+| `M1-02` | Serial | `M1-01` | `None` | Scaffold mobile-first React + Vite + TS + Tailwind `frontend/` & `checklist.types.ts` |
+| `M1-03` | Serial | `M1-01, M1-02` | `None` | GitHub Actions CI workflow (`.github/workflows/ci.yml`) for backend & frontend |
+| `M1-04` | Serial | `M1-03` | `None` | Lock shared Pydantic/TS contracts (`visit_models.py`, `visit.types.ts`, `visit_store.py`, `client.ts`) |
+| `M2-01` | Parallel | `M1-03, M1-04` | `None` | Deterministic Reonic `Checklist` & `ConditionalAction` engine (backend + frontend) |
+| `M2-02` | Parallel | `M1-03, M1-04` | `None` | Two-tier VLM/LLM router (`Gemini` primary + `Nebius` NVIDIA failover) & upload magic-byte guard |
+| `M2-03` | Parallel | `M1-03, M1-04` | `None` | Partner adapters: `tavily_service.py`, `gradium_service.py`, `clickhouse_service.py` |
+| `M2-04` | Parallel | `M1-03, M2-01, M2-02` | `None` | Stage A: Parallel pixel-only vision slot sorter, OCR/hazards & photo quality gate |
+| `M2-05` | Parallel | `M1-03, M2-01, M2-02` | `None` | Stage B: Chronological transcript, voice & email claim extractor (resolving self-corrections) |
+| `M2-06` | Parallel | `M1-03, M2-03, M2-04, M2-05` | `None` | Stage C: Cross-modal synthesis, hazard flags, `orchestrator_pipeline.py`, refinement & follow-up |
+| `M2-07` | Serial | `M1-03, M2-06` | `None` | Wire FastAPI routers (`visits`, `voice`, `followup`) into `backend/main.py` |
+| `M3-01` | Parallel | `M1-03, M1-04, M2-01` | `None` | Mobile-first `ChecklistTreeView`, `ItemCard`, 1-tap conflict picker & `ImageSlotDropzone` |
+| `M3-02` | Parallel | `M1-03, M1-04` | `None` | `FlagsAndEvidenceSidebar`, zoomed `EvidenceModal` & backend `PipelineTracePanel` |
+| `M3-03` | Parallel | `M1-03, M1-04` | `None` | `VisitSetupPanel`, `VoiceCopilotWidget` (Gradium STT/TTS) & `FollowupDrawer` |
+| `M3-04` | Parallel | `M1-03, M2-07, M3-01, M3-02, M3-03` | `None` | Assemble mobile-first `App.tsx` workspace (`frontend/` only; disjoint from `M4-01`) |
+| `M4-01` | Parallel | `M1-03, M2-07` | `None` | Synthetic benchmark site visits, `eval_service.py` & `/api/v1/evals` router (`backend/` only) |
+| `M4-02` | Parallel | `M1-03, M3-04, M4-01` | `None` | `EvalDashboard.tsx` & ClickHouse telemetry visualization (`frontend/` only) |
+| `M4-03` | Parallel | `M1-03, M3-04, M4-01` | `None` | Open-source root `README.md` & jury technical docs (`documentation/docs/*`; disjoint from `M4-02`) |
+
+---
+
+## Milestone 1: Foundation, Template De-Branding, CI & Core Contracts
+**Goal:** Establish a clean, de-templated `backend/` and mobile-first `frontend/` monorepo with automated GitHub Actions CI and locked Pydantic/TypeScript data contracts.
+
+### [M1-01] Rename `python_rest_api_template/` to `backend/`, Remove Redis, and Scrub Template Branding
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `None`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `python_rest_api_template/` -> `backend/` (move & sanitize)
+  - `backend/src/resources/cache/` (delete)
+  - `backend/src/api_endpoints/routers/specific_router_group_1/` (delete)
+  - `backend/src/api_endpoints/routers/specific_router_group_2/` (delete)
+  - `backend/src/models/models_example.py` (delete)
+  - `backend/src/resources/example_item_service.py` (delete)
+  - `backend/requirements.txt` (modify — convert UTF-16LE to UTF-8, remove `redis`, add Repilot deps)
+  - `backend/pyproject.toml` (create)
+  - `backend/main.py` (modify)
+  - `backend/src/api_endpoints/root_endpoint.py` (modify)
+  - `backend/src/core_specs/configuration/config_file.json` (modify)
+  - `backend/src/core_specs/data/domain_rules.json` (create, replacing `general_data.json` example data)
+  - `backend/src/core_specs/data/data_loader.py` (modify)
+  - `backend/.env.example`, `backend/DOCKERFILE`, `backend/docker-compose.yml`, `backend/start.bat`, `backend/start.sh`, `backend/README.md` (modify)
+  - `backend/tests/conftest.py` (create)
+  - `backend/tests/test_foundation_and_branding.py` (create)
+- **Context & Requirements:**
+  - Move `python_rest_api_template/` to `backend/` (removing any local `python_rest_api_template/.env` so no secrets exist).
+  - Delete all Redis cache modules (`src/resources/cache/*`) and all example routers/models/services (`specific_router_group_*`, `models_example.py`, `example_item_service.py`).
+  - Re-encode `backend/requirements.txt` as clean UTF-8 and pin runtime + partner + test/lint packages (`fastapi`, `uvicorn`, `pydantic>=2.11`, `python-multipart`, `python-dotenv`, `slowapi`, `pillow`, `httpx`, `cryptography`, `pyyaml`, `google-genai`, `openai`, `gradium`, `tavily-python`, `clickhouse-connect`, `pytest`, `pytest-asyncio`, `ruff`).
+  - Replace every reference to `"REST API Template"`, `"template"`, `"example"`, `"specific_router_group"`, or `"subsection"` across `backend/` with **Repilot — Reonic Site Visit Copilot**.
+  - Pre-populate `config_file.json` with all `/api/v1` endpoint route & rate-limit entries (`presets`, `visits`, `voice`, `followup`, `evals`) and least-privilege `ALLOWED_ORIGINS` CORS in `main.py` so downstream issues do not contend over `config_file.json`.
+  - Update `GET /` in `root_endpoint.py` to return service health plus integration readiness flags (`gemini`, `nebius`, `gradium`, `tavily`, `clickhouse` — no `redis`).
+- **Acceptance Criteria:**
+  - [ ] `python_rest_api_template/` no longer exists and `backend/` contains zero references to `REST API Template`, `example_router`, `models_example`, `specific_router_group`, or `redis` (enforced by an automated test in `test_foundation_and_branding.py`).
+  - [ ] `backend/requirements.txt` is valid UTF-8 (no null bytes) and installs cleanly on Python 3.12.
+  - [ ] `GET /` returns HTTP 200 with `{"status": "ok", "service": "repilot-api", "integrations": {...}}` and CORS restricts origins to `ALLOWED_ORIGINS`.
+  - [ ] `python -m ruff check backend/src backend/tests backend/main.py` and `python -m pytest backend/tests -q` exit 0.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_foundation_and_branding.py -q`
+
+### [M1-02] Scaffold Mobile-First `frontend/` (React 19 + Vite 6 + TypeScript + Tailwind CSS v4 + Vitest)
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `M1-01`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/package.json` (create)
+  - `frontend/package-lock.json` (create)
+  - `frontend/tsconfig.json` (create)
+  - `frontend/vite.config.ts` (create)
+  - `frontend/eslint.config.js` (create)
+  - `frontend/index.html` (create)
+  - `frontend/src/main.tsx` (create)
+  - `frontend/src/index.css` (create)
+  - `frontend/src/App.tsx` (create)
+  - `frontend/src/types/checklist.types.ts` (create — exact copy of `documentation/challenge/images/image_jsons/checklist.types.ts`)
+  - `frontend/src/test-setup.ts` (create)
+  - `frontend/src/__tests__/App.test.tsx` (create)
+- **Context & Requirements:**
+  - Initialize the React 19 + Vite 6 + TypeScript + Tailwind CSS v4 SPA in `frontend/` with `lucide-react`, `vitest`, `@testing-library/react`, `@testing-library/jest-dom`, `jsdom`, and `eslint`.
+  - Configure mobile-first viewport metadata (`width=device-width, initial-scale=1, viewport-fit=cover`) in `index.html`, `/api` dev proxy to `http://localhost:8000` in `vite.config.ts`, and Reonic brand theme variables in `src/index.css`.
+  - Copy `checklist.types.ts` verbatim from `documentation/challenge/images/image_jsons/checklist.types.ts` into `frontend/src/types/checklist.types.ts`.
+- **Acceptance Criteria:**
+  - [ ] `frontend/src/types/checklist.types.ts` matches `documentation/challenge/images/image_jsons/checklist.types.ts` byte-for-byte.
+  - [ ] `npm --prefix frontend run lint`, `npm --prefix frontend run test`, and `npm --prefix frontend run build` all exit 0.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [M1-03] Add GitHub Actions CI Workflow for Backend & Frontend
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `M1-01, M1-02`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `.github/workflows/ci.yml` (create)
+- **Context & Requirements:**
+  - Create a fast, parallelized GitHub Actions workflow triggered on `push` to `main` and `pull_request` with two jobs:
+    - `backend`: Ubuntu latest, Python 3.12 (`pip` cache), runs `python -m compileall -q backend/src backend/main.py`, `python -m ruff check backend/src backend/tests backend/main.py`, and `python -m pytest backend/tests -q`.
+    - `frontend`: Ubuntu latest, Node 22 (`npm` cache on `frontend/package-lock.json`), runs `npm --prefix frontend ci`, `npm --prefix frontend run lint`, `npm --prefix frontend run test`, and `npm --prefix frontend run build`.
+- **Acceptance Criteria:**
+  - [ ] `.github/workflows/ci.yml` is valid YAML with explicit least-privilege `permissions: contents: read`.
+  - [ ] Both `backend` and `frontend` CI jobs run the exact verification commands from `.factory/TECH_STACK.md` and pass on GitHub Actions.
+- **Verification Command:** `python -c "import yaml; yaml.safe_load(open('.github/workflows/ci.yml', encoding='utf-8'))" && python -m pytest backend/tests -q && npm --prefix frontend run test`
+
+### [M1-04] Lock Shared Checklist, Visit, Trace & Evaluation Data Contracts + Local Visit Store
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `M1-03`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/models/checklist_models.py` (create)
+  - `backend/src/models/visit_models.py` (create)
+  - `backend/src/models/eval_models.py` (create)
+  - `backend/src/resources/store/visit_store.py` (create)
+  - `backend/tests/test_contracts_and_store.py` (create)
+  - `frontend/src/types/visit.types.ts` (create)
+  - `frontend/src/api/client.ts` (create)
+- **Context & Requirements:**
+  - Define strict Pydantic v2 models in `checklist_models.py` matching `checklist.types.ts` 1:1 (including all 11 discriminated `ChecklistItem` variants, `ConditionalAction`, and enums) and verify `documentation/challenge/images/image_jsons/checklist.example.en.json` parses cleanly.
+  - Define `VisitSession`, `PhotoAsset`, `QualityReport`, `TranscriptSegment`, `MeetingTranscript`, `EvidenceRef`, `ItemResult`, `FlagItem`, and `StageTrace` in `visit_models.py` (and matching TypeScript types in `frontend/src/types/visit.types.ts`) plus `BenchmarkCase`, `BenchmarkScorecard`, and `TelemetryRecord` in `eval_models.py`.
+  - Implement atomic path-confined JSON persistence in `visit_store.py` using `secure_file_io.py`, and typed REST client functions for all `/api/v1/*` endpoints in `frontend/src/api/client.ts`.
+- **Acceptance Criteria:**
+  - [ ] `checklist.example.en.json` and `transcript-1.json`..`transcript-3.json` validate against `checklist_models.py` and `visit_models.py` with zero errors in `test_contracts_and_store.py`.
+  - [ ] `visit_store.py` atomically creates, loads, lists, updates, and rejects path-traversal `visit_id` inputs.
+  - [ ] `npm --prefix frontend run build` passes with strict TypeScript checking across `visit.types.ts` and `client.ts`.
+- **Verification Command:** `python -m pytest backend/tests/test_contracts_and_store.py -q && npm --prefix frontend run build`
+
+---
+
+## Milestone 2: Core Multi-Stage Pipeline, Model Failover & Partner Integrations
+**Goal:** Build the deterministic Reonic conditional checklist engine, two-tier Gemini + Nebius VLM/LLM router, partner integrations (Tavily, Gradium, ClickHouse, Aikido upload security), and the 3-stage multimodal extraction & synthesis API.
+
+### [M2-01] Implement Deterministic Checklist Engine & `ConditionalAction` Evaluator (Backend + Frontend)
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/checklist_engine.py` (create)
+  - `backend/tests/test_checklist_engine.py` (create)
+  - `frontend/src/utils/conditionalEngine.ts` (create)
+  - `frontend/src/__tests__/conditionalEngine.test.ts` (create)
+- **Context & Requirements:**
+  - Implement pure functions in both Python and TypeScript to evaluate `ConditionalAction` (`action: "show" | "hide"`, `condition: { type: "partFilled", filled, itemId, partId }`) across `ChecklistBlock -> ChecklistSegment -> ChecklistItem`, enforcing `checklist.types.ts` rules: parts of a hidden item count as *not filled*, hidden blocks hide all child segments/items, and `Signature` items always initialize to `status: "needs_human"` with `value: null`.
+  - Provide helpers to extract fillable items, build an `ImagePart` slot catalog for vision prompting, and calculate per-segment required task completion.
+- **Acceptance Criteria:**
+  - [ ] Nested `show` and `hide` cascades (block hiding segment hiding item whose `partFilled` triggers downstream conditions) behave identically in `test_checklist_engine.py` and `conditionalEngine.test.ts`.
+  - [ ] `Signature`, `Title`, `Description`, and `h360Installation` display-only items are never marked fillable by AI.
+- **Verification Command:** `python -m pytest backend/tests/test_checklist_engine.py -q && npm --prefix frontend exec -- vitest run src/__tests__/conditionalEngine.test.ts`
+
+### [M2-02] Build Two-Tier Model Router (`Gemini` Primary + `Nebius Token Factory` Failover) & Upload Security Guard
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/integrations/gemini_client.py` (create)
+  - `backend/src/services/integrations/nebius_client.py` (create)
+  - `backend/src/services/integrations/model_router.py` (create)
+  - `backend/src/utils/validators.py` (modify)
+  - `backend/tests/test_model_router_and_security.py` (create)
+- **Context & Requirements:**
+  - Implement `gemini_client.py` (`google-genai` SDK) supporting `GEMINI_FAST_MODEL` (default `gemini-2.5-flash`) and `GEMINI_REASONING_MODEL` (default `gemini-2.5-pro`) with multimodal image bytes + structured JSON schema output.
+  - Implement `nebius_client.py` (`openai` AsyncOpenAI client against `NEBIUS_BASE_URL`, default `https://api.studio.nebius.com/v1`, with `NEBIUS_VLM_MODEL` and `NEBIUS_LLM_MODEL`) supporting base64 image content + JSON schema parsing.
+  - Implement `model_router.py` exposing `generate_structured_vision(...)` (`fast_vision` tier) and `generate_structured_reasoning(...)` (`deep_reasoning` tier) that tries Gemini first, automatically fails over to Nebius on HTTP 429 / 5xx / timeout / missing key, and returns `(parsed_model, StageTrace)`.
+  - Extend `validators.py` with magic-byte file signature inspection (`JPEG`, `PNG`, `WEBP`, `PDF`, `WAV`, `WEBM`), max upload size enforcement, and filename sanitization.
+- **Acceptance Criteria:**
+  - [ ] Unit tests verify primary Gemini success, automatic failover to Nebius on simulated rate-limit/error with `fallbackUsed=True` in `StageTrace`, and deterministic error reporting when neither provider is configured.
+  - [ ] Spoofed executables/scripts renamed to `.jpg` or `.wav` and oversized payloads are rejected by `validators.py` magic-byte checks.
+- **Verification Command:** `python -m pytest backend/tests/test_model_router_and_security.py -q`
+
+### [M2-03] Implement Tavily Regulatory Grounding, Gradium Voice Service & ClickHouse Telemetry Sink
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/integrations/tavily_service.py` (create)
+  - `backend/src/services/integrations/gradium_service.py` (create)
+  - `backend/src/resources/analytics/clickhouse_service.py` (create)
+  - `backend/tests/test_partner_integrations.py` (create)
+- **Context & Requirements:**
+  - `tavily_service.py`: Queries `tavily-python` (with in-memory TTL cache) to attach concise regulatory citations (`title`, `summary`, `url`) onto `high`/`medium` flags (TRGS 519 asbestos, § 14a EnWG, TA Lärm, VDE-AR-N 4100), falling back cleanly to curated `domain_rules.json` references when `TAVILY_API_KEY` is unset.
+  - `gradium_service.py`: Integrates the `gradium` SDK (`GRADIUM_API_KEY`, `GRADIUM_VOICE_ID`) for (a) STT transcription of uploaded voice notes with energy-domain keyword hints, and (b) `tts_stream` synthesis of concise hands-free gap/confirmation audio briefings (returning WAV/MP3 bytes + text transcript, with deterministic text-only fallback when `GRADIUM_API_KEY` is unset).
+  - `clickhouse_service.py`: Appends every `TelemetryRecord` and `BenchmarkScorecard` to `backend/data/store/telemetry.jsonl`, and when `CLICKHOUSE_ENABLED=true`, connects via `clickhouse-connect`, ensures `visit_runs` & `eval_benchmarks` tables exist, and inserts/queries analytics metrics without ever crashing the request pipeline if ClickHouse is unreachable.
+- **Acceptance Criteria:**
+  - [ ] Mocked unit tests cover live SDK paths and unconfigured/offline fallback paths for Tavily, Gradium STT/TTS, and ClickHouse.
+  - [ ] `clickhouse_service.py` persists and aggregates run latencies, confidence distributions, flag counts, and benchmark scores identically from local JSONL when `CLICKHOUSE_ENABLED=false`.
+- **Verification Command:** `python -m pytest backend/tests/test_partner_integrations.py -q`
+
+### [M2-04] Implement Stage A: Parallel Pixel-Only Vision & Photo Quality Inspector
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M2-01, M2-02`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/pipeline/vision_stage.py` (create)
+  - `backend/tests/test_vision_and_quality.py` (create)
+- **Context & Requirements:**
+  - Implement bounded-concurrency (`asyncio.Semaphore`) per-photo inspection via `model_router.generate_structured_vision` sending raw image bytes + MIME type and the active checklist's `ImagePart` slot catalog—explicitly stripping/ignoring original filenames during model prompting so hash-named files like `Gemini_Generated_Image_*.jpeg` and user uploads are treated purely visually.
+  - Extract per-photo `assignedSlots` (`itemId`, `partId`, `confidence`), structured technical observations (`tile_type`, `damaged_tiles`, `asbestos_suspected`, `meter_cabinet_legacy_fuses`, `free_meter_slot`, `meter_number`, `reading_1_8_0`, `reading_2_8_0`, `hak_closed`, `boiler_brand_model_kw_year`, `scaffolding_obstructed`, `hp_outdoor_clearance`), and `QualityReport` (`noReflections`, `correctBrightness`, `noFingersOrObstructions`, `issues`).
+  - Deterministically aggregate photo quality across the visit to evaluate any `Photo quality check` `CheckboxItem` parts (reflections, brightness, fingers/shadows/objects, multi-angle coverage) and emit quality warning metadata.
+- **Acceptance Criteria:**
+  - [ ] Tests verify filenames are never passed as semantic hints to the VLM prompt, `ImagePart` `maxAttachments` limits are respected by confidence ranking, and finger-in-frame / glare / dark photos leave the corresponding `Photo quality check` checkbox parts unchecked while emitting quality evidence.
+  - [ ] Concurrent batch inspection records a complete `StageTrace` (`stage="vision_quality"`).
+- **Verification Command:** `python -m pytest backend/tests/test_vision_and_quality.py -q`
+
+### [M2-05] Implement Stage B: Chronological Transcript, Voice & Email Claim Extractor
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M2-01, M2-02`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/pipeline/transcript_stage.py` (create)
+  - `backend/tests/test_transcript_stage.py` (create)
+- **Context & Requirements:**
+  - Implement structured claim extraction over `MeetingTranscript` (`segments[]` with `timeSeconds`, `speaker`, `text`) plus optional transcribed voice notes and homeowner follow-up emails using `model_router.generate_structured_reasoning`.
+  - Prompt and schema must track **chronological revisions** within the conversation: later verified measurements, drone inspections, or invoice readings (e.g., `35°` roofer invoice overriding earlier `40°` guess; tape-measured `3.60 m` overriding `6 m`; post-quote timeline `"In 4-6 months"` overriding initial `"As soon as possible"`; second active meter or balcony solar remembered mid-visit) supersede earlier rough statements while preserving segment indices, timestamps, speakers, and verbatim quotes as `EvidenceRef`s.
+  - Support parsing spoken consultant field-correction commands (e.g., *"Set boiler doorway dimensions to 71 by 198 cm and meter cabinet replacement to Yes"*) into targeted item updates.
+- **Acceptance Criteria:**
+  - [ ] Unit tests using real excerpts from `transcript-1.json`, `transcript-2.json`, and `transcript-3.json` verify chronological self-correction resolution, exact `segmentIndex`/`timeSeconds`/`quote` grounding, and spoken field-override extraction.
+  - [ ] Emits a `StageTrace` (`stage="transcript_extraction"`).
+- **Verification Command:** `python -m pytest backend/tests/test_transcript_stage.py -q`
+
+### [M2-06] Implement Stage C: Cross-Modal Synthesis, Conflict/Hazard Engine, Refinement & Follow-Up Services
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M2-03, M2-04, M2-05`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/pipeline/synthesis_stage.py` (create)
+  - `backend/src/services/pipeline/orchestrator_pipeline.py` (create)
+  - `backend/src/services/refinement_service.py` (create)
+  - `backend/src/services/followup_service.py` (create)
+  - `backend/tests/test_synthesis_and_pipeline.py` (create)
+- **Context & Requirements:**
+  - `synthesis_stage.py`: Reconciles Stage A visual findings + Stage B conversational claims against every visible fillable checklist item. Assigns `status` (`filled` | `missing` | `conflict` | `needs_human`), `confidence`, `evidence[]`, `conflictOptions[]` (when photo and transcript disagree, e.g., homeowner says instantaneous heater vs. photo shows storage tank, or homeowner says modern cabinet vs. photo shows Diazed screw fuses), and never hallucinates values when evidence is absent (`status="missing"`). Generates prioritized `FlagItem`s (`hazard`, `conflict`, `missing`, `quality`, `regulatory`) covering screw-fuse meter cabinets, suspected asbestos, cracked roof tiles, closed HAK main fuse, low cellar ceiling (`< 2.10 m`), narrow passageways, R290 drainage shaft (`< 1 m`), and `< 5 m` neighbor setback.
+  - `orchestrator_pipeline.py`: Runs Stages 1 -> A & B (concurrently) -> C -> Tavily regulatory enrichment -> `ConditionalAction` pass -> ClickHouse/local telemetry logging, saving `pipelineTrace[]` on the `VisitSession`.
+  - `refinement_service.py` & `followup_service.py`: Handle user field edits, 1-tap conflict resolution, incremental new photo / voice-note / homeowner-email re-evaluation (preserving `userOverridden=True` items unless explicitly changed), and plain-English homeowner follow-up message generation for missing required items/photos.
+- **Acceptance Criteria:**
+  - [ ] Tests verify: (1) missing evidence yields `status="missing"` with `value=None`/`[]` (never invented), (2) photo-vs-transcript contradiction yields `status="conflict"` with both evidence refs and `conflictOptions`, (3) `Signature` items remain `needs_human`, (4) resolving a conflict or overriding an item updates `ConditionalAction` visibility and marks matching flags `resolved=True`, and (5) `followup_service.py` lists all missing required items/photos accurately.
+- **Verification Command:** `python -m pytest backend/tests/test_synthesis_and_pipeline.py -q`
+
+### [M2-07] Wire Visit, Demo Presets, Voice Copilot & Follow-Up FastAPI Routers
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `M1-03, M2-06`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/api_endpoints/routers/visits/visit_router.py` (create)
+  - `backend/src/api_endpoints/routers/voice/voice_router.py` (create)
+  - `backend/src/api_endpoints/routers/followup/followup_router.py` (create)
+  - `backend/main.py` (modify)
+  - `backend/tests/test_visits_api.py` (create)
+- **Context & Requirements:**
+  - Implement `/api/v1/presets`, `/api/v1/visits` (create blank, custom checklist, or preset visit; serve uploaded/preset photo thumbnails safely via `secure_file_io`), `/api/v1/visits/{visit_id}/photos`, `/api/v1/visits/{visit_id}/transcript`, `/api/v1/visits/{visit_id}/analyze`, `/api/v1/visits/{visit_id}/items/{item_id}` (`PATCH`), `/api/v1/visits/{visit_id}/voice-note`, `/api/v1/visits/{visit_id}/followup-draft`, and `/api/v1/visits/{visit_id}/ingest-message`.
+  - Include 3 built-in 1-click Demo Presets referencing curated JPEGs from `documentation/challenge/images/images1/` and transcripts `transcript-1.json`..`transcript-3.json` with `checklist.example.en.json`.
+  - Register all routers and SlowAPI rate limits in `backend/main.py`.
+- **Acceptance Criteria:**
+  - [ ] End-to-end FastAPI `TestClient` tests in `test_visits_api.py` verify preset loading, multipart photo + transcript upload, `POST /analyze`, `PATCH /items/{id}` refinement, `POST /voice-note` (audio/text -> item update + TTS response), and `POST /followup-draft` + `/ingest-message`.
+  - [ ] Invalid file uploads return HTTP 400/422 and unknown `visit_id`s return HTTP 404.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_visits_api.py -q`
+
+---
+
+## Milestone 3: Mobile-First Consultant & Planner WebApp + Pipeline Trace UI
+**Goal:** Deliver a responsive mobile-first React + Vite + Tailwind web application supporting on-site photo/voice capture, Reonic checklist review, 1-tap conflict resolution, evidence inspection, and backend Pipeline Trace visibility.
+
+### [M3-01] Build Mobile-First Checklist Tree, Item Cards, 1-Tap Conflict Picker & Image Slot Dropzones
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04, M2-01`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/components/checklist/ChecklistTreeView.tsx` (create)
+  - `frontend/src/components/checklist/ItemCard.tsx` (create)
+  - `frontend/src/components/checklist/ImageSlotDropzone.tsx` (create)
+  - `frontend/src/__tests__/ChecklistTreeView.test.tsx` (create)
+- **Context & Requirements:**
+  - Render any Reonic `Checklist` using its authentic `backgroundColor`/`textColor` block and segment headers, collapsible mobile accordions, segment completion counters, status filter pills (`All`, `Conflicts`, `Missing`, `Filled`), and live client-side `conditionalEngine.ts` visibility.
+  - Render all item types: touch-friendly `Radio` (buttons or dropdown per `isDropdown`), `Checkbox` (per-part toggles), `Freetext` (inline editable single-line/multi-line), `Image` (`ImageSlotDropzone` per `ImagePart` showing sorted photo thumbnails, quality warning badges, and tap/camera/drag upload), `Signature` (clearly marked *"Human signature required — never AI-filled"*), and `Title`/`Description` context headers.
+  - On `conflict` items, render a prominent 1-tap comparison card (*Use Photo Evidence* vs. *Use Spoken Statement* vs. custom edit) and clickable evidence chips (`Photo` / `Transcript @ mm:ss`).
+- **Acceptance Criteria:**
+  - [ ] Component tests verify rendering of `checklist.example.en.json`, status filtering, 1-tap conflict resolution callback, inline editing, `Signature` read-only protection, and dynamic hiding/showing of conditional items.
+- **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/ChecklistTreeView.test.tsx && npm --prefix frontend run build`
+
+### [M3-02] Build Flags Sheet/Sidebar, Zoomed Evidence Modal & Backend Pipeline Trace Inspector
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/components/inspector/FlagsAndEvidenceSidebar.tsx` (create)
+  - `frontend/src/components/inspector/EvidenceModal.tsx` (create)
+  - `frontend/src/components/inspector/PipelineTracePanel.tsx` (create)
+  - `frontend/src/__tests__/InspectorPanels.test.tsx` (create)
+- **Context & Requirements:**
+  - `FlagsAndEvidenceSidebar.tsx`: Renders prioritized `high`/`medium`/`low` flags (`hazard`, `conflict`, `missing`, `quality`, `regulatory`) with Tavily regulatory citation cards + source links, jump-to-item navigation, and an Unsorted/All Photos tray; adapts as a slide-up bottom sheet on mobile (`< lg`) and sticky side panel on desktop (`lg:`).
+  - `EvidenceModal.tsx`: Opens full-resolution photo preview (with detected visual facts & quality check details) alongside the scrollable `MeetingTranscript` timeline with the cited segment highlighted at `mm:ss`.
+  - `PipelineTracePanel.tsx`: Jury-oriented backend observability view displaying each `StageTrace` step (`checklist_index` -> `vision_quality` -> `transcript_extraction` -> `cross_modal_synthesis` -> `regulatory_grounding`), active provider/model badge (`Gemini` vs `Nebius` failover), millisecond latency bar, and expandable structured intermediate JSON.
+- **Acceptance Criteria:**
+  - [ ] Component tests verify flag severity ordering, Tavily citation rendering, jump-to-item callbacks, transcript segment highlighting in `EvidenceModal`, and provider/failover + stage JSON rendering in `PipelineTracePanel`.
+- **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/InspectorPanels.test.tsx && npm --prefix frontend run build`
+
+### [M3-03] Build Visit Upload/Preset Setup, Gradium Voice Copilot Widget & Homeowner Follow-Up Drawer
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M1-04`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/components/upload/VisitSetupPanel.tsx` (create)
+  - `frontend/src/components/voice/VoiceCopilotWidget.tsx` (create)
+  - `frontend/src/components/followup/FollowupDrawer.tsx` (create)
+  - `frontend/src/__tests__/VoiceAndSetup.test.tsx` (create)
+- **Context & Requirements:**
+  - `VisitSetupPanel.tsx`: Mobile camera/multi-photo picker (`accept="image/*" capture="environment"` optional), transcript JSON/text uploader, optional custom `Checklist` JSON uploader, and 1-click **Demo Visit Presets** cards with an animated multi-stage progress indicator while `/analyze` runs.
+  - `VoiceCopilotWidget.tsx`: Browser `MediaRecorder` push-to-talk mic button + audio file upload + quick text-command fallback -> posts to `/voice-note`, displays Gradium STT transcript + updated checklist items, and auto-plays/controls the Gradium streaming TTS audio gap briefing.
+  - `FollowupDrawer.tsx`: Generates the plain-language homeowner request for missing photos/answers (1-click copy) and provides an "Ingest Homeowner Reply / Email" box that calls `/ingest-message` to dynamically fill remaining gaps.
+- **Acceptance Criteria:**
+  - [ ] Component tests verify preset selection, photo/transcript staging, voice-note submission & TTS briefing display, and follow-up draft generation + email reply ingestion callbacks.
+- **Verification Command:** `npm --prefix frontend exec -- vitest run src/__tests__/VoiceAndSetup.test.tsx && npm --prefix frontend run build`
+
+### [M3-04] Assemble Responsive Mobile-First App Shell (`App.tsx`) & End-to-End Interactive Flows
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M2-07, M3-01, M3-02, M3-03`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/App.tsx` (modify)
+  - `frontend/src/index.css` (modify)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (create)
+- **Context & Requirements:**
+  - Connect `VisitSetupPanel`, `ChecklistTreeView`, `FlagsAndEvidenceSidebar`, `EvidenceModal`, `PipelineTracePanel`, `VoiceCopilotWidget`, and `FollowupDrawer` inside `App.tsx` against `frontend/src/api/client.ts`.
+  - Implement a thumb-friendly mobile bottom action bar (`375px` viewport: Add Photo, Voice Copilot, Flags Sheet with count badge, Follow-Up, Pipeline Trace) that transitions cleanly at `lg:` into a side-by-side Planner & Inspector layout, plus health/integration status pills in the top header.
+- **Acceptance Criteria:**
+  - [ ] Integration tests in `AppWorkspace.test.tsx` (with mocked `/api/v1` responses) verify full user journey: load preset/upload -> run analysis -> inspect photo/transcript evidence -> resolve conflict / edit field / upload missing photo -> open Pipeline Trace.
+  - [ ] `npm --prefix frontend run lint`, `npm --prefix frontend run test`, and `npm --prefix frontend run build` pass with zero warnings/errors.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+---
+
+## Milestone 4: Synthetic Evaluation Suite, ClickHouse Dashboard & Jury Documentation
+**Goal:** Prove pipeline accuracy on coherent synthetic site-visit benchmarks with ClickHouse telemetry visualization, and deliver complete open-source repository & technical documentation for jury evaluation.
+
+### [M4-01] Create Synthetic Benchmark Site Visits, Evaluation Service & `/api/v1/evals` Router
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M2-07`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/data/benchmarks/benchmark_visits.json` (create)
+  - `backend/src/services/eval_service.py` (create)
+  - `backend/src/api_endpoints/routers/evals/eval_router.py` (create)
+  - `backend/main.py` (modify)
+  - `backend/tests/test_eval_service.py` (create)
+- **Context & Requirements:**
+  - Author **3 complete, coherent ground-truth benchmark site visits** in `benchmark_visits.json` pairing specific real JPEGs from `documentation/challenge/images/images1/` with matched transcripts (`transcript-1`..`3` / synthetic conflict scenarios) and expected ground-truth `ItemResult`s & `FlagItem`s:
+    1. *Case 1 — PV + Heat Pump Legacy Electrical & Conflict Visit:* Diazed screw-fuse wooden meter cabinet (`1l7ird...jpeg`), massive oak tree shading/scaffolding hazard (`2ev91n...jpeg`), chronological timeline revision, and spoken-vs-photo hot water conflict.
+    2. *Case 2 — Poor Photo Quality & Roof Hazard Visit:* Blurry finger-in-frame sun-glare photo (`fyapcn...jpeg`), cracked beaver-tail clay tiles (`qsucfr...jpeg`), obstructed conservatory scaffolding (`63anpk...jpeg`), and closed HAK (`z587n9...jpeg`).
+    3. *Case 3 — Heat Pump Only & Late Measurement Override Visit:* Cluttered cellar boiler (`dp3avy...jpeg`), `< 5 m` neighbor setback (`3.60 m` measured vs `6 m` guessed), `35°` roofer invoice override, and missing PV fields left cleanly unfilled.
+  - Implement `eval_service.py` (plus a CLI/API helper to generate additional synthetic test cases via Gemini/Nebius) computing field accuracy, `ImagePart` slot precision/recall, conflict-detection recall, hazard-flag recall, and zero-hallucination rate on `missing` items—persisting every scorecard via `clickhouse_service.py`.
+  - Expose `GET /api/v1/evals/benchmarks`, `POST /api/v1/evals/run`, and `GET /api/v1/evals/telemetry` in `eval_router.py` and register in `backend/main.py`.
+- **Acceptance Criteria:**
+  - [ ] All image file references in `benchmark_visits.json` exist on disk under `documentation/challenge/images/images1/` and every expected `itemId`/`partId` exists in `checklist.example.en.json` (verified by `test_eval_service.py`).
+  - [ ] `eval_service.py` computes deterministic precision/recall/hallucination scorecards, logs them to `clickhouse_service.py`, and `/api/v1/evals/*` endpoints pass FastAPI integration tests.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_eval_service.py -q`
+
+### [M4-02] Build Evaluation & ClickHouse Telemetry Dashboard (`EvalDashboard.tsx`)
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M3-04, M4-01`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `frontend/src/components/evals/EvalDashboard.tsx` (create)
+  - `frontend/src/App.tsx` (modify)
+  - `frontend/src/__tests__/EvalDashboard.test.tsx` (create)
+- **Context & Requirements:**
+  - Build `EvalDashboard.tsx` for Demo Step 4 (*"How you know it works: your own test cases, edge cases, and where it still fails"*) showing: (a) 1-click benchmark runner & per-case scorecard table (field accuracy, slot accuracy, conflict & hazard recall, zero-hallucination score, item-by-item diff of expected vs. predicted), (b) ClickHouse / local telemetry aggregates (average latency per stage, Gemini vs. Nebius call share, confidence histogram, top triggered hazard flags, ClickHouse connection badge), and (c) documented edge-case/failure-mode callouts.
+  - Wire the `Evals & Telemetry` tab into `frontend/src/App.tsx`.
+- **Acceptance Criteria:**
+  - [ ] Component tests verify scorecard rendering, benchmark trigger action, expected-vs-predicted item breakdown, and ClickHouse/local telemetry summary cards.
+  - [ ] `npm --prefix frontend run lint`, `npm --prefix frontend run test`, and `npm --prefix frontend run build` all pass.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [M4-03] Write Open-Source Root `README.md`, API/Tool Catalog & Jury Technical Documentation
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M3-04, M4-01`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `README.md` (modify)
+  - `documentation/docs/ARCHITECTURE_AND_PIPELINE.md` (create)
+  - `documentation/docs/APIS_AND_INTEGRATIONS.md` (create)
+  - `documentation/docs/EVALUATION_AND_PITCH.md` (create)
+- **Context & Requirements:**
+  - Author a comprehensive, publication-grade open-source root `README.md` tailored for the Big Berlin Hack 2026 jury covering:
+    1. Problem, business impact for installers/consultants/planners, and Repilot overview.
+    2. System architecture & Mermaid diagrams of the multi-stage pipeline (Stage 1 Conditional Graph -> Stage A Vision/Quality -> Stage B Chronological Transcript/Voice -> Stage C Cross-Modal Conflict/Hazard Synthesis + Tavily -> Gradium Voice Copilot & ClickHouse Telemetry).
+    3. Complete step-by-step setup & installation instructions (local Python + Node/Vite, Docker Compose, `.env` configuration with safe placeholders, running backend & frontend tests).
+    4. Full table & documentation of **all APIs, frameworks, AI models, and partner tools used** (Google DeepMind Gemini fast/reasoning tiers, Nebius Token Factory NVIDIA VLM/LLM failover, Gradium STT/TTS, Tavily Search, ClickHouse analytics, Aikido security hardening, FastAPI, Pydantic v2, React 19, Vite 6, TypeScript, Tailwind CSS v4).
+    5. 5-minute live demo walkthrough & known limitations.
+  - Create thorough technical jury docs in `documentation/docs/`:
+    - `ARCHITECTURE_AND_PIPELINE.md`: Exact JSON schemas, `ConditionalAction` evaluation rules, prompt/stage boundaries, chronological contradiction resolution, domain hazard rules, and honest failure-mode analysis.
+    - `APIS_AND_INTEGRATIONS.md`: Full `/api/v1/*` endpoint specifications (methods, request/response examples, error codes, rate limits) + partner integration contracts & graceful degradation matrix.
+    - `EVALUATION_AND_PITCH.md`: Synthetic benchmark design, ground-truth scoring formulas, ClickHouse table schemas, Aikido security checklist & scan report section, and slide-by-slide pitch deck outline.
+- **Acceptance Criteria:**
+  - [ ] Root `README.md` and all three `documentation/docs/*.md` files exist, contain zero placeholder `TODO` markers or hardcoded secrets, and every referenced file path, CLI command, and `/api/v1` route matches the actual codebase and `.factory/TECH_STACK.md`.
+  - [ ] Zero references to temporary planning notes or legacy `"REST API Template"` / `"example_router"` wording appear anywhere in the documentation.
+- **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/APIS_AND_INTEGRATIONS.md','documentation/docs/EVALUATION_AND_PITCH.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('Docs verified')"`
