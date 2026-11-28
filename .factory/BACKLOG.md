@@ -20,7 +20,8 @@
 | `M3-04` | Parallel | `M1-03, M2-07, M3-01, M3-02, M3-03` | `None` | Assemble mobile-first `App.tsx` workspace (`frontend/` only; disjoint from `M4-01`) |
 | `M4-01` | Parallel | `M1-03, M2-07` | `None` | Synthetic benchmark site visits, `eval_service.py` & `/api/v1/evals` router (`backend/` only) |
 | `M4-02` | Parallel | `M1-03, M3-04, M4-01` | `None` | `EvalDashboard.tsx` & ClickHouse telemetry visualization (`frontend/` only) |
-| `M4-03` | Parallel | `M1-03, M3-04, M4-01` | `None` | Open-source root `README.md` & jury technical docs (`documentation/docs/*`; disjoint from `M4-02`) |
+| `M4-03` | Parallel | `M1-03, M4-01` | `None` | Mermaid `.mmd` & rendered `.png` flow diagrams in `documentation/docs/diagrams/` |
+| `M4-04` | Parallel | `M1-03, M3-04, M4-01, M4-03` | `None` | Root `README.md` & specialized jury docs (`architecture/`, `api/`, `evaluation/`, `pitch/`) |
 
 ---
 
@@ -33,6 +34,7 @@
 - **Depends On:** `None`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#1`
 - **Target Files:**
   - `python_rest_api_template/` -> `backend/` (move & sanitize)
   - `backend/src/resources/cache/` (delete)
@@ -55,11 +57,12 @@
   - Delete all Redis cache modules (`src/resources/cache/*`) and all example routers/models/services (`specific_router_group_*`, `models_example.py`, `example_item_service.py`).
   - Re-encode `backend/requirements.txt` as clean UTF-8 and pin runtime + partner + test/lint packages (`fastapi`, `uvicorn`, `pydantic>=2.11`, `python-multipart`, `python-dotenv`, `slowapi`, `pillow`, `httpx`, `cryptography`, `pyyaml`, `google-genai`, `openai`, `gradium`, `tavily-python`, `clickhouse-connect`, `pytest`, `pytest-asyncio`, `ruff`).
   - Replace every reference to `"REST API Template"`, `"template"`, `"example"`, `"specific_router_group"`, or `"subsection"` across `backend/` with **Repilot — Reonic Site Visit Copilot**.
+  - Update `backend/.env.example` with well-documented placeholder variables for all Repilot integrations (`GEMINI_API_KEY`, `GEMINI_FAST_MODEL`, `GEMINI_REASONING_MODEL`, `NEBIUS_API_KEY`, `NEBIUS_BASE_URL`, `NEBIUS_VLM_MODEL`, `NEBIUS_LLM_MODEL`, `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID`, `TAVILY_API_KEY`, `CLICKHOUSE_ENABLED`, `CLICKHOUSE_HOST`, `CLICKHOUSE_PORT`, `CLICKHOUSE_USER`, `CLICKHOUSE_PASSWORD`, `CLICKHOUSE_DATABASE`, `ALLOWED_ORIGINS`, `SERVER_PORT`, `LOG_LEVEL`) and remove legacy RSA/Postgres/Redis template vars that are unused.
   - Pre-populate `config_file.json` with all `/api/v1` endpoint route & rate-limit entries (`presets`, `visits`, `voice`, `followup`, `evals`) and least-privilege `ALLOWED_ORIGINS` CORS in `main.py` so downstream issues do not contend over `config_file.json`.
   - Update `GET /` in `root_endpoint.py` to return service health plus integration readiness flags (`gemini`, `nebius`, `gradium`, `tavily`, `clickhouse` — no `redis`).
 - **Acceptance Criteria:**
   - [ ] `python_rest_api_template/` no longer exists and `backend/` contains zero references to `REST API Template`, `example_router`, `models_example`, `specific_router_group`, or `redis` (enforced by an automated test in `test_foundation_and_branding.py`).
-  - [ ] `backend/requirements.txt` is valid UTF-8 (no null bytes) and installs cleanly on Python 3.12.
+  - [ ] `backend/requirements.txt` is valid UTF-8 (no null bytes) and installs cleanly on Python 3.12, and `backend/.env.example` documents all required/optional Repilot API keys with safe placeholders.
   - [ ] `GET /` returns HTTP 200 with `{"status": "ok", "service": "repilot-api", "integrations": {...}}` and CORS restricts origins to `ALLOWED_ORIGINS`.
   - [ ] `python -m ruff check backend/src backend/tests backend/main.py` and `python -m pytest backend/tests -q` exit 0.
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests/test_foundation_and_branding.py -q`
@@ -70,6 +73,7 @@
 - **Depends On:** `M1-01`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#2`
 - **Target Files:**
   - `frontend/package.json` (create)
   - `frontend/package-lock.json` (create)
@@ -98,6 +102,7 @@
 - **Depends On:** `M1-01, M1-02`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#3`
 - **Target Files:**
   - `.github/workflows/ci.yml` (create)
 - **Context & Requirements:**
@@ -115,6 +120,7 @@
 - **Depends On:** `M1-03`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#4`
 - **Target Files:**
   - `backend/src/models/checklist_models.py` (create)
   - `backend/src/models/visit_models.py` (create)
@@ -144,6 +150,7 @@
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#5`
 - **Target Files:**
   - `backend/src/services/checklist_engine.py` (create)
   - `backend/tests/test_checklist_engine.py` (create)
@@ -163,6 +170,7 @@
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#6`
 - **Target Files:**
   - `backend/src/services/integrations/gemini_client.py` (create)
   - `backend/src/services/integrations/nebius_client.py` (create)
@@ -185,6 +193,7 @@
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#7`
 - **Target Files:**
   - `backend/src/services/integrations/tavily_service.py` (create)
   - `backend/src/services/integrations/gradium_service.py` (create)
@@ -205,6 +214,7 @@
 - **Depends On:** `M1-03, M2-01, M2-02`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#8`
 - **Target Files:**
   - `backend/src/services/pipeline/vision_stage.py` (create)
   - `backend/tests/test_vision_and_quality.py` (create)
@@ -223,6 +233,7 @@
 - **Depends On:** `M1-03, M2-01, M2-02`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#9`
 - **Target Files:**
   - `backend/src/services/pipeline/transcript_stage.py` (create)
   - `backend/tests/test_transcript_stage.py` (create)
@@ -241,6 +252,7 @@
 - **Depends On:** `M1-03, M2-03, M2-04, M2-05`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#10`
 - **Target Files:**
   - `backend/src/services/pipeline/synthesis_stage.py` (create)
   - `backend/src/services/pipeline/orchestrator_pipeline.py` (create)
@@ -261,6 +273,7 @@
 - **Depends On:** `M1-03, M2-06`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#11`
 - **Target Files:**
   - `backend/src/api_endpoints/routers/visits/visit_router.py` (create)
   - `backend/src/api_endpoints/routers/voice/voice_router.py` (create)
@@ -287,6 +300,7 @@
 - **Depends On:** `M1-03, M1-04, M2-01`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#12`
 - **Target Files:**
   - `frontend/src/components/checklist/ChecklistTreeView.tsx` (create)
   - `frontend/src/components/checklist/ItemCard.tsx` (create)
@@ -306,6 +320,7 @@
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#13`
 - **Target Files:**
   - `frontend/src/components/inspector/FlagsAndEvidenceSidebar.tsx` (create)
   - `frontend/src/components/inspector/EvidenceModal.tsx` (create)
@@ -325,6 +340,7 @@
 - **Depends On:** `M1-03, M1-04`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#14`
 - **Target Files:**
   - `frontend/src/components/upload/VisitSetupPanel.tsx` (create)
   - `frontend/src/components/voice/VoiceCopilotWidget.tsx` (create)
@@ -344,6 +360,7 @@
 - **Depends On:** `M1-03, M2-07, M3-01, M3-02, M3-03`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#15`
 - **Target Files:**
   - `frontend/src/App.tsx` (modify)
   - `frontend/src/index.css` (modify)
@@ -367,6 +384,7 @@
 - **Depends On:** `M1-03, M2-07`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#16`
 - **Target Files:**
   - `backend/data/benchmarks/benchmark_visits.json` (create)
   - `backend/src/services/eval_service.py` (create)
@@ -391,6 +409,7 @@
 - **Depends On:** `M1-03, M3-04, M4-01`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#17`
 - **Target Files:**
   - `frontend/src/components/evals/EvalDashboard.tsx` (create)
   - `frontend/src/App.tsx` (modify)
@@ -403,29 +422,56 @@
   - [ ] `npm --prefix frontend run lint`, `npm --prefix frontend run test`, and `npm --prefix frontend run build` all pass.
 - **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
 
-### [M4-03] Write Open-Source Root `README.md`, API/Tool Catalog & Jury Technical Documentation
+### [M4-03] Author Mermaid `.mmd` Sources & Rendered `.png` Architecture/Pipeline Flow Diagrams
 - **Status:** `TODO`
 - **Execution Mode:** `PARALLEL`
-- **Depends On:** `M1-03, M3-04, M4-01`
+- **Depends On:** `M1-03, M4-01`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **GitHub:** `#18`
+- **Target Files:**
+  - `documentation/docs/diagrams/system_architecture.mmd` (create)
+  - `documentation/docs/diagrams/system_architecture.png` (create)
+  - `documentation/docs/diagrams/pipeline_flow.mmd` (create)
+  - `documentation/docs/diagrams/pipeline_flow.png` (create)
+  - `documentation/docs/diagrams/voice_and_refinement.mmd` (create)
+  - `documentation/docs/diagrams/voice_and_refinement.png` (create)
+- **Context & Requirements:**
+  - Create dedicated architecture and workflow diagrams inside `documentation/docs/diagrams/` with both valid Mermaid (`.mmd`) source files and crisp, high-resolution `.png` diagrams (rendered via `@mermaid-js/mermaid-cli` or a clean Python `Pillow` / SVG-to-PNG diagram script so they work offline in GitHub, PDFs, and pitch slides):
+    1. `system_architecture`: Mobile-first React/Vite client, FastAPI backend, Two-Tier Gemini + Nebius failover router, Gradium STT/TTS, Tavily regulatory grounding, ClickHouse + local JSONL telemetry, and Aikido security boundaries.
+    2. `pipeline_flow`: Stage 1 (`ConditionalAction` Checklist Graph) -> Stage A (Parallel Pixel-Only Vision & Quality Gate) + Stage B (Chronological Transcript/Voice Extractor) -> Stage C (Cross-Modal Conflict & Hazard Synthesis + Tavily) -> Output `VisitSession`.
+    3. `voice_and_refinement`: Sequence flow of consultant on-site Gradium voice note / spoken field edit + human conflict resolution -> incremental re-evaluation -> Gradium streaming TTS gap briefing.
+- **Acceptance Criteria:**
+  - [ ] All three `.mmd` files use valid supported Mermaid syntax (`flowchart` / `sequenceDiagram`) with quoted special-character labels.
+  - [ ] All three `.png` files exist in `documentation/docs/diagrams/`, have valid PNG headers (`\x89PNG`), non-zero dimensions (`>= 1200px` wide), and match their `.mmd` counterparts.
+- **Verification Command:** `python -c "from pathlib import Path; names=['system_architecture','pipeline_flow','voice_and_refinement']; assert all((Path('documentation/docs/diagrams')/f'{n}.mmd').is_file() and (Path('documentation/docs/diagrams')/f'{n}.png').read_bytes()[:4]==b'\x89PNG' for n in names); print('Diagrams verified')"`
+
+### [M4-04] Write Open-Source Root `README.md` & Specialized Jury Documentation Folders
+- **Status:** `TODO`
+- **Execution Mode:** `PARALLEL`
+- **Depends On:** `M1-03, M3-04, M4-01, M4-03`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **GitHub:** `#19`
 - **Target Files:**
   - `README.md` (modify)
-  - `documentation/docs/ARCHITECTURE_AND_PIPELINE.md` (create)
-  - `documentation/docs/APIS_AND_INTEGRATIONS.md` (create)
-  - `documentation/docs/EVALUATION_AND_PITCH.md` (create)
+  - `documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md` (create)
+  - `documentation/docs/api/APIS_AND_INTEGRATIONS.md` (create)
+  - `documentation/docs/evaluation/EVALUATION_AND_SECURITY.md` (create)
+  - `documentation/docs/pitch/DEMO_AND_PITCH.md` (create)
 - **Context & Requirements:**
   - Author a comprehensive, publication-grade open-source root `README.md` tailored for the Big Berlin Hack 2026 jury covering:
-    1. Problem, business impact for installers/consultants/planners, and Repilot overview.
-    2. System architecture & Mermaid diagrams of the multi-stage pipeline (Stage 1 Conditional Graph -> Stage A Vision/Quality -> Stage B Chronological Transcript/Voice -> Stage C Cross-Modal Conflict/Hazard Synthesis + Tavily -> Gradium Voice Copilot & ClickHouse Telemetry).
-    3. Complete step-by-step setup & installation instructions (local Python + Node/Vite, Docker Compose, `.env` configuration with safe placeholders, running backend & frontend tests).
-    4. Full table & documentation of **all APIs, frameworks, AI models, and partner tools used** (Google DeepMind Gemini fast/reasoning tiers, Nebius Token Factory NVIDIA VLM/LLM failover, Gradium STT/TTS, Tavily Search, ClickHouse analytics, Aikido security hardening, FastAPI, Pydantic v2, React 19, Vite 6, TypeScript, Tailwind CSS v4).
-    5. 5-minute live demo walkthrough & known limitations.
-  - Create thorough technical jury docs in `documentation/docs/`:
-    - `ARCHITECTURE_AND_PIPELINE.md`: Exact JSON schemas, `ConditionalAction` evaluation rules, prompt/stage boundaries, chronological contradiction resolution, domain hazard rules, and honest failure-mode analysis.
-    - `APIS_AND_INTEGRATIONS.md`: Full `/api/v1/*` endpoint specifications (methods, request/response examples, error codes, rate limits) + partner integration contracts & graceful degradation matrix.
-    - `EVALUATION_AND_PITCH.md`: Synthetic benchmark design, ground-truth scoring formulas, ClickHouse table schemas, Aikido security checklist & scan report section, and slide-by-slide pitch deck outline.
+    1. Project explanation, installer/consultant/planner problem statement, and business value.
+    2. Embedded Mermaid diagrams and links/embeds to `documentation/docs/diagrams/*.png` illustrating the system architecture and 4-stage pipeline.
+    3. Complete step-by-step setup & installation instructions (Python `backend/` + Node/Vite `frontend/`, Docker Compose, `.env.example` -> `.env` setup with safe placeholders, running linters, unit tests, and benchmarks).
+    4. Full catalog & documentation of **all APIs, frameworks, AI models, and partner tools used** (Google DeepMind Gemini fast/reasoning tiers, Nebius Token Factory NVIDIA VLM/LLM failover, Gradium STT/TTS, Tavily Search, ClickHouse analytics, Aikido security hardening, FastAPI, Pydantic v2, SlowAPI, React 19, Vite 6, TypeScript, Tailwind CSS v4).
+    5. Navigation index into the specialized `documentation/docs/` folders and 5-minute demo summary.
+  - Populate the specialized `documentation/docs/` subfolders (each embedding relevant Mermaid flows and linking `../diagrams/*.png`):
+    - `architecture/ARCHITECTURE_AND_PIPELINE.md`: Exact JSON schemas, `ConditionalAction` evaluation rules, stage boundaries, chronological contradiction resolution, domain hazard rules, and honest failure-mode analysis.
+    - `api/APIS_AND_INTEGRATIONS.md`: Full `/api/v1/*` REST specifications (methods, payloads, error codes, rate limits) + external partner SDK contracts & graceful fallback matrix.
+    - `evaluation/EVALUATION_AND_SECURITY.md`: Synthetic benchmark design, ground-truth scoring formulas, ClickHouse table schemas, and Aikido security posture & scan verification guide.
+    - `pitch/DEMO_AND_PITCH.md`: Step-by-step 5-minute live demo script and slide-by-slide pitch deck outline.
 - **Acceptance Criteria:**
-  - [ ] Root `README.md` and all three `documentation/docs/*.md` files exist, contain zero placeholder `TODO` markers or hardcoded secrets, and every referenced file path, CLI command, and `/api/v1` route matches the actual codebase and `.factory/TECH_STACK.md`.
-  - [ ] Zero references to temporary planning notes or legacy `"REST API Template"` / `"example_router"` wording appear anywhere in the documentation.
-- **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/APIS_AND_INTEGRATIONS.md','documentation/docs/EVALUATION_AND_PITCH.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('Docs verified')"`
+  - [ ] Root `README.md` and all four specialized `documentation/docs/<topic>/*.md` files exist, embed Mermaid diagrams and valid relative links to `documentation/docs/diagrams/*.png`, and contain zero `TODO` placeholders or hardcoded secrets.
+  - [ ] Zero references to temporary planning notes or legacy `"REST API Template"` / `"example_router"` wording appear anywhere in the documentation, and all CLI commands match `.factory/TECH_STACK.md`.
+- **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/api/APIS_AND_INTEGRATIONS.md','documentation/docs/evaluation/EVALUATION_AND_SECURITY.md','documentation/docs/pitch/DEMO_AND_PITCH.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('Specialized docs verified')"`

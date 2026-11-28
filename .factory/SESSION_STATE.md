@@ -1,11 +1,11 @@
 # Orchestrator Session State
 
 ## Current Status
-- **Phase:** `PLANNING`
-- **Active Milestone:** `None`
+- **Phase:** `EXECUTING`
+- **Active Milestone:** `Milestone 1: Foundation, Template De-Branding, CI & Core Contracts`
 - **Base Branch:** `main`
-- **GitHub Mirror:** `PENDING (gh CLI v2.105.0 configured in MCPS.md; mirrors once BACKLOG.md is approved)`
-- **Last Updated:** `2026-11-28 14:55`
+- **GitHub Mirror:** `ON (Rouxxel/repilot Milestones #1-#4, Issues #1-#19)`
+- **Last Updated:** `2026-11-28 15:17`
 
 ## In-Flight Worktrees & Subagents
 <!-- factory:sessions:start -->
@@ -28,4 +28,4 @@
 - *(None yet — the Orchestrator appends an entry per `closeout-milestone.md` when each milestone finishes)*
 
 ## Next Action on Resume
-- Get user approval on `.factory/BACKLOG.md`, mirror the 4 Milestones and 18 Issues to GitHub via `gh` CLI (`workflow-rules.md` §8), reload Antigravity if `factory_session_list` is not yet active in the current session, and enter **Orchestrator Mode** (`.factory/skills/orchestrator.md`) starting with `M1-01`.
+- Dispatch `M1-01` (`SERIAL`), review its PR (`backend/` rename + `.env.example` + Redis/template scrub), notify user once `.env.example` lands, merge, and proceed to `M1-02`.

@@ -11,10 +11,22 @@ repilot/
 ├── README.md                                      # Open-source overview, setup/install steps, APIs/frameworks/tools catalog & demo guide
 ├── documentation/
 │   ├── challenge/                                 # Read-only Reonic prompt, PDF, side_challenges.md, images1/ (48 JPEGs), image_jsons/
-│   └── docs/
-│       ├── ARCHITECTURE_AND_PIPELINE.md           # Jury deep-dive: multi-stage pipeline, ConditionalAction engine, routing & failure modes
-│       ├── APIS_AND_INTEGRATIONS.md               # Complete /api/v1 REST reference & external partner SDK/tool documentation
-│       └── EVALUATION_AND_PITCH.md                # Synthetic benchmark methodology, ClickHouse schema, Aikido posture & 5-min pitch outline
+│   └── docs/                                      # Organized into specialized topic folders for jury evaluation
+│       ├── architecture/
+│       │   └── ARCHITECTURE_AND_PIPELINE.md       # Deep-dive: multi-stage pipeline, ConditionalAction engine, routing & failure modes
+│       ├── api/
+│       │   └── APIS_AND_INTEGRATIONS.md           # Complete /api/v1 REST reference & external partner SDK/framework/tool catalog
+│       ├── evaluation/
+│       │   └── EVALUATION_AND_SECURITY.md         # Synthetic benchmark methodology, ClickHouse schema & Aikido security posture
+│       ├── pitch/
+│       │   └── DEMO_AND_PITCH.md                  # 5-minute demo walkthrough & slide-by-slide pitch deck structure
+│       └── diagrams/
+│           ├── system_architecture.mmd            # Mermaid source: end-to-end system & partner integrations
+│           ├── system_architecture.png            # Rendered high-DPI PNG flow diagram
+│           ├── pipeline_flow.mmd                  # Mermaid source: 4-stage vision, transcript, synthesis & refinement loop
+│           ├── pipeline_flow.png                  # Rendered high-DPI PNG flow diagram
+│           ├── voice_and_refinement.mmd           # Mermaid source: Gradium voice copilot & human-in-the-loop sequence
+│           └── voice_and_refinement.png           # Rendered high-DPI PNG flow diagram
 ├── backend/                                       # Renamed & de-templated from python_rest_api_template/ (zero template/example remnants)
 │   ├── main.py                                    # FastAPI app entry, CORS, SlowAPI limiter, router registration, lifespan
 │   ├── requirements.txt                           # UTF-8 pinned runtime + test/lint dependencies
