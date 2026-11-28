@@ -11,6 +11,9 @@
   --color-eco-wash: #d5eae3;
   --color-eco-header: #dceee8;
   --color-eco-inner: #f1f7f5;
+  --color-eco-navy: #0b2545;
+  --color-eco-navy-soft: #133b5c;
+  --color-eco-navy-tint: #e6eef5;
   --color-eco-teal: #0d9488;
   --color-eco-teal-hover: #0f766e;
   --color-eco-sky: #0284c7;
@@ -148,4 +151,127 @@
 
 .animate-highlight-pulse {
   animation: repilot-highlight-pulse 1.4s ease-out 2;
+}
+
+/* ==========================================================================
+   Dark Mode — Deep Petrol Slate + Luminous Frutiger Eco Teal
+   ========================================================================== */
+html.dark {
+  color-scheme: dark;
+  --eco-canvas: #09131c;
+  --eco-wash: #0e1d2a;
+  --eco-header: #162d3f;
+  --eco-inner: #0d1a26;
+  --eco-border: #29495b;
+  --eco-border-soft: #213c4d;
+  --eco-ink: #f1f5f9;
+  --eco-ink-muted: #94a3b8;
+  background-color: #09131c;
+}
+
+html.dark body,
+html.dark .bg-eco-canvas-wash {
+  background: linear-gradient(180deg, #0d1e2e 0%, #09131c 280px, #09131c 100%) !important;
+  color: #f1f5f9;
+}
+
+html.dark .eco-card,
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85,
+html.dark .bg-white\/80 {
+  background-color: #10202e !important;
+  color: #f1f5f9;
+}
+
+html.dark .eco-glass {
+  background-color: rgba(11, 27, 42, 0.92) !important;
+}
+
+html.dark .eco-card-header,
+html.dark .bg-\[\#DCEEE8\],
+html.dark .bg-\[\#EBF8F5\],
+html.dark .bg-\[\#EBF8F5\]\/85 {
+  background-color: #162d3f !important;
+  color: #e2e8f0;
+}
+
+html.dark .eco-card-inner,
+html.dark .bg-\[\#F1F7F5\],
+html.dark .bg-\[\#F4FBF9\],
+html.dark .bg-\[\#F4FBF9\]\/90,
+html.dark .bg-\[\#F4FBF9\]\/60,
+html.dark .bg-slate-50 {
+  background-color: #0d1a26 !important;
+  color: #e2e8f0;
+}
+
+html.dark .bg-\[\#E4F0EC\]\/95 {
+  background-color: rgba(13, 26, 38, 0.96) !important;
+}
+
+html.dark .bg-\[\#CCFBF1\],
+html.dark .bg-\[\#CCFBF1\]\/80,
+html.dark .bg-\[\#CCFBF1\]\/70,
+html.dark .bg-\[\#E6F8F3\]\/95 {
+  background-color: rgba(13, 148, 136, 0.22) !important;
+  color: #5eead4 !important;
+}
+
+html.dark .bg-\[\#FEF2F2\],
+html.dark .bg-\[\#FEF2F2\]\/95 {
+  background-color: rgba(220, 38, 38, 0.2) !important;
+  color: #fca5a5 !important;
+}
+
+html.dark .bg-\[\#EEF2FF\] {
+  background-color: rgba(79, 70, 229, 0.22) !important;
+  color: #c7d2fe !important;
+}
+
+html.dark .bg-\[\#FFFBEB\]\/95,
+html.dark .bg-amber-50 {
+  background-color: rgba(217, 119, 6, 0.2) !important;
+  color: #fcd34d !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(2, 132, 199, 0.2) !important;
+  color: #7dd3fc !important;
+}
+
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#0F3D38\],
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-\[\#334155\],
+html.dark .text-\[\#475569\],
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-\[\#0F766E\] {
+  color: #5eead4 !important;
+}
+
+html.dark .border-\[\#D8EAE6\],
+html.dark .border-\[\#C8E2DC\],
+html.dark .border-\[\#B5D2C9\],
+html.dark .border-\[\#C7DFD7\],
+html.dark .border-\[\#9EC4B8\],
+html.dark .border-slate-200 {
+  border-color: #29495b !important;
+}
+
+html.dark input,
+html.dark textarea,
+html.dark select {
+  background-color: #0b1722 !important;
+  color: #f1f5f9 !important;
+  border-color: #2d5266 !important;
 }
