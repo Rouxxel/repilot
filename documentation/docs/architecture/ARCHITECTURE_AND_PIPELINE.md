@@ -1,6 +1,6 @@
 # Architecture & Multi-Stage Pipeline Deep Dive
 
-This document explains the internal architecture of **Repilot (Reonic Site Visit Copilot)**: the 6-Pillar German residential energy domain taxonomy, the canonical Reonic `Checklist` and `VisitSession` data contracts, deterministic `ConditionalAction` visibility parity, the 4-stage multimodal extraction and conflict-synthesis pipeline, two-tier Gemini + Nebius failover routing, and explicit system boundaries.
+This document explains the internal architecture of **Repilot — AI Site Visit Copilot** (an independent Big Berlin Hack 2026 prototype deeply aligned with residential energy installer workflows and Reonic's `checklist.types.ts` schema): the 6-Pillar German residential energy domain taxonomy, the canonical `Checklist` and `VisitSession` data contracts, deterministic `ConditionalAction` visibility parity, the 4-stage multimodal extraction and conflict-synthesis pipeline, two-tier Gemini + Nebius failover routing, client-side interoperability & cellar offline-queue resilience, past inspections lifecycle, and explicit system boundaries.
 
 ---
 
@@ -231,7 +231,23 @@ When Gemini returns a rate-limit (`429`), timeout, or `5xx` error—or when `GEM
 
 ---
 
-## 6. Honest Failure Modes & System Boundaries
+## 6. Client-Side Interoperability, Resilience & Persistence Lifecycle
+
+### Client-Side Interoperability & Resilience
+
+- **Pre-Proposal Technical Readiness Gate (`frontend/src/utils/checklistExport.ts`):** Deterministically evaluates every visible `ItemResult` and unresolved `FlagItem` via `computeReadinessGate(visit)` into three clear states—`Blocked for Proposal` (any unresolved high-severity flag or `conflict` item), `Needs Evidence` (no blockers, but `missing` or `needs_human` items remain), or `Ready for Quote`—alongside a live readiness percentage and estimated planning minutes saved.
+- **Generic Export Checklist JSON (`frontend/src/utils/checklistExport.ts`):** Packages the populated checklist tree, full `ItemResult` evidence map, unresolved flags, and readiness gate summary into a versioned (`schemaVersion: "1.0.0"`), interoperable JSON download triggered via 1-click **Export Checklist JSON** for handoff into any downstream proposal or ERP system.
+- **Global Installer Template Zero-Hardcode Support:** Because Stage 1 (`checklist_engine.py`) and the frontend (`conditionalEngine.ts`) operate strictly on arbitrary `checklist.types.ts` graphs, consultants can switch in 1 click between the DACH residential default, **LATAM Solar + Wallbox**, and **Commercial PV + BESS** templates without changing backend prompts or UI code.
+- **Cellar Offline-Queue Resilience (`frontend/src/utils/offlineQueue.ts`):** Cellars and mechanical rooms frequently lose cellular connectivity. When `navigator.onLine` is `false` (or a network upload fails), rear-camera photos (`capture="environment"`) and consultant voice notes are buffered locally in the **Cellar Offline-Queue** and automatically flushed to `/api/v1/visits/{id}/photos` and `/api/v1/visits/{id}/voice-note` as soon as connectivity returns.
+
+### Past Inspections Persistence & Cleanup (`VisitStore`)
+
+- **Listing & Reopening (`GET /api/v1/visits`, `GET /api/v1/visits/{visit_id}`):** `VisitStore` persists every `VisitSession` atomically as JSON via `secure_file_io.py`, powering the dedicated **Past Inspections** screen with search, readiness/flag counts, and 1-click session reopen.
+- **Safe Deletion (`DELETE /api/v1/visits/{visit_id}`):** Removes the persisted visit JSON record and cleans up any path-confined uploaded photo directory for that visit, returning `200 OK` (`{"deleted": true, "visitId": "..."}`) or `404 Not Found` if the visit does not exist.
+
+---
+
+## 7. Honest Failure Modes & System Boundaries
 
 Production engineering requires naming what the AI **cannot** and **must not** do:
 
