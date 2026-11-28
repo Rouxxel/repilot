@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import threading
 from pathlib import Path
 from typing import Optional
@@ -12,6 +13,7 @@ from src.utils import secure_file_io
 
 BACKEND_DIR = Path(__file__).resolve().parents[3]
 DEFAULT_VISIT_STORE_DIR = BACKEND_DIR / "data" / "store" / "visits"
+DEFAULT_UPLOADS_DIR = BACKEND_DIR / "data" / "uploads"
 SAFE_VISIT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
@@ -91,17 +93,34 @@ class VisitStore:
         )
         return sessions
 
-    def delete(self, visit_id: str) -> bool:
-        """Delete a persisted visit JSON file if it exists, returning True when removed."""
+    def delete_visit(self, visit_id: str, uploads_dir: Optional[Path] = None) -> bool:
+        """Delete a persisted visit JSON file and its uploaded photo directory if present."""
         target_path = self._resolve_visit_path(visit_id)
         allowed_root = secure_file_io.get_allowed_root()
         if allowed_root is not None and not target_path.is_relative_to(allowed_root):
             raise ValueError(f"Path security check failed for visit {visit_id!r}.")
+
+        resolved_uploads_root = (
+            Path(uploads_dir) if uploads_dir is not None else DEFAULT_UPLOADS_DIR
+        ).resolve()
+        visit_upload_dir = (resolved_uploads_root / visit_id).resolve()
+
         with self._lock:
             if not target_path.is_file():
                 return False
             target_path.unlink()
+            if (
+                visit_upload_dir.parent == resolved_uploads_root
+                and visit_upload_dir.is_relative_to(resolved_uploads_root)
+                and (allowed_root is None or visit_upload_dir.is_relative_to(allowed_root))
+                and visit_upload_dir.is_dir()
+            ):
+                shutil.rmtree(visit_upload_dir, ignore_errors=True)
             return True
+
+    def delete(self, visit_id: str) -> bool:
+        """Alias for ``delete_visit`` preserving backwards compatibility."""
+        return self.delete_visit(visit_id)
 
 
 visit_store = VisitStore()

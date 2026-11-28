@@ -117,6 +117,7 @@ export default function VisitSetupPanel({
   const [checklistError, setChecklistError] = useState<string | null>(null);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const transcriptInputRef = useRef<HTMLInputElement | null>(null);
   const checklistInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -417,16 +418,38 @@ export default function VisitSetupPanel({
                 JPEG, PNG, or WEBP — filenames are ignored during pixel-only
                 classification
               </p>
-              <input
-                ref={photoInputRef}
-                id="visit-photos-input"
-                type="file"
-                accept="image/*"
-                multiple
-                disabled={isAnalyzing}
-                onChange={handlePhotoChange}
-                className="mt-3 block w-full max-w-xs cursor-pointer text-xs text-[#475569] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0D9488] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
-              />
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
+                <input
+                  ref={cameraInputRef}
+                  id="visit-camera-input"
+                  data-testid="visit-camera-input"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  disabled={isAnalyzing}
+                  onChange={handlePhotoChange}
+                  className="sr-only"
+                />
+                <button
+                  type="button"
+                  disabled={isAnalyzing}
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <Camera className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
+                  Take Photo (Camera)
+                </button>
+                <input
+                  ref={photoInputRef}
+                  id="visit-photos-input"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={isAnalyzing}
+                  onChange={handlePhotoChange}
+                  className="block w-full max-w-xs cursor-pointer text-xs text-[#475569] file:mr-3 file:rounded-lg file:border-0 file:bg-[#0284C7] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </div>
             </div>
 
             {files.length > 0 && (

@@ -16,11 +16,14 @@ import {
   CheckCircle2,
   ClipboardCheck,
   FolderPlus,
+  History,
   Loader2,
   Mail,
   Mic,
+  Monitor,
   RefreshCw,
   ShieldAlert,
+  Smartphone,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -28,10 +31,13 @@ import {
   API_BASE_URL,
   analyzeVisit,
   createVisit,
+  deleteVisit,
   fetchHealth,
   fetchPresets,
   generateFollowupDraft,
+  getVisit,
   ingestFollowupMessage,
+  listVisits,
   patchVisitItem,
   submitVoiceNote,
   uploadPhotos,
@@ -42,6 +48,7 @@ import type { ImageSlotTarget } from './components/checklist/ImageSlotDropzone';
 import type { ItemUpdateOptions } from './components/checklist/ItemCard';
 import EvalDashboard from './components/evals/EvalDashboard';
 import FollowupDrawer from './components/followup/FollowupDrawer';
+import PastInspectionsView from './components/history/PastInspectionsView';
 import EvidenceModal from './components/inspector/EvidenceModal';
 import FlagsAndEvidenceSidebar from './components/inspector/FlagsAndEvidenceSidebar';
 import PipelineTracePanel from './components/inspector/PipelineTracePanel';
@@ -61,7 +68,7 @@ import type {
   VoiceNoteResponse,
 } from './types/visit.types';
 
-type WorkspaceTab = 'visit' | 'trace' | 'evals';
+type WorkspaceTab = 'visit' | 'history' | 'trace' | 'evals';
 
 const SUPPORTED_STAGE_TYPES: readonly ChecklistParentType[] = [
   'h360Request',
@@ -114,6 +121,10 @@ export default function App() {
 
   // Active visit & setup flow state
   const [visit, setVisit] = useState<VisitSession | null>(null);
+  const [savedVisits, setSavedVisits] = useState<VisitSession[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
+  const [isMobileFieldMode, setIsMobileFieldMode] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isUploadingQuickPhoto, setIsUploadingQuickPhoto] = useState(false);
@@ -136,15 +147,29 @@ export default function App() {
   const [isIngestingFollowup, setIsIngestingFollowup] = useState(false);
 
   const quickPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const quickCameraInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Bootstrap health & presets gracefully on mount
+  const refreshSavedVisits = useCallback(async () => {
+    setIsLoadingHistory(true);
+    try {
+      const visitsList = await listVisits();
+      setSavedVisits(visitsList);
+    } catch {
+      // Keep existing list if backend is temporarily unreachable.
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, []);
+
+  // Bootstrap health, presets, and saved visits gracefully on mount
   useEffect(() => {
     let cancelled = false;
 
     const bootstrap = async () => {
-      const [healthResult, presetsResult] = await Promise.allSettled([
+      const [healthResult, presetsResult, visitsResult] = await Promise.allSettled([
         fetchHealth(),
         fetchPresets(),
+        listVisits(),
       ]);
 
       if (cancelled) {
@@ -161,6 +186,10 @@ export default function App() {
 
       if (presetsResult.status === 'fulfilled') {
         setPresets(presetsResult.value);
+      }
+
+      if (visitsResult.status === 'fulfilled') {
+        setSavedVisits(visitsResult.value);
       }
     };
 
@@ -256,6 +285,7 @@ export default function App() {
         setShowSetup(false);
         setActiveTab('visit');
         resetVisitOverlays();
+        void refreshSavedVisits();
       } catch (err) {
         setErrorMessage(
           formatError(err, 'Failed to load and analyze the selected preset.'),
@@ -264,7 +294,7 @@ export default function App() {
         setIsAnalyzing(false);
       }
     },
-    [resetVisitOverlays],
+    [refreshSavedVisits, resetVisitOverlays],
   );
 
   const handleCreateAndAnalyze = useCallback(
@@ -287,6 +317,7 @@ export default function App() {
         setShowSetup(false);
         setActiveTab('visit');
         resetVisitOverlays();
+        void refreshSavedVisits();
       } catch (err) {
         setErrorMessage(
           formatError(err, 'Failed to create and analyze the custom site visit.'),
@@ -295,7 +326,7 @@ export default function App() {
         setIsAnalyzing(false);
       }
     },
-    [resetVisitOverlays],
+    [refreshSavedVisits, resetVisitOverlays],
   );
 
   const handleReanalyzeVisit = useCallback(async () => {
@@ -307,12 +338,59 @@ export default function App() {
     try {
       const analyzed = await analyzeVisit(visit.visitId);
       setVisit(analyzed);
+      void refreshSavedVisits();
     } catch (err) {
       setErrorMessage(formatError(err, 'Failed to re-run site visit analysis.'));
     } finally {
       setIsAnalyzing(false);
     }
-  }, [visit, isAnalyzing]);
+  }, [visit, isAnalyzing, refreshSavedVisits]);
+
+  const handleOpenSavedVisit = useCallback(
+    async (visitId: string) => {
+      setErrorMessage(null);
+      try {
+        const loaded = await getVisit(visitId);
+        setVisit(loaded);
+        setShowSetup(false);
+        setActiveTab('visit');
+        resetVisitOverlays();
+      } catch (err) {
+        const cached = savedVisits.find((item) => item.visitId === visitId);
+        if (cached) {
+          setVisit(cached);
+          setShowSetup(false);
+          setActiveTab('visit');
+          resetVisitOverlays();
+        } else {
+          setErrorMessage(formatError(err, `Failed to load inspection ${visitId}.`));
+        }
+      }
+    },
+    [resetVisitOverlays, savedVisits],
+  );
+
+  const handleDeleteSavedVisit = useCallback(
+    async (visitId: string) => {
+      setErrorMessage(null);
+      setDeletingVisitId(visitId);
+      try {
+        await deleteVisit(visitId);
+        setSavedVisits((prev) => prev.filter((item) => item.visitId !== visitId));
+        if (visit?.visitId === visitId) {
+          setVisit(null);
+          setShowSetup(false);
+          resetVisitOverlays();
+        }
+        void refreshSavedVisits();
+      } catch (err) {
+        setErrorMessage(formatError(err, `Failed to delete inspection ${visitId}.`));
+      } finally {
+        setDeletingVisitId(null);
+      }
+    },
+    [refreshSavedVisits, resetVisitOverlays, visit],
+  );
 
   const handleUpdateItem = useCallback(
     async (itemId: string, value: ItemValue, options?: ItemUpdateOptions) => {
@@ -430,6 +508,15 @@ export default function App() {
       return;
     }
     quickPhotoInputRef.current?.click();
+  }, [visit]);
+
+  const triggerQuickCameraCapture = useCallback(() => {
+    if (!visit) {
+      setActiveTab('visit');
+      setShowSetup(true);
+      return;
+    }
+    quickCameraInputRef.current?.click();
   }, [visit]);
 
   const handleInspectEvidence = useCallback((evidence: EvidenceRef) => {
@@ -553,7 +640,7 @@ export default function App() {
 
   return (
     <div className="min-h-dvh flex flex-col bg-eco-canvas-wash text-[#0F172A]">
-      {/* Hidden Quick Photo Input for Mobile & Desktop "Add Photo" */}
+      {/* Hidden Quick Photo & Rear-Camera Inputs for Mobile & Desktop */}
       <input
         ref={quickPhotoInputRef}
         type="file"
@@ -561,6 +648,16 @@ export default function App() {
         multiple
         onChange={(e) => void handleQuickPhotoChange(e)}
         aria-label="Quick add site photos"
+        className="sr-only"
+      />
+      <input
+        ref={quickCameraInputRef}
+        data-testid="quick-camera-input"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={(e) => void handleQuickPhotoChange(e)}
+        aria-label="Capture site photo with rear camera"
         className="sr-only"
       />
 
@@ -621,51 +718,102 @@ export default function App() {
             )}
           </div>
 
-          {/* Desktop Workspace Mode Switcher */}
-          <nav
-            aria-label="Primary workspace views"
-            className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
-          >
+          {/* Desktop Workspace Mode Switcher & Mobile Field Mode Toggle */}
+          <div className="flex items-center gap-2">
+            <nav
+              aria-label="Primary workspace views"
+              className="hidden md:flex items-center gap-1 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/85 p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setActiveTab('visit')}
+                aria-current={activeTab === 'visit' ? 'page' : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'visit'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+                }`}
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Visit Workspace
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('history')}
+                aria-current={activeTab === 'history' ? 'page' : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'history'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+                }`}
+              >
+                <History className="h-3.5 w-3.5" />
+                <span>Past Inspections</span>
+                {savedVisits.length > 0 && (
+                  <span
+                    data-testid="nav-history-count-badge"
+                    className={`inline-flex min-w-4 items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                      activeTab === 'history'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-[#CCFBF1] text-[#0F766E]'
+                    }`}
+                  >
+                    {savedVisits.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('trace')}
+                aria-current={activeTab === 'trace' ? 'page' : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'trace'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+                }`}
+              >
+                <Activity className="h-3.5 w-3.5" />
+                Pipeline Trace
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('evals')}
+                aria-current={activeTab === 'evals' ? 'page' : undefined}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  activeTab === 'evals'
+                    ? 'bg-[#0D9488] text-white shadow-xs'
+                    : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+                }`}
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                Evals &amp; Telemetry
+              </button>
+            </nav>
+
             <button
               type="button"
-              onClick={() => setActiveTab('visit')}
-              aria-current={activeTab === 'visit' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'visit'
-                  ? 'bg-[#0D9488] text-white shadow-xs'
-                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
+              data-testid="mobile-field-mode-toggle"
+              aria-pressed={isMobileFieldMode}
+              onClick={() => setIsMobileFieldMode((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 rounded-xl border-[1.5px] px-3 py-1.5 text-xs font-semibold transition ${
+                isMobileFieldMode
+                  ? 'border-[#0D9488] bg-[#0D9488] text-white shadow-xs hover:bg-[#0F766E]'
+                  : 'border-[#C8E2DC] bg-white/90 text-[#0F172A] hover:border-[#0D9488] hover:text-[#0F766E]'
               }`}
             >
-              <ClipboardCheck className="h-3.5 w-3.5" />
-              Visit Workspace
+              {isMobileFieldMode ? (
+                <>
+                  <Monitor className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
+                  <span>Desktop Mode</span>
+                </>
+              ) : (
+                <>
+                  <Smartphone className="h-3.5 w-3.5 text-[#0D9488]" aria-hidden="true" />
+                  <span>Mobile Field Mode</span>
+                </>
+              )}
             </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('trace')}
-              aria-current={activeTab === 'trace' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'trace'
-                  ? 'bg-[#0D9488] text-white shadow-xs'
-                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
-              }`}
-            >
-              <Activity className="h-3.5 w-3.5" />
-              Pipeline Trace
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('evals')}
-              aria-current={activeTab === 'evals' ? 'page' : undefined}
-              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-                activeTab === 'evals'
-                  ? 'bg-[#0D9488] text-white shadow-xs'
-                  : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
-              }`}
-            >
-              <BarChart3 className="h-3.5 w-3.5" />
-              Evals &amp; Telemetry
-            </button>
-          </nav>
+          </div>
         </div>
 
         {/* Active Visit Status & Quick Actions Sub-Header (Frosted Eco-Glass Strip) */}
@@ -758,8 +906,44 @@ export default function App() {
         )}
       </header>
 
-      {/* Main Responsive Container (Mobile Stack -> Desktop Fixed Collapsible Inspector) */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 lg:py-6 mb-safe-nav lg:pb-8">
+      {/* Main Responsive Container (or Centered On-Site Mobile Field Mode Frame) */}
+      <div
+        data-testid={isMobileFieldMode ? 'mobile-field-mode-frame' : undefined}
+        className={
+          isMobileFieldMode
+            ? 'my-4 w-full max-w-[430px] mx-auto shadow-xl border-[1.5px] border-[#C8E2DC] rounded-3xl bg-[#F4FBF9] overflow-hidden relative min-h-[760px] pb-24 flex flex-col'
+            : 'flex flex-1 flex-col'
+        }
+      >
+        {isMobileFieldMode && (
+          <div
+            data-testid="mobile-field-mode-banner"
+            className="flex items-center justify-between gap-2 border-b border-[#0D9488]/25 bg-gradient-to-r from-[#0F766E] to-[#0D9488] px-3.5 py-2 text-white"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Smartphone className="h-3.5 w-3.5 shrink-0 text-[#CCFBF1]" aria-hidden="true" />
+              <span className="truncate text-[11px] font-semibold">
+                On-Site Mobile Mode
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsMobileFieldMode(false)}
+              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-semibold text-white transition hover:bg-white/25"
+            >
+              <Monitor className="h-3 w-3" aria-hidden="true" />
+              Desktop Planner Mode
+            </button>
+          </div>
+        )}
+
+        <main
+          className={
+            isMobileFieldMode
+              ? 'w-full flex-1 px-3 py-3'
+              : 'mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 lg:py-6 mb-safe-nav lg:pb-8'
+          }
+        >
         {/* Global Error Banner */}
         {errorMessage && (
           <div
@@ -793,7 +977,7 @@ export default function App() {
             <section
               aria-labelledby="checklist-workspace-heading"
               className={`space-y-5 transition-[padding] duration-200 ${
-                isFlagsDesktopExpanded
+                !isMobileFieldMode && isFlagsDesktopExpanded
                   ? 'lg:pr-[404px] xl:pr-[434px]'
                   : 'lg:pr-0'
               }`}
@@ -891,8 +1075,25 @@ export default function App() {
               onToggleDesktopExpanded={() =>
                 setIsFlagsDesktopExpanded((prev) => !prev)
               }
+              forceMobileMode={isMobileFieldMode}
             />
           </div>
+        )}
+
+        {activeTab === 'history' && (
+          <PastInspectionsView
+            visits={savedVisits}
+            activeVisitId={visit?.visitId ?? null}
+            isLoading={isLoadingHistory}
+            deletingVisitId={deletingVisitId}
+            onOpenVisit={handleOpenSavedVisit}
+            onDeleteVisit={handleDeleteSavedVisit}
+            onRefresh={refreshSavedVisits}
+            onStartNewInspection={() => {
+              setActiveTab('visit');
+              setShowSetup(true);
+            }}
+          />
         )}
 
         {activeTab === 'trace' && (
@@ -909,61 +1110,19 @@ export default function App() {
         )}
       </main>
 
-      {/* Voice Copilot Slide-Up / Modal Overlay */}
-      {isVoiceOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Voice Copilot"
-          data-testid="voice-copilot-overlay"
-          className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6"
-        >
-          <div
-            aria-hidden="true"
-            onClick={() => setIsVoiceOpen(false)}
-            className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
-          />
-          <div className="relative z-10 w-full max-w-lg">
-            <VoiceCopilotWidget
-              isOpen={isVoiceOpen}
-              onClose={() => setIsVoiceOpen(false)}
-              isSubmitting={isSubmittingVoice}
-              lastResponse={lastVoiceResponse}
-              onSubmitVoiceNote={handleSubmitVoiceNote}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Homeowner Follow-Up & Reply Ingest Drawer */}
-      <FollowupDrawer
-        isOpen={isFollowupOpen}
-        onClose={() => setIsFollowupOpen(false)}
-        draft={followupDraft}
-        isGenerating={isGeneratingFollowup}
-        isIngesting={isIngestingFollowup}
-        onGenerateDraft={handleGenerateFollowupDraft}
-        onIngestMessage={handleIngestFollowupMessage}
-      />
-
-      {/* Multimodal Evidence Inspector Modal */}
-      <EvidenceModal
-        isOpen={activeEvidence !== null}
-        onClose={() => setActiveEvidence(null)}
-        activeEvidence={activeEvidence}
-        photos={photosWithResolvedUrls}
-        transcript={visit?.transcript ?? null}
-      />
-
-      {/* Thumb-Friendly Mobile Bottom Navigation & Field Action Bar (< lg) */}
+      {/* Thumb-Friendly Mobile Bottom Navigation & Field Action Bar (< lg or Mobile Field Mode) */}
       <nav
         aria-label="Mobile field actions"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#C8E2DC] bg-white/85 backdrop-blur-md shadow-[0_-4px_16px_-6px_rgba(13,148,136,0.14)] pb-safe lg:hidden"
+        className={
+          isMobileFieldMode
+            ? 'absolute inset-x-0 bottom-0 z-30 border-t border-[#C8E2DC] bg-white/95 backdrop-blur-md shadow-[0_-4px_16px_-6px_rgba(13,148,136,0.14)] pb-safe'
+            : 'fixed inset-x-0 bottom-0 z-30 border-t border-[#C8E2DC] bg-white/85 backdrop-blur-md shadow-[0_-4px_16px_-6px_rgba(13,148,136,0.14)] pb-safe lg:hidden'
+        }
       >
         <div className="mx-auto grid max-w-lg grid-cols-5 gap-1 px-2 py-1.5">
           <button
             type="button"
-            onClick={triggerQuickAddPhoto}
+            onClick={triggerQuickCameraCapture}
             className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
             <Camera className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
@@ -1028,6 +1187,53 @@ export default function App() {
           </button>
         </div>
       </nav>
+      </div>
+
+      {/* Voice Copilot Slide-Up / Modal Overlay */}
+      {isVoiceOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Voice Copilot"
+          data-testid="voice-copilot-overlay"
+          className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setIsVoiceOpen(false)}
+            className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
+          />
+          <div className="relative z-10 w-full max-w-lg">
+            <VoiceCopilotWidget
+              isOpen={isVoiceOpen}
+              onClose={() => setIsVoiceOpen(false)}
+              isSubmitting={isSubmittingVoice}
+              lastResponse={lastVoiceResponse}
+              onSubmitVoiceNote={handleSubmitVoiceNote}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Homeowner Follow-Up & Reply Ingest Drawer */}
+      <FollowupDrawer
+        isOpen={isFollowupOpen}
+        onClose={() => setIsFollowupOpen(false)}
+        draft={followupDraft}
+        isGenerating={isGeneratingFollowup}
+        isIngesting={isIngestingFollowup}
+        onGenerateDraft={handleGenerateFollowupDraft}
+        onIngestMessage={handleIngestFollowupMessage}
+      />
+
+      {/* Multimodal Evidence Inspector Modal */}
+      <EvidenceModal
+        isOpen={activeEvidence !== null}
+        onClose={() => setActiveEvidence(null)}
+        activeEvidence={activeEvidence}
+        photos={photosWithResolvedUrls}
+        transcript={visit?.transcript ?? null}
+      />
     </div>
   );
 }
