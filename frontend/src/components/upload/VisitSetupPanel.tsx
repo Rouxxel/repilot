@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Camera,
   CheckCircle2,
@@ -254,6 +254,37 @@ export default function VisitSetupPanel({
     });
   };
 
+  const [activeStageIdx, setActiveStageIdx] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!isAnalyzing) {
+      setActiveStageIdx(0);
+      setElapsedSeconds(0);
+      return;
+    }
+
+    setActiveStageIdx(0);
+    setElapsedSeconds(0);
+
+    const startTime = Date.now();
+    const intervalId = setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      setElapsedSeconds(elapsed);
+      if (elapsed < 2) {
+        setActiveStageIdx(0);
+      } else if (elapsed < 8) {
+        setActiveStageIdx(1);
+      } else if (elapsed < 15) {
+        setActiveStageIdx(2);
+      } else {
+        setActiveStageIdx(3);
+      }
+    }, 500);
+
+    return () => clearInterval(intervalId);
+  }, [isAnalyzing]);
+
   return (
     <section
       aria-labelledby="visit-setup-heading"
@@ -265,41 +296,78 @@ export default function VisitSetupPanel({
           role="status"
           aria-live="polite"
           data-testid="pipeline-progress-banner"
-          className="rounded-2xl border-[1.5px] border-[#0D9488]/30 bg-gradient-to-r from-[#0F766E] to-[#0284C7] p-4 text-white shadow-[0_6px_20px_-6px_rgba(13,148,136,0.35)]"
+          className="rounded-2xl border-2 border-[#5EEAD4]/40 bg-gradient-to-r from-[#0B2545] via-[#0F766E] to-[#0284C7] p-4 text-white shadow-[0_8px_24px_-6px_rgba(13,148,136,0.4)]"
         >
-          <div className="flex items-center gap-2.5">
-            <Loader2 className="h-5 w-5 shrink-0 animate-spin text-[#CCFBF1]" />
-            <div>
-              <p className="text-sm font-semibold">
-                Analyzing Site Visit Across Multimodal Pipeline…
-              </p>
-              <p className="text-xs text-[#CCFBF1]/90">
-                Running pixel-only vision inspection, chronological transcript
-                extraction, and regulatory synthesis.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-teal-200" />
+              <div>
+                <p className="text-sm font-semibold text-white">
+                  Analyzing Site Visit Across Multimodal Pipeline…
+                </p>
+                <p className="text-xs text-teal-100">
+                  Running pixel-only vision inspection, chronological transcript
+                  extraction, and regulatory synthesis.
+                </p>
+              </div>
             </div>
+            <span className="rounded-full border border-white/25 bg-black/25 px-3 py-1 text-xs font-semibold tabular-nums text-teal-200">
+              {elapsedSeconds}s elapsed
+            </span>
           </div>
 
-          <ol className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-            {PIPELINE_STAGES.map((stage) => (
-              <li
-                key={stage.id}
-                className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#CCFBF1]"
-                    aria-hidden="true"
-                  />
-                  <span className="text-xs font-semibold text-white">
-                    {stage.label}
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[11px] leading-snug text-white/85">
-                  {stage.detail}
-                </p>
-              </li>
-            ))}
+          <ol className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {PIPELINE_STAGES.map((stage, idx) => {
+              const isCompleted = idx < activeStageIdx;
+              const isCurrent = idx === activeStageIdx;
+              return (
+                <li
+                  key={stage.id}
+                  data-stage-state={
+                    isCompleted ? 'completed' : isCurrent ? 'active' : 'pending'
+                  }
+                  className={`rounded-xl border px-3 py-2.5 transition-all duration-300 ${
+                    isCurrent
+                      ? 'border-teal-300 bg-black/35 shadow-[0_0_16px_-2px_rgba(94,234,212,0.45)] ring-2 ring-teal-300/40'
+                      : isCompleted
+                        ? 'border-emerald-400/50 bg-black/25'
+                        : 'border-white/15 bg-black/20 opacity-65'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      {isCompleted ? (
+                        <CheckCircle2
+                          className="h-3.5 w-3.5 shrink-0 text-emerald-300"
+                          aria-hidden="true"
+                        />
+                      ) : isCurrent ? (
+                        <span className="relative flex h-3 w-3 shrink-0" aria-hidden="true">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal-300 opacity-85" />
+                          <span className="relative inline-flex h-3 w-3 rounded-full bg-teal-300 shadow-[0_0_8px_#5eead4]" />
+                        </span>
+                      ) : (
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/40 bg-white/15"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="truncate text-xs font-semibold text-white">
+                        {stage.label}
+                      </span>
+                    </div>
+                    {isCurrent && (
+                      <span className="shrink-0 rounded-full bg-teal-400/25 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-teal-200">
+                        Live
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-slate-200">
+                    {stage.detail}
+                  </p>
+                </li>
+              );
+            })}
           </ol>
         </div>
       )}
