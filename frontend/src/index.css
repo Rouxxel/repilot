@@ -18,6 +18,10 @@
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
   html,
   body,
   #root {
@@ -48,5 +52,22 @@
 }
 
 .mb-safe-nav {
-  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Smooth highlight pulse when jumping to a flagged checklist item */
+@keyframes repilot-highlight-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(19, 43, 120, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(19, 43, 120, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(19, 43, 120, 0);
+  }
+}
+
+.animate-highlight-pulse {
+  animation: repilot-highlight-pulse 1.4s ease-out 2;
 }

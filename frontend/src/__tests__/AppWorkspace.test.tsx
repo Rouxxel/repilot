@@ -1,0 +1,500 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import App from '../App';
+import * as apiClient from '../api/client';
+import type {
+  FollowupDraftResponse,
+  HealthStatusResponse,
+  VisitPresetSummary,
+  VisitSession,
+  VoiceNoteResponse,
+} from '../types/visit.types';
+
+vi.mock('../api/client', async () => {
+  const actual =
+    await vi.importActual<typeof import('../api/client')>('../api/client');
+  return {
+    ...actual,
+    fetchHealth: vi.fn(),
+    fetchPresets: vi.fn(),
+    createVisit: vi.fn(),
+    analyzeVisit: vi.fn(),
+    patchVisitItem: vi.fn(),
+    uploadPhotos: vi.fn(),
+    uploadTranscript: vi.fn(),
+    submitVoiceNote: vi.fn(),
+    generateFollowupDraft: vi.fn(),
+    ingestFollowupMessage: vi.fn(),
+  };
+});
+
+const MOCK_HEALTH: HealthStatusResponse = {
+  status: 'ok',
+  service: 'repilot-backend',
+  version: '0.1.0',
+  integrations: {
+    gemini: true,
+    nebius: true,
+    gradium: true,
+    tavily: true,
+    clickhouse: false,
+  },
+};
+
+const MOCK_PRESETS: VisitPresetSummary[] = [
+  {
+    presetId: 'preset-hybrid-conflict',
+    name: 'Müller Residence — PV + Heat Pump Conflict',
+    description:
+      'Unsorted roof, meter cabinet, and heating photos with a cross-modal roof age conflict and TRGS 519 hazard.',
+    scenarioTag: 'PV + Heat Pump',
+    photoCount: 4,
+    hasTranscript: true,
+  },
+];
+
+function createBaseVisitSession(): VisitSession {
+  return {
+    visitId: 'visit-101',
+    name: 'Müller Residence — PV + Heat Pump Conflict',
+    createdAt: '2026-04-01T09:00:00Z',
+    updatedAt: '2026-04-01T09:05:00Z',
+    presetId: 'preset-hybrid-conflict',
+    analysisStatus: 'completed',
+    checklist: {
+      name: 'H360 Site Assessment',
+      type: 'h360Offer',
+      blocks: [
+        {
+          name: 'Roof & Electrical Assessment',
+          backgroundColor: '#0b1a4a',
+          textColor: '#ffffff',
+          segments: [
+            {
+              name: 'Meter Cabinet & Roof Structure',
+              backgroundColor: '#132b78',
+              textColor: '#ffffff',
+              items: [
+                {
+                  id: 'item-meter-slots',
+                  type: 'Radio',
+                  title: 'Free Meter Slots Available?',
+                  description: 'Check main meter cabinet per VDE-AR-N 4100.',
+                  required: true,
+                  isDropdown: false,
+                  parts: [
+                    { id: 'opt-yes', text: 'Yes, free slot available' },
+                    { id: 'opt-no', text: 'No, cabinet full' },
+                  ],
+                },
+                {
+                  id: 'item-doorway-dims',
+                  type: 'Freetext',
+                  title: 'Boiler Room Doorway Width',
+                  description: 'Minimum clearance for heat pump indoor unit.',
+                  required: true,
+                  isSingleLine: true,
+                  rows: 1,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    photos: [
+      {
+        photoId: 'photo-meter-1',
+        fileName: 'IMG_2041.jpg',
+        url: '/api/v1/visits/visit-101/photos/photo-meter-1',
+        caption: 'Meter cabinet with both meter positions occupied.',
+        domainPillar: 'electrical_and_meter_cabinet',
+        detectedCategory: 'Meter Cabinet (Zählerschrank)',
+        extractedFacts: {
+          free_meter_slots: 0,
+          sls_present: false,
+        },
+        quality: {
+          noReflections: true,
+          correctBrightness: true,
+          noFingersOrObstructions: true,
+          issues: [],
+        },
+        assignedSlots: [],
+      },
+    ],
+    transcript: {
+      meetingName: 'Müller Site Consultation',
+      segments: [
+        {
+          timeSeconds: 42,
+          speaker: 'Homeowner',
+          text: 'I think there is still one free meter slot in our cabinet.',
+        },
+        {
+          timeSeconds: 118,
+          speaker: 'Consultant',
+          text: 'We also need to check the cellar doorway width later.',
+        },
+      ],
+    },
+    supplementalNotes: [],
+    items: {
+      'item-meter-slots': {
+        itemId: 'item-meter-slots',
+        itemType: 'Radio',
+        status: 'conflict',
+        confidence: 0.91,
+        value: null,
+        displayValue: '',
+        conflictOptions: [
+          {
+            label: 'No, cabinet full',
+            value: 'opt-no',
+            source: 'photo',
+            summary: 'Photo IMG_2041.jpg shows both meter bays occupied.',
+          },
+          {
+            label: 'Yes, free slot available',
+            value: 'opt-yes',
+            source: 'transcript',
+            summary: 'Homeowner stated at 00:42 that one slot is free.',
+          },
+        ],
+        evidence: [
+          {
+            type: 'photo',
+            photoId: 'photo-meter-1',
+            fileName: 'IMG_2041.jpg',
+            url: '/api/v1/visits/visit-101/photos/photo-meter-1',
+            visualSummary: 'Meter cabinet with both meter positions occupied.',
+          },
+          {
+            type: 'transcript',
+            segmentIndex: 0,
+            timeSeconds: 42,
+            speaker: 'Homeowner',
+            quote: 'I think there is still one free meter slot in our cabinet.',
+          },
+        ],
+        userOverridden: false,
+      },
+      'item-doorway-dims': {
+        itemId: 'item-doorway-dims',
+        itemType: 'Freetext',
+        status: 'missing',
+        confidence: null,
+        value: null,
+        displayValue: '',
+        conflictOptions: [],
+        evidence: [],
+        userOverridden: false,
+      },
+    },
+    flags: [
+      {
+        flagId: 'flag-vde-1',
+        level: 'high',
+        category: 'hazard',
+        domainPillar: 'electrical_and_meter_cabinet',
+        title: 'Meter Cabinet Full — VDE-AR-N 4100 Upgrade Required',
+        description:
+          'No free meter slot or SLS switch detected in cabinet photo.',
+        relatedItemIds: ['item-meter-slots'],
+        evidence: [
+          {
+            type: 'photo',
+            photoId: 'photo-meter-1',
+            fileName: 'IMG_2041.jpg',
+            url: '/api/v1/visits/visit-101/photos/photo-meter-1',
+            visualSummary: 'Meter cabinet with both meter positions occupied.',
+          },
+        ],
+        regulatoryCitation: {
+          title: 'VDE-AR-N 4100 Meter Cabinet Compliance',
+          summary:
+            'Continuous operation PV and heat pump loads require a compliant SLS switch and dedicated meter field.',
+          url: 'https://www.vde.com/vde-ar-n-4100',
+        },
+        resolved: false,
+      },
+    ],
+    pipelineTrace: [
+      {
+        stage: 'checklist_index',
+        provider: 'deterministic',
+        model: 'reonic-indexer-v1',
+        durationMs: 12,
+        fallbackUsed: false,
+        summary: { fillableItems: 2 },
+      },
+      {
+        stage: 'vision_quality',
+        provider: 'gemini',
+        model: 'gemini-2.5-flash',
+        durationMs: 840,
+        fallbackUsed: false,
+        summary: { photosAnalyzed: 1 },
+      },
+      {
+        stage: 'cross_modal_synthesis',
+        provider: 'nebius',
+        model: 'Qwen2.5-VL-72B',
+        durationMs: 620,
+        fallbackUsed: true,
+        summary: { conflictsDetected: 1 },
+      },
+      {
+        stage: 'regulatory_grounding',
+        provider: 'tavily',
+        model: 'tavily-search',
+        durationMs: 310,
+        fallbackUsed: false,
+        summary: { citationsFound: 1 },
+      },
+    ],
+  };
+}
+
+describe('Repilot App Workspace end-to-end interactive flows', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(apiClient.fetchHealth).mockResolvedValue(MOCK_HEALTH);
+    vi.mocked(apiClient.fetchPresets).mockResolvedValue(MOCK_PRESETS);
+  });
+
+  it('loads health + presets on mount, runs a preset, inspects evidence, resolves conflicts, edits fields, and drives Trace, Voice & Follow-Up flows', async () => {
+    const baseVisit = createBaseVisitSession();
+    const resolvedVisit: VisitSession = {
+      ...baseVisit,
+      items: {
+        ...baseVisit.items,
+        'item-meter-slots': {
+          ...baseVisit.items['item-meter-slots'],
+          status: 'filled',
+          value: 'opt-no',
+          displayValue: 'No, cabinet full',
+          conflictOptions: [],
+          userOverridden: true,
+        },
+      },
+      flags: baseVisit.flags.map((f) => ({ ...f, resolved: true })),
+    };
+
+    const editedVisit: VisitSession = {
+      ...resolvedVisit,
+      items: {
+        ...resolvedVisit.items,
+        'item-doorway-dims': {
+          ...resolvedVisit.items['item-doorway-dims'],
+          status: 'filled',
+          value: '74x200 cm',
+          displayValue: '74x200 cm',
+          userOverridden: true,
+        },
+      },
+    };
+
+    const voiceResponse: VoiceNoteResponse = {
+      transcriptText: 'Set boiler doorway to 74x200 cm',
+      appliedUpdates: ['Boiler Room Doorway Width → 74x200 cm'],
+      briefingText: 'All required items are now complete. Zero active blockers.',
+      audioBase64: null,
+      audioMimeType: null,
+      provider: 'gradium',
+      visit: editedVisit,
+    };
+
+    const draftResponse: FollowupDraftResponse = {
+      subject: 'Quick Follow-Up: Müller Residence Site Visit',
+      messageBody: 'Could you please confirm the boiler doorway dimensions?',
+      missingItemIds: ['item-doorway-dims'],
+      missingPhotoSlots: ['Roof Overview'],
+    };
+
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.patchVisitItem)
+      .mockResolvedValueOnce(resolvedVisit)
+      .mockResolvedValueOnce(editedVisit);
+    vi.mocked(apiClient.submitVoiceNote).mockResolvedValue(voiceResponse);
+    vi.mocked(apiClient.generateFollowupDraft).mockResolvedValue(draftResponse);
+    vi.mocked(apiClient.ingestFollowupMessage).mockResolvedValue(editedVisit);
+
+    render(<App />);
+
+    // 1. Initial load fetches health + presets and renders VisitSetupPanel
+    await waitFor(() => {
+      expect(apiClient.fetchHealth).toHaveBeenCalledTimes(1);
+      expect(apiClient.fetchPresets).toHaveBeenCalledTimes(1);
+    });
+
+    expect(
+      await screen.findByText(/müller residence — pv \+ heat pump conflict/i),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('health-pill-vision-llm')).toBeInTheDocument();
+    expect(screen.getByTestId('health-pill-gradium')).toBeInTheDocument();
+    expect(screen.getByTestId('health-pill-tavily')).toBeInTheDocument();
+
+    // 2. Selecting a preset & running analysis transitions into the active checklist workspace
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /müller residence — pv \+ heat pump conflict/i,
+      }),
+    );
+
+    await waitFor(() => {
+      expect(apiClient.createVisit).toHaveBeenCalledWith({
+        presetId: 'preset-hybrid-conflict',
+      });
+      expect(apiClient.analyzeVisit).toHaveBeenCalledWith('visit-101');
+    });
+
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+    expect(
+      screen.getByText(/meter cabinet full — vde-ar-n 4100 upgrade required/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/vde-ar-n 4100 meter cabinet compliance/i),
+    ).toBeInTheDocument();
+
+    // 3. Clicking an evidence chip opens EvidenceModal with the transcript segment
+    const transcriptChip = screen.getByRole('button', {
+      name: /transcript @ 00:42/i,
+    });
+    fireEvent.click(transcriptChip);
+
+    const modal = await screen.findByTestId('evidence-modal');
+    expect(modal).toBeInTheDocument();
+    expect(
+      within(modal).getByText(
+        /i think there is still one free meter slot in our cabinet/i,
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      within(modal).getByRole('button', { name: /close evidence modal/i }),
+    );
+    expect(screen.queryByTestId('evidence-modal')).not.toBeInTheDocument();
+
+    // 4. Resolving a conflict via 1-tap button calls patchVisitItem with resolveRelatedFlags: true
+    fireEvent.click(screen.getByTestId('conflict-option-item-meter-slots-0'));
+
+    await waitFor(() => {
+      expect(apiClient.patchVisitItem).toHaveBeenCalledWith(
+        'visit-101',
+        'item-meter-slots',
+        {
+          value: 'opt-no',
+          status: 'filled',
+          resolveRelatedFlags: true,
+        },
+      );
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('conflict-picker-item-meter-slots'),
+      ).not.toBeInTheDocument();
+    });
+
+    // 5. Editing a field calls patchVisitItem and updates UI state
+    const doorwayInput = screen.getByLabelText(/boiler room doorway width/i);
+    fireEvent.change(doorwayInput, { target: { value: '74x200 cm' } });
+
+    await waitFor(() => {
+      expect(apiClient.patchVisitItem).toHaveBeenCalledWith(
+        'visit-101',
+        'item-doorway-dims',
+        expect.objectContaining({
+          value: '74x200 cm',
+          status: 'filled',
+        }),
+      );
+    });
+
+    // 6. Opening Pipeline Trace renders PipelineTracePanel stages and provider badges
+    const desktopNav = screen.getByRole('navigation', {
+      name: /primary workspace views/i,
+    });
+    fireEvent.click(
+      within(desktopNav).getByRole('button', { name: /pipeline trace/i }),
+    );
+
+    const tracePanel = await screen.findByTestId('pipeline-trace-panel');
+    expect(within(tracePanel).getByTestId('trace-stage-vision_quality')).toBeInTheDocument();
+    expect(within(tracePanel).getByText('Gemini')).toBeInTheDocument();
+    expect(within(tracePanel).getByText('Nebius Failover')).toBeInTheDocument();
+    expect(within(tracePanel).getByText('Tavily')).toBeInTheDocument();
+
+    // 7. Opening Voice Copilot & Follow-Up panels triggers their API callbacks cleanly
+    const mobileNav = screen.getByRole('navigation', {
+      name: /mobile field actions/i,
+    });
+    fireEvent.click(within(mobileNav).getByRole('button', { name: /voice/i }));
+
+    const voiceInput = await screen.findByLabelText(/quick spoken-command fallback/i);
+    fireEvent.change(voiceInput, {
+      target: { value: 'Set boiler doorway to 74x200 cm' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^send$/i }));
+
+    await waitFor(() => {
+      expect(apiClient.submitVoiceNote).toHaveBeenCalledWith(
+        'visit-101',
+        null,
+        'Set boiler doorway to 74x200 cm',
+      );
+    });
+    expect(
+      await screen.findByText(/all required items are now complete/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /close voice copilot/i }));
+
+    // Follow-Up Drawer
+    fireEvent.click(
+      within(mobileNav).getByRole('button', { name: /follow-up/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /generate draft/i }),
+    );
+
+    await waitFor(() => {
+      expect(apiClient.generateFollowupDraft).toHaveBeenCalledWith('visit-101');
+    });
+    expect(
+      await screen.findByText(/quick follow-up: müller residence site visit/i),
+    ).toBeInTheDocument();
+
+    const replyTextarea = screen.getByLabelText(/homeowner email or text reply/i);
+    fireEvent.change(replyTextarea, {
+      target: { value: 'Doorway is 74x200 cm.' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: /ingest reply & fill gaps/i }),
+    );
+
+    await waitFor(() => {
+      expect(apiClient.ingestFollowupMessage).toHaveBeenCalledWith('visit-101', {
+        sender: 'Homeowner',
+        messageText: 'Doorway is 74x200 cm.',
+      });
+    });
+  });
+
+  it('gracefully handles an offline backend without crashing', async () => {
+    vi.mocked(apiClient.fetchHealth).mockRejectedValue(
+      new Error('Network error'),
+    );
+    vi.mocked(apiClient.fetchPresets).mockRejectedValue(
+      new Error('Network error'),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByText(/backend offline/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/no demo presets available/i),
+    ).toBeInTheDocument();
+  });
+});
