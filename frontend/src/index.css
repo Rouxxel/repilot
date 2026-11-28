@@ -7,15 +7,17 @@
   --color-reonic-slate: #425889;
   --color-reonic-callout: #fdf5e1;
 
-  --color-eco-canvas: #f4fbf9;
-  --color-eco-wash: #ebf8f5;
+  --color-eco-canvas: #e4f0ec;
+  --color-eco-wash: #d5eae3;
+  --color-eco-header: #dceee8;
+  --color-eco-inner: #f1f7f5;
   --color-eco-teal: #0d9488;
   --color-eco-teal-hover: #0f766e;
   --color-eco-sky: #0284c7;
   --color-eco-mint: #ccfbf1;
   --color-eco-amber: #d97706;
-  --color-eco-border: #c8e2dc;
-  --color-eco-border-soft: #d8eae6;
+  --color-eco-border: #b5d2c9;
+  --color-eco-border-soft: #c7dfd7;
   --color-eco-ink: #0f172a;
   --color-eco-ink-muted: #475569;
   --color-eco-danger: #dc2626;
@@ -31,15 +33,17 @@
   --reonic-hp-slate: #425889;
   --reonic-warm-callout: #fdf5e1;
 
-  --eco-canvas: #f4fbf9;
-  --eco-wash: #ebf8f5;
+  --eco-canvas: #e4f0ec;
+  --eco-wash: #d5eae3;
+  --eco-header: #dceee8;
+  --eco-inner: #f1f7f5;
   --eco-teal: #0d9488;
   --eco-teal-hover: #0f766e;
   --eco-sky: #0284c7;
   --eco-mint: #ccfbf1;
   --eco-amber: #d97706;
-  --eco-border: #c8e2dc;
-  --eco-border-soft: #d8eae6;
+  --eco-border: #b5d2c9;
+  --eco-border-soft: #c7dfd7;
   --eco-ink: #0f172a;
   --eco-ink-muted: #475569;
   --eco-danger: #dc2626;
@@ -63,7 +67,7 @@
 
   body {
     margin: 0;
-    background: linear-gradient(180deg, #ebf8f5 0%, #f4fbf9 240px, #f4fbf9 100%);
+    background: linear-gradient(180deg, #d5eae3 0%, #e4f0ec 260px, #e4f0ec 100%);
     color: var(--eco-ink);
     font-family:
       Inter,
@@ -78,17 +82,40 @@
 }
 
 .bg-eco-canvas-wash {
-  background: linear-gradient(180deg, #ebf8f5 0%, #f4fbf9 240px, #f4fbf9 100%);
+  background: linear-gradient(180deg, #d5eae3 0%, #e4f0ec 260px, #e4f0ec 100%);
 }
 
 .eco-card {
   background-color: #ffffff;
-  border: 1.5px solid #d8eae6;
-  box-shadow: 0 2px 10px -3px rgba(13, 148, 136, 0.08);
+  border: 2px solid #9ec4b8;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.11);
+}
+
+.eco-card-header {
+  background-color: #dceee8;
+  border-bottom: 2px solid #9ec4b8;
+}
+
+.eco-card-inner {
+  background-color: #f1f7f5;
+  border: 2px solid #b5d2c9;
+}
+
+/* Global slightly thicker, crisper outlines across cards, panels, and bordered controls */
+.border-\[1\.5px\] {
+  border-width: 2px;
+}
+
+.border-\[\#D8EAE6\] {
+  border-color: #a9cbc0;
+}
+
+.border-\[\#C8E2DC\] {
+  border-color: #9ec4b8;
 }
 
 .eco-glass {
-  background-color: rgba(255, 255, 255, 0.85);
+  background-color: rgba(244, 251, 249, 0.92);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }

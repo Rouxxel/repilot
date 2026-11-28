@@ -154,6 +154,7 @@ export default function App() {
   const [visit, setVisit] = useState<VisitSession | null>(null);
   const [savedVisits, setSavedVisits] = useState<VisitSession[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [openingVisitId, setOpeningVisitId] = useState<string | null>(null);
   const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
   const [isMobileFieldMode, setIsMobileFieldMode] = useState(false);
   const [showSetup, setShowSetup] = useState(false);
@@ -435,6 +436,7 @@ export default function App() {
   const handleOpenSavedVisit = useCallback(
     async (visitId: string) => {
       setErrorMessage(null);
+      setOpeningVisitId(visitId);
       try {
         const loaded = await getVisit(visitId);
         setVisit(loaded);
@@ -451,6 +453,8 @@ export default function App() {
         } else {
           setErrorMessage(formatError(err, `Failed to load inspection ${visitId}.`));
         }
+      } finally {
+        setOpeningVisitId(null);
       }
     },
     [resetVisitOverlays, savedVisits],
@@ -1496,6 +1500,7 @@ export default function App() {
                   items={visit.items}
                   photos={photosWithResolvedUrls}
                   highlightedItemId={highlightedItemId}
+                  defaultCollapsed={true}
                   getThumbnailUrl={resolvePhotoUrl}
                   onUpdateItem={(itemId, value, options) =>
                     void handleUpdateItem(itemId, value, options)
@@ -1535,6 +1540,7 @@ export default function App() {
             visits={savedVisits}
             activeVisitId={visit?.visitId ?? null}
             isLoading={isLoadingHistory}
+            openingVisitId={openingVisitId}
             deletingVisitId={deletingVisitId}
             onOpenVisit={handleOpenSavedVisit}
             onDeleteVisit={handleDeleteSavedVisit}

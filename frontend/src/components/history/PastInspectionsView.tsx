@@ -20,6 +20,7 @@ export type PastInspectionsViewProps = {
   visits: VisitSession[];
   activeVisitId?: string | null;
   isLoading?: boolean;
+  openingVisitId?: string | null;
   deletingVisitId?: string | null;
   onOpenVisit: (visitId: string) => Promise<void> | void;
   onDeleteVisit: (visitId: string) => Promise<void> | void;
@@ -98,6 +99,7 @@ export default function PastInspectionsView({
   visits,
   activeVisitId = null,
   isLoading = false,
+  openingVisitId = null,
   deletingVisitId = null,
   onOpenVisit,
   onDeleteVisit,
@@ -156,8 +158,8 @@ export default function PastInspectionsView({
       className="space-y-4"
     >
       {/* Header & Controls Card */}
-      <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#D8EAE6] border-t-4 border-t-[#0D9488] bg-white shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8EAE6] bg-[#F4FBF9]/90 px-4 py-3.5 sm:px-5">
+      <div className="overflow-hidden rounded-2xl border-[1.5px] border-[#B5D2C9] border-t-4 border-t-[#0D9488] bg-white shadow-[0_3px_12px_-4px_rgba(15,23,42,0.09)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b-[1.5px] border-[#B5D2C9] bg-[#DCEEE8] px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3 min-w-0">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0D9488]">
               <History className="h-5 w-5" aria-hidden="true" />
@@ -210,7 +212,7 @@ export default function PastInspectionsView({
         </div>
 
         {/* Search & Status Filter Strip */}
-        <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 bg-[#F1F7F5] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="relative flex-1 max-w-md">
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -267,6 +269,19 @@ export default function PastInspectionsView({
           </div>
         </div>
       </div>
+
+      {/* Opening Inspection Loading Banner */}
+      {openingVisitId && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="opening-inspection-banner"
+          className="flex items-center gap-2.5 rounded-xl border-[1.5px] border-[#0D9488]/40 bg-[#CCFBF1]/85 px-4 py-3 text-xs font-semibold text-[#0F3D38] shadow-xs"
+        >
+          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#0D9488]" aria-hidden="true" />
+          <span>Loading saved inspection workspace, photos, and evidence…</span>
+        </div>
+      )}
 
       {/* Empty State: No Saved Visits */}
       {sortedVisits.length === 0 ? (
@@ -405,12 +420,21 @@ export default function PastInspectionsView({
                   <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                     <button
                       type="button"
-                      disabled={isDeleting}
+                      disabled={isDeleting || openingVisitId !== null}
                       onClick={() => void onOpenVisit(visit.visitId)}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] disabled:opacity-60"
                     >
-                      <FolderOpen className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
-                      Open Inspection
+                      {openingVisitId === visit.visitId ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#CCFBF1]" aria-hidden="true" />
+                          Opening Inspection...
+                        </>
+                      ) : (
+                        <>
+                          <FolderOpen className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
+                          Open Inspection
+                        </>
+                      )}
                     </button>
 
                     {isConfirming ? (

@@ -363,6 +363,12 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
       screen.getByText(/vde-ar-n 4100 meter cabinet compliance/i),
     ).toBeInTheDocument();
 
+    // Blocks start collapsed by default; expand block 0 via the Step-Node bar
+    const stepNode0 = screen.getByTestId('step-node-0');
+    expect(stepNode0).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(stepNode0);
+    expect(stepNode0).toHaveAttribute('aria-expanded', 'true');
+
     // 3. Clicking an evidence chip opens EvidenceModal with the transcript segment
     const transcriptChip = screen.getByRole('button', {
       name: /transcript @ 00:42/i,
@@ -740,6 +746,9 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     const gateBadge = screen.getByTestId('readiness-gate-badge');
     expect(gateBadge).toHaveTextContent(/blocked for proposal/i);
     expect(gateBadge).toHaveTextContent(/0%/i);
+
+    // Expand block 0 via the Step-Node bar
+    fireEvent.click(screen.getByTestId('step-node-0'));
 
     // 2. Resolve conflict + high flag -> transitions live to Needs Evidence (50%)
     fireEvent.click(screen.getByTestId('conflict-option-item-meter-slots-0'));
