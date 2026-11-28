@@ -19,6 +19,9 @@ load_dotenv()
 
 try:
     from src.api_endpoints.root_endpoint import router as root_router
+    from src.api_endpoints.routers.followup.followup_router import router as followup_router
+    from src.api_endpoints.routers.visits.visit_router import router as visit_router
+    from src.api_endpoints.routers.voice.voice_router import router as voice_router
     from src.core_specs.configuration.config_loader import config_loader
     from src.utils.custom_logger import log_handler
     from src.utils.limiter import limiter
@@ -27,6 +30,9 @@ except ModuleNotFoundError:
     if str(_BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(_BACKEND_DIR))
     from src.api_endpoints.root_endpoint import router as root_router
+    from src.api_endpoints.routers.followup.followup_router import router as followup_router
+    from src.api_endpoints.routers.visits.visit_router import router as visit_router
+    from src.api_endpoints.routers.voice.voice_router import router as voice_router
     from src.core_specs.configuration.config_loader import config_loader
     from src.utils.custom_logger import log_handler
     from src.utils.limiter import limiter
@@ -74,6 +80,9 @@ def create_app() -> FastAPI:
     application.state.limiter = limiter
     application.add_exception_handler(RateLimitExceeded, rate_limit_handler)
     application.include_router(root_router)
+    application.include_router(visit_router)
+    application.include_router(voice_router)
+    application.include_router(followup_router)
     return application
 
 
