@@ -9,7 +9,6 @@ from fastapi import APIRouter, Request
 
 from src.core_specs.configuration.config_loader import config_loader
 from src.utils.custom_logger import log_handler
-from src.utils.limiter import limiter as slow_limiter
 
 _ROOT_CFG = config_loader["endpoints"]["root"]
 
@@ -35,7 +34,6 @@ def _is_clickhouse_enabled() -> bool:
 
 @router.get(_ROOT_CFG["endpoint_route"])
 @router.get("/health")
-@slow_limiter.limit(f"{_ROOT_CFG['request_limit']}/{_ROOT_CFG['unit_of_time_for_limit']}")
 async def root_endpoint(request: Request) -> dict[str, Any]:
     """Return service health and partner integration configuration flags."""
     del request

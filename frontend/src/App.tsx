@@ -415,9 +415,16 @@ export default function App() {
         return;
       }
 
-      if (healthResult.status === 'fulfilled') {
+      const isBackendReachable =
+        healthResult.status === 'fulfilled' ||
+        presetsResult.status === 'fulfilled';
+
+      if (isBackendReachable) {
         if (!IS_TEST_MODE) {
-          console.info('[Repilot API] Backend online:', healthResult.value);
+          console.info(
+            '[Repilot API] Backend online:',
+            healthResult.status === 'fulfilled' ? healthResult.value : 'reachable via API',
+          );
         }
         setBackendOffline(false);
       } else {
