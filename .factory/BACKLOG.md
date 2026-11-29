@@ -725,11 +725,12 @@
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
 
 ### [F-13] Empirically Benchmark-Gated Stage C Parallelization (#2) & Fast-Tier / Thinking-Budget Knobs (#1)
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `F-12`
 - **Conflicts With:** `None`
 - **Type:** `FEATURE`
+- **PR:** `#50`
 - **Target Files:**
   - `backend/src/services/integrations/gemini_client.py` (modify — support optional `GEMINI_THINKING_BUDGET` env knob)
   - `backend/src/services/pipeline/transcript_stage.py` (modify — support optional `STAGE_B_USE_FAST_MODEL` env knob)
