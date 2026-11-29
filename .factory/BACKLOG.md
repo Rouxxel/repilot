@@ -707,11 +707,12 @@
 - **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q && npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
 
 ### [F-12] Parallelize Stage D Tavily Regulatory Grounding & Persist Citation Cache (#4)
-- **Status:** `IN_PROGRESS`
+- **Status:** `DONE`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `F-11`
 - **Conflicts With:** `F-11`
 - **Type:** `FEATURE`
+- **PR:** `#49`
 - **Target Files:**
   - `backend/src/services/integrations/tavily_service.py` (modify — parallelize topic lookups via `asyncio.gather` and persist citation cache atomically to `backend/data/store/tavily_cache.json` via `secure_file_io`)
   - `backend/tests/test_partner_integrations.py` (modify — verify concurrent lookup & persistent disk cache hit without repeat network calls)
@@ -724,7 +725,7 @@
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
 
 ### [F-13] Empirically Benchmark-Gated Stage C Parallelization (#2) & Fast-Tier / Thinking-Budget Knobs (#1)
-- **Status:** `TODO`
+- **Status:** `IN_PROGRESS`
 - **Execution Mode:** `SERIAL`
 - **Depends On:** `F-12`
 - **Conflicts With:** `None`
