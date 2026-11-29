@@ -16,6 +16,7 @@ export type FollowupDrawerProps = {
   isOpen: boolean;
   onClose: () => void;
   draft: FollowupDraftResponse | null;
+  itemTitles?: Record<string, string>;
   isGenerating: boolean;
   isIngesting: boolean;
   onGenerateDraft: () => Promise<void> | void;
@@ -29,6 +30,7 @@ export default function FollowupDrawer({
   isOpen,
   onClose,
   draft,
+  itemTitles,
   isGenerating,
   isIngesting,
   onGenerateDraft,
@@ -133,16 +135,16 @@ export default function FollowupDrawer({
                 type="button"
                 disabled={isGenerating}
                 onClick={() => void onGenerateDraft()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-reonic-cobalt px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-reonic-navy disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isGenerating ? (
                   <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-reonic-pv" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
                     Generating…
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-3.5 w-3.5 text-reonic-pv" />
+                    <Sparkles className="h-3.5 w-3.5 text-white" />
                     {draft ? 'Regenerate Draft' : 'Generate Draft'}
                   </>
                 )}
@@ -171,9 +173,10 @@ export default function FollowupDrawer({
                         {draft.missingItemIds.map((itemId) => (
                           <span
                             key={itemId}
+                            title={itemId}
                             className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900"
                           >
-                            {itemId}
+                            {itemTitles?.[itemId]?.trim() || itemId}
                           </span>
                         ))}
                       </div>
