@@ -8,19 +8,19 @@ flowchart TD
     Stage1["Stage 1: Checklist Graph Index (Blocks -> Segments -> Items -> Parts & ConditionalAction Map)"]
 
     subgraph ParallelExtraction["Parallel Multimodal Extraction"]
-        StageA["Stage A: Pixel-Only Vision & Photo Quality Gate (Concurrent Fast VLM across 6 German Energy Pillars; ImagePart Slot Matching, OCR/Hazards & Glare/Blur/Finger Checks)"]
-        StageB["Stage B: Chronological Transcript, Voice & Email Extractor (Deep Reasoning Tier; Resolves Late Self-Corrections & Consultant Measurements over Early Homeowner Guesses)"]
+        StageA["Stage A: Pixel-Only Vision & Photo Quality Gate (Concurrent Fast VLM gemini-4-hydrogen across 6 German Energy Pillars; ImagePart Slot Matching, OCR/Hazards & Glare/Blur/Finger Checks)"]
+        StageB["Stage B: Chronological Transcript, Voice & Email Extractor (Fast Tier gemini-4-hydrogen via STAGE_B_USE_FAST_MODEL; Resolves Late Self-Corrections & Consultant Measurements)"]
     end
 
-    StageC["Stage C: Cross-Modal Conflict & Hazard Synthesis (Evidence Grounding, Anti-Hallucination Missing Policy, 6-Pillar Hazard Flags & Signature Guardrail -> needs_human)"]
+    StageC["Stage C: Parallel Per-Block Cross-Modal Synthesis (gemini-4-carbon, GEMINI_THINKING_BUDGET=1024; Shared Evidence, Anti-Hallucination Missing Policy, Flag Deduplication & Signature Guardrail -> needs_human)"]
 
     subgraph StageD["Stage D: Grounding, Visibility & Telemetry"]
-        StageD1["D1: Tavily Regulatory Grounding (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
+        StageD1["D1: Concurrent Tavily Regulatory Grounding + Disk Citation Cache (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
         StageD2["D2: ConditionalAction Visibility Pass (Deterministic show/hide on partFilled)"]
         StageD3["D3: ClickHouse Cloud + Local JSONL Telemetry & Latency Logging"]
     end
 
-    Output["Output: VisitSession (ItemResult[], FlagItem[], PhotoAsset[], StageTrace[])"]
+    Output["Output: VisitSession (ItemResult[], FlagItem[], PhotoAsset[], StageTrace[], Live currentStage)"]
 
     ChecklistSchema --> Stage1
     Stage1 -->|"ImagePart Slots & Context"| StageA

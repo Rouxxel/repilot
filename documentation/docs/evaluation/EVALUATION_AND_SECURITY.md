@@ -48,17 +48,20 @@ To measure extraction accuracy, photo-slot sorting, conflict detection, hazard r
 - **Hazard & Conflict Recall:** `>= 90%` (`0.90`)
 - **Zero-Hallucination Rate:** `100%` (`1.00`) on unmentioned fields and `Signature` items
 
-### Latest Live Benchmark Scorecard (`Run #736d94cf`, ClickHouse Cloud Verified)
+### Latest Live Benchmark Scorecard (ClickHouse Cloud Verified — `F-13` Speed-Optimized vs. Baseline)
 
-Evaluated end-to-end against all 4 Signature Reonic Judging Scenarios using live `gemini-4-hydrogen` (Stage A) and `gemini-4-carbon` (Stages B/C) inference:
+Evaluated end-to-end against all 4 Signature Reonic Judging Scenarios using live `gemini-4-hydrogen` (Stage A + Stage B) and `gemini-4-carbon` (`GEMINI_THINKING_BUDGET=1024`, parallel per-block Stage C) with concurrent 4-case execution (`F-11`) and concurrent disk-cached Tavily lookups (`F-12`):
 
-| Metric | Live Score | Engineering Interpretation |
-| --- | :---: | --- |
-| **Zero-Hallucination Rate** | **100.0%** | Best possible result — unmentioned checklist items stayed strictly `Missing` (`0` fabricated values), and `Signature` items remained locked as `needs_human`. |
-| **Field Accuracy** | **88.1%** | Exceeds the `>= 85%` target; nearly 9 out of 10 `Radio`, `Checkbox`, and `Freetext` fields matched ground-truth exact values automatically from unsorted multimodal inputs. |
-| **Hazard Flag Recall** | **87.5%** | Caught 7 of 8 expected regulatory/safety blockers (**TRGS 519**, **VDE-AR-N 4100**, **TA Lärm**, **R290** clearance) automatically with grounded citations. |
-| **Image Slot Precision / Recall** | **66.4%** | Strict exact-slot F1 penalty rather than missed evidence: several Reonic `ImagePart` slots are semantically adjacent (e.g., *Boiler Room Overview* vs. *Existing Heating System*), so attaching a photo to one extra adjacent slot reduces strict precision while keeping the evidence visible in the right section. |
-| **Conflict Recall** | **50.0%** | Small sample denominator (`n = 2` ground-truth conflict items across the 4 cases): 1 was marked directly as `status: "conflict"` while the second surfaced as a high-severity hazard/warning flag (`1/2 = 50%`). |
+- **4-Scenario Suite Wall-Clock:** `201.59s` → **`62.24s`** (**3.24× faster**, `-69.1%`)
+- **Avg Per-Visit Pipeline Latency:** `160.37s` → **`54.42s`** (**2.95× faster**, `-66.1%`)
+
+| Metric | Uncapped Baseline | `F-13` Optimized | Delta | Engineering Interpretation |
+| --- | :---: | :---: | :---: | --- |
+| **Zero-Hallucination Rate** | `100.0%` | **`100.0%`** | `0.00%` | Best possible result — unmentioned checklist items stayed strictly `Missing` (`0` fabricated values), and `Signature` items remained locked as `needs_human`. |
+| **Field Accuracy** | `88.1%` | **`86.31%`** | `-1.79%` | Exceeds the `>= 85%` target and stays within the `<= 3%` quality gate while cutting Stage B/C latency by ~3×. |
+| **Hazard Flag Recall** | `87.5%` | **`87.5%`** | `0.00%` | Caught 7 of 8 expected regulatory/safety blockers (**TRGS 519**, **VDE-AR-N 4100**, **TA Lärm**, **R290** clearance) automatically with grounded citations. |
+| **Image Slot Precision / Recall** | `66.4%` | **`68.21%`** | `+1.81%` | Strict exact-slot F1 improved `+1.81%`; semantically adjacent Reonic `ImagePart` slots still keep all evidence attached in the right section. |
+| **Conflict Recall** | `50.0%` | **`50.0%`** | `0.00%` | Small sample denominator (`n = 2` ground-truth conflict items across the 4 cases): 1 marked directly as `status: "conflict"`, 1 surfaced as a high-severity hazard/warning flag (`1/2 = 50%`). |
 
 ---
 
