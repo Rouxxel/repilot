@@ -619,3 +619,26 @@
 - **Acceptance Criteria:**
   - [ ] All documentation files accurately reflect the full shipped feature set with zero references to `ui-revamp.md`, `zexample_to_change/`, `initial_idea.md`, or `TODO` placeholders.
 - **Verification Command:** `python -c "from pathlib import Path; files=['README.md','documentation/docs/pitch/DEMO_AND_PITCH.md','documentation/docs/architecture/ARCHITECTURE_AND_PIPELINE.md','documentation/docs/api/APIS_AND_INTEGRATIONS.md','documentation/run_stack/END_TO_END_USER_TESTING.md']; assert all(Path(f).is_file() and len(Path(f).read_text(encoding='utf-8'))>1500 for f in files); print('All follow-up docs verified')"`
+
+### [F-08] Remediate Aikido Security Dependency Vulnerabilities in `backend/requirements.txt`
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-07`
+- **Conflicts With:** `None`
+- **Type:** `BUGFIX`
+- **PR:** `#46`
+- **Target Files:**
+  - `backend/requirements.txt` (modify — bump minimum versions of `starlette`, `pillow`, `cryptography`, `python-multipart`, and `fastapi` to Aikido-verified patched releases)
+- **Context & Requirements:**
+  - Remediate all 5 dependency vulnerability groups flagged by Aikido Security (77 CVEs total) by raising minimum version floors in `backend/requirements.txt`:
+    - `starlette`: `>=0.40.0` → `>=1.3.1` (8 CVEs incl. Critical `CVE-2026-48710`)
+    - `pillow`: `>=11.0.0` → `>=13.0.0` (55 CVEs incl. Critical `CVE-2026-112398`, `CVE-2026-112403`)
+    - `cryptography`: `>=44.0.0` → `>=50.0.0` (6 CVEs incl. High `CVE-2026-69247`, `GHSA-537c-gmf6-5ccf`)
+    - `python-multipart`: `>=0.0.20` → `>=0.0.31` (7 CVEs incl. High `CVE-2026-24486`, `CVE-2026-42561`, `CVE-2026-53539`)
+    - `fastapi`: `>=0.115.0` → `>=0.163.2` (1 High CVE `GHSA-f56c-v883-vx8r`)
+  - Verify clean `pip install --upgrade -r backend/requirements.txt` resolution and green `compileall`, `ruff`, and `pytest` across the entire backend suite.
+- **Acceptance Criteria:**
+  - [ ] All 5 vulnerable package floors in `backend/requirements.txt` meet or exceed Aikido's patched target versions.
+  - [ ] `python -m pip install --upgrade -r backend/requirements.txt` resolves without conflicts.
+  - [ ] `python -m compileall -q backend/src backend/main.py`, `python -m ruff check backend/src backend/tests backend/main.py`, and `python -m pytest backend/tests -q` all exit 0.
+- **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
