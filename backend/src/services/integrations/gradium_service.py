@@ -78,6 +78,9 @@ class GradiumService:
             return self._explicit_voice_id.strip()
         return os.getenv("GRADIUM_VOICE_ID", "default").strip() or "default"
 
+    def _resolve_stt_language(self) -> str:
+        return os.getenv("GRADIUM_STT_LANGUAGE", "en,de").strip() or "en,de"
+
     def is_configured(self) -> bool:
         """Return True when a non-placeholder Gradium API key is configured."""
         return self._resolve_api_key() is not None
@@ -99,7 +102,10 @@ class GradiumService:
                 setup: dict[str, Any] = {
                     "model_name": "default",
                     "input_format": input_format,
-                    "json_config": {"hints": list(_DOMAIN_STT_HINTS)},
+                    "json_config": {
+                        "language": self._resolve_stt_language(),
+                        "hints": list(_DOMAIN_STT_HINTS),
+                    },
                 }
                 result = await client.stt(setup=setup, audio=audio_bytes)
                 raw_text = result.text if hasattr(result, "text") else (
