@@ -55,7 +55,7 @@ EXPECTED_REQUIREMENTS = (
     "fastapi",
     "starlette",
     "uvicorn",
-    "pydantic>=2.11",
+    "pydantic>=2.14",
     "python-multipart",
     "python-dotenv",
     "slowapi",

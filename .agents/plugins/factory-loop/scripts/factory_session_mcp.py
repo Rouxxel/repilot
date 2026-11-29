@@ -183,9 +183,16 @@ def read_json(path: Path) -> dict:
 
 
 def write_atomic(path: Path, text: str) -> None:
-    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    resolved_target = path.resolve()
+    parent_dir = resolved_target.parent
+    safe_name = os.path.basename(resolved_target.name)
+    if not safe_name or safe_name in {".", ".."} or "/" in safe_name or "\\" in safe_name:
+        raise HubError(f"Invalid target filename: {path}")
+    tmp = (parent_dir / f"{safe_name}.{os.getpid()}.tmp").resolve()
+    if not tmp.is_relative_to(parent_dir):
+        raise HubError(f"Refusing to write outside target directory: {tmp}")
     tmp.write_text(text, encoding="utf-8")
-    _retry(lambda: os.replace(tmp, path))
+    _retry(lambda: os.replace(tmp, resolved_target))
 
 
 def read_jsonl(path: Path) -> list[dict]:

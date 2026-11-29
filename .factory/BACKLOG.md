@@ -742,3 +742,30 @@
   - [ ] All knobs are clean, tested, and documented in `backend/.env.example`.
   - [ ] Live benchmark gate verifies zero quality/hallucination regression before flipping any default.
 - **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
+
+### [F-14] Add `+ Add Note` Action & Gradium STT `Dictate` Mic Button on Consultation Transcript
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-13`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **PR:** `#51`
+- **Target Files:**
+  - `backend/src/models/visit_models.py` (modify — add `TranscribeAudioResponse` with `transcriptText` and `provider`)
+  - `backend/src/api_endpoints/routers/voice/voice_router.py` (modify — add `POST /api/v1/voice/transcribe` accepting multipart `audio`, magic-byte validated via `validate_uploaded_file`, calling `gradium_service.transcribe_audio(...)` and returning `TranscribeAudioResponse`)
+  - `backend/tests/test_voice_and_followup_api.py` (modify — add unit/integration test for `POST /api/v1/voice/transcribe` including valid audio & spoofed/invalid file rejection)
+  - `frontend/src/api/client.ts` (modify — add `transcribeAudio(audio: Blob | File)` calling `POST /api/v1/voice/transcribe`)
+  - `frontend/src/components/upload/VisitSetupPanel.tsx` (modify — add a `Dictate` mic button right next to `Upload Transcript JSON` that records audio via `MediaRecorder`, transcribes via Gradium `POST /api/v1/voice/transcribe`, and appends text into the Consultation Transcript box with a clean status badge)
+  - `frontend/src/components/voice/VoiceCopilotWidget.tsx` (modify — accept optional `autoFocusText?: boolean` prop to focus the typed note input when opened via `+ Add Note`)
+  - `frontend/src/App.tsx` (modify — add a `+ Add Note` button right beside `Add Photo` on the active `Reonic Checklist Canvas` header opening `VoiceCopilotWidget` with `autoFocusText=true`)
+  - `frontend/src/__tests__/VoiceAndSetup.test.tsx` (modify — test `Dictate` mic button in `VisitSetupPanel` and `autoFocusText` in `VoiceCopilotWidget`)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — test `+ Add Note` button beside `Add Photo` opening the note/voice overlay)
+- **Context & Requirements:**
+  - Reuse the existing `gradium_service.transcribe_audio` adapter (Semantic VAD + German energy-domain STT) so consultants can dictate consultation transcripts hands-free before clicking Analyze.
+  - Keep all existing routes, rate limits, magic-byte MIME validation, and frontend/backend tests 100% green.
+- **Acceptance Criteria:**
+  - [ ] `POST /api/v1/voice/transcribe` validates audio via magic bytes, calls `gradium_service.transcribe_audio`, and returns `{ transcriptText, provider }` (400 on invalid/empty audio).
+  - [ ] `VisitSetupPanel` shows a crisp **Dictate** mic button beside **Upload Transcript JSON** that records audio, transcribes via Gradium STT, and appends the text into the Consultation Transcript box.
+  - [ ] Active Visit workspace shows a **`+ Add Note`** button right beside **`Add Photo`** that opens the note/voice drawer focused on the typed note input.
+  - [ ] All backend (`compileall`, `ruff`, `pytest`) and frontend (`lint`, `test`, `build`) checks and GitHub Actions CI pass.
+- **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q && npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
