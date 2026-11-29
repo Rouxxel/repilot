@@ -678,3 +678,65 @@
   - [x] Every `actions/checkout@v4` step in `.github/workflows/ci.yml` explicitly sets `with: { persist-credentials: false }`.
   - [x] `.github/workflows/ci.yml` parses cleanly as valid YAML and GitHub Actions CI remains green.
 - **Verification Command:** `python -c "import yaml; d=yaml.safe_load(open('.github/workflows/ci.yml', encoding='utf-8')); assert all(s.get('with',{}).get('persist-credentials') is False for j in d['jobs'].values() for s in j['steps'] if str(s.get('uses','')).startswith('actions/checkout')); print('CI checkout hardening verified')"`
+
+### [F-11] Add Non-Blocking Async Analysis with Live Stage Progress (#5) & Concurrent Benchmark Suite (#6)
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-10`
+- **Conflicts With:** `F-12`
+- **Type:** `FEATURE`
+- **PR:** `#48`
+- **Target Files:**
+  - `backend/src/models/visit_models.py` (modify — add optional `currentStage: Optional[str] = None` to `VisitSession` for live stage progress)
+  - `backend/src/services/pipeline/orchestrator_pipeline.py` (modify — persist live `currentStage` updates via `store.save(...)` at each stage boundary when `persist=True`)
+  - `backend/src/api_endpoints/routers/visits/visit_router.py` (modify — support optional `async_mode: bool = False` query param on `POST /api/v1/visits/{visit_id}/analyze` returning `202 Accepted` with background `asyncio.create_task` execution while keeping sync default 100% backwards-compatible)
+  - `backend/src/services/eval_service.py` (modify — run independent benchmark cases concurrently via `asyncio.gather` + `asyncio.Semaphore(4)` while preserving deterministic case order)
+  - `backend/tests/test_visits_api.py` (modify — test `async_mode=true` 202 response + background completion + `currentStage`)
+  - `backend/tests/test_eval_service.py` (modify — test concurrent benchmark execution preserves order and metrics)
+  - `frontend/src/types/visit.types.ts` (modify — add optional `currentStage?: string | null`)
+  - `frontend/src/api/client.ts` (modify — support `async_mode=true` + polling loop on `analyzeVisit` with optional `onProgress` callback, transparently handling both 200 sync and 202 async responses)
+  - `frontend/src/App.tsx` & `frontend/src/components/upload/VisitSetupPanel.tsx` (modify — wire real live `currentStage` into the pulsing pipeline progress banner with time-based fallback)
+- **Context & Requirements:**
+  - **Zero LLM quality impact:** Does NOT alter any prompt, model, or guardrail — strictly improves transport/UX reliability (no cloud reverse-proxy timeouts, real per-stage progress dots) and benchmark suite wall-clock throughput (~3–4× faster).
+  - Keep default `POST /api/v1/visits/{visit_id}/analyze` (without `async_mode=true`) synchronous HTTP 200 so all existing API callers and tests remain 100% backwards-compatible.
+- **Acceptance Criteria:**
+  - [ ] `POST /api/v1/visits/{visit_id}/analyze?async_mode=true` returns HTTP `202` immediately with `analysisStatus: "running"`, completes in the background, updates `currentStage` cleanly, and ends with `analysisStatus: "completed"` (or `"failed"` on error).
+  - [ ] `run_benchmark_suite` executes cases concurrently with bounded concurrency (`Semaphore(4)`) and returns cases in the exact input order with identical deterministic scores.
+  - [ ] Frontend polls cleanly during `async_mode=true` analysis and drives the live pulsing stage dots from real backend `currentStage`.
+  - [ ] All backend (`compileall`, `ruff`, `pytest`) and frontend (`lint`, `test`, `build`) checks pass, and GitHub Actions CI is green.
+- **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q && npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-12] Parallelize Stage D Tavily Regulatory Grounding & Persist Citation Cache (#4)
+- **Status:** `IN_PROGRESS`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-11`
+- **Conflicts With:** `F-11`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/integrations/tavily_service.py` (modify — parallelize topic lookups via `asyncio.gather` and persist citation cache atomically to `backend/data/store/tavily_cache.json` via `secure_file_io`)
+  - `backend/tests/test_partner_integrations.py` (modify — verify concurrent lookup & persistent disk cache hit without repeat network calls)
+- **Context & Requirements:**
+  - **Zero LLM quality impact:** Identical Tavily queries and citations; eliminates sequential network waits and persists resolved regulatory citations (`TRGS 519`, `VDE-AR-N 4100`, `TA Lärm`, `§ 14a EnWG`, `R290`) across restarts.
+- **Acceptance Criteria:**
+  - [ ] Multiple regulatory topics in Stage D are fetched concurrently via `asyncio.gather`.
+  - [ ] Resolved citations persist to `backend/data/store/tavily_cache.json` via `secure_file_io` and reload cleanly on startup.
+  - [ ] All backend lint & pytest checks and GitHub Actions CI pass.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
+
+### [F-13] Empirically Benchmark-Gated Stage C Parallelization (#2) & Fast-Tier / Thinking-Budget Knobs (#1)
+- **Status:** `TODO`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-12`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **Target Files:**
+  - `backend/src/services/integrations/gemini_client.py` (modify — support optional `GEMINI_THINKING_BUDGET` env knob)
+  - `backend/src/services/pipeline/transcript_stage.py` (modify — support optional `STAGE_B_USE_FAST_MODEL` env knob)
+  - `backend/src/services/pipeline/synthesis_stage.py` (modify — optional parallel block synthesis with full shared evidence context and deterministic flag deduplication)
+  - `backend/.env.example` (modify — document optional tuning knobs)
+- **Context & Requirements:**
+  - **Strict Quality Gate:** Only enable faster defaults if a live 4-scenario benchmark run confirms `Zero-Hallucination Rate == 100.0%` and zero regression on `Field Accuracy`, `Hazard Recall`, and `Conflict Recall`. Otherwise keep safe quality-first defaults and expose the knobs as opt-in env flags.
+- **Acceptance Criteria:**
+  - [ ] All knobs are clean, tested, and documented in `backend/.env.example`.
+  - [ ] Live benchmark gate verifies zero quality/hallucination regression before flipping any default.
+- **Verification Command:** `python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
