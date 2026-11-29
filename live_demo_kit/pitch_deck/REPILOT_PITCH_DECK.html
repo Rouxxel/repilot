@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Repilot — AI Site Visit Copilot | Big Berlin Hack 2026 Pitch Deck</title>
+  <style>
+    :root {
+      --navy: #0B2545;
+      --navy-deep: #071930;
+      --teal: #0D9488;
+      --teal-bright: #14B8A6;
+      --teal-soft: #CCFBF1;
+      --sky: #0284C7;
+      --amber: #D97706;
+      --red: #DC2626;
+      --emerald: #059669;
+      --bg: #F4FBF9;
+      --surface: #FFFFFF;
+      --ink: #0F172A;
+      --muted: #475569;
+      --border: #C8E2DC;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: #061325;
+      color: var(--ink);
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .deck {
+      position: relative;
+      width: min(100vw, 177.78vh);
+      height: min(100vh, 56.25vw);
+      background: var(--bg);
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.55);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 28px 40px 22px;
+      background: linear-gradient(155deg, #F4FBF9 0%, #FFFFFF 55%, #ECFDF5 100%);
+    }
+
+    .slide.active { display: flex; }
+
+    .slide.dark {
+      background: radial-gradient(circle at 82% 18%, rgba(20, 184, 166, 0.24), transparent 45%),
+                  linear-gradient(145deg, #071930 0%, #0B2545 58%, #0E3558 100%);
+      color: #F8FAFC;
+    }
+
+    /* Top slide header */
+    .slide-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      flex-shrink: 0;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+
+    .dark .kicker { color: #5EEAD4; }
+
+    .kicker-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--teal-bright);
+      box-shadow: 0 0 10px rgba(20, 184, 166, 0.7);
+    }
+
+    .slide-num {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: rgba(13, 148, 136, 0.1);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .dark .slide-num {
+      color: #CBD5E1;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    h1 {
+      font-size: 40px;
+      line-height: 1.1;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    h2 {
+      font-size: 27px;
+      line-height: 1.15;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      margin-bottom: 12px;
+      flex-shrink: 0;
+    }
+
+    .dark h2 { color: #FFFFFF; }
+
+    .lead {
+      font-size: 14.5px;
+      line-height: 1.45;
+      color: var(--muted);
+      max-width: 90%;
+    }
+
+    .dark .lead { color: #CBD5E1; }
+
+    /* Content layouts */
+    .body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      flex: 1;
+      min-height: 0;
+      align-items: stretch;
+    }
+
+    .grid-split {
+      display: grid;
+      grid-template-columns: 0.92fr 1.28fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    .grid-split-wide-left {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+      align-items: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: 0 8px 24px -12px rgba(11, 37, 69, 0.14);
+    }
+
+    .dark .card {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(94, 234, 212, 0.22);
+      color: #F8FAFC;
+    }
+
+    .card h3 {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dark .card h3 { color: #5EEAD4; }
+
+    .card p, .card li {
+      font-size: 12.5px;
+      line-height: 1.42;
+      color: var(--muted);
+    }
+
+    .dark .card p, .dark .card li { color: #E2E8F0; }
+
+    .card ul { padding-left: 16px; display: flex; flex-direction: column; gap: 5px; }
+
+    .card.alert-red { border-left: 4px solid var(--red); background: #FEF2F2; }
+    .card.alert-amber { border-left: 4px solid var(--amber); background: #FFFBEB; }
+    .card.alert-teal { border-left: 4px solid var(--teal); background: #F0FDFA; }
+    .card.alert-sky { border-left: 4px solid var(--sky); background: #F0F9FF; }
+
+    /* Screenshot frames */
+    .shot-frame {
+      background: #0F172A;
+      border-radius: 14px;
+      padding: 6px;
+      border: 1.5px solid rgba(13, 148, 136, 0.35);
+      box-shadow: 0 18px 40px -16px rgba(11, 37, 69, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .shot-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px 6px;
+      font-size: 10.5px;
+      color: #94A3B8;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+    .dot.r { background: #EF4444; }
+    .dot.y { background: #F59E0B; }
+    .dot.g { background: #10B981; }
+
+    .shot-img {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: contain;
+      object-position: top center;
+      border-radius: 9px;
+      background: #FFFFFF;
+    }
+
+    .phone-frame {
+      background: #0F172A;
+      border-radius: 24px;
+      padding: 8px;
+      border: 2px solid rgba(94, 234, 212, 0.45);
+      box-shadow: 0 20px 44px -14px rgba(11, 37, 69, 0.5);
+      height: 100%;
+      max-height: 410px;
+      margin: 0 auto;
+      aspect-ratio: 390 / 844;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .phone-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      border-radius: 17px;
+    }
+
+    /* KPI Strip */
+    .kpi {
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--border);
+    }
+
+    .kpi .num {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--teal);
+      line-height: 1.1;
+    }
+
+    .kpi .lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Memory-Trigger Keyword Bar */
+    .cue-bar {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(11, 37, 69, 0.06);
+      border: 1px dashed rgba(13, 148, 136, 0.45);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .dark .cue-bar {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(94, 234, 212, 0.38);
+    }
+
+    .cue-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--navy);
+      margin-right: 4px;
+    }
+
+    .dark .cue-label { color: #5EEAD4; }
+
+    .kw {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: var(--navy);
+      border: 1px solid rgba(13, 148, 136, 0.35);
+      white-space: nowrap;
+    }
+
+    .dark .kw {
+      background: rgba(20, 184, 166, 0.18);
+      color: #CCFBF1;
+      border-color: rgba(94, 234, 212, 0.35);
+    }
+
+    .kw.hot { background: #CCFBF1; color: #0F766E; border-color: #14B8A6; }
+    .kw.warn { background: #FEF3C7; color: #92400E; border-color: #F59E0B; }
+    .kw.sky { background: #E0F2FE; color: #0369A1; border-color: #38BDF8; }
+    .dark .kw.hot { background: rgba(16, 185, 129, 0.25); color: #A7F3D0; }
+    .dark .kw.warn { background: rgba(245, 158, 11, 0.25); color: #FDE68A; }
+
+    /* Tech matrix table */
+    table.tech {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.8px;
+      background: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+    }
+    table.tech th {
+      background: var(--navy);
+      color: #FFFFFF;
+      text-align: left;
+      padding: 8px 10px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    table.tech td {
+      padding: 7px 10px;
+      border-top: 1px solid #E2E8F0;
+      vertical-align: top;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+    table.tech tr:nth-child(even) td { background: #F8FAFC; }
+
+    /* Bottom controls (hidden in print) */
+    .controls {
+      position: fixed;
+      bottom: 12px;
+      right: 16px;
+      z-index: 100;
+      display: flex;
+      gap: 6px;
+      background: rgba(7, 25, 48, 0.85);
+      padding: 6px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(94, 234, 212, 0.3);
+    }
+
+    .controls button {
+      background: transparent;
+      border: none;
+      color: #E2E8F0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .controls button:hover { background: rgba(20, 184, 166, 0.3); color: #FFFFFF; }
+
+    .progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(13, 148, 136, 0.18);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--teal), var(--sky));
+      transition: width 0.25s ease;
+    }
+
+    .notes-drawer {
+      position: fixed;
+      left: 16px;
+      bottom: 12px;
+      max-width: 560px;
+      background: rgba(7, 25, 48, 0.94);
+      color: #E2E8F0;
+      border: 1px solid rgba(94, 234, 212, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.45;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    }
+    .notes-drawer.open { display: block; }
+    .notes-drawer strong { color: #5EEAD4; }
+
+    @media print {
+      body { background: #FFFFFF; overflow: visible; height: auto; width: auto; display: block; }
+      .deck { width: 100%; height: auto; box-shadow: none; overflow: visible; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 297mm;
+        height: 167mm;
+        page-break-after: always;
+        break-after: page;
+      }
+      .controls, .notes-drawer, .progress-track { display: none !important; }
+      @page { size: 297mm 167mm landscape; margin: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck" id="deck">
+
+    <!-- SLIDE 1: TITLE -->
+    <section class="slide dark active" data-notes="0:00–0:20 | Open strong: Renewable energy installers don't lack demand—they drown in post-visit paperwork and installation-day surprises. Repilot turns messy site photos + spoken consultations into verified, proposal-ready Reonic checklists in ~54 seconds.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>Big Berlin Hack 2026 · Reonic Challenge</span>
+        <span class="slide-num">1 / 8</span>
+      </div>
+      <div class="grid-split">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:inline-flex;align-items:center;gap:10px;background:rgba(20,184,166,0.18);border:1px solid rgba(94,234,212,0.35);padding:6px 14px;border-radius:999px;width:fit-content;font-size:12px;font-weight:700;color:#CCFBF1;">
+            ⚡ AI Site Visit Copilot for Solar, Battery &amp; Heat Pumps
+          </div>
+          <h1>Repilot</h1>
+          <p class="lead" style="max-width:100%;font-size:16px;">
+            Turn unsorted site photos, live conversations, and hands-free voice notes into <strong style="color:#5EEAD4;">zero-hallucination, schema-valid Reonic inspection checklists</strong> — in <strong style="color:#5EEAD4;">~54 seconds</strong>.
+          </p>
+          <div class="grid-3" style="margin-top:4px;">
+            <div class="card" style="padding:10px 12px;text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:#5EEAD4;">100%</div>
+              <div style="font-size:10.5px;color:#CBD5E1;font-weight:700;">Zero-Hallucination</div>
+            </div>
+            <div class="card" style="padding:10px 12px;text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:#5EEAD4;">~54s</div>
+              <div style="font-size:10.5px;color:#CBD5E1;font-weight:700;">4-Stage Analysis</div>
+            </div>
+            <div class="card" style="padding:10px 12px;text-align:center;">
+              <div style="font-size:20px;font-weight:800;color:#5EEAD4;">0 CVEs</div>
+              <div style="font-size:10.5px;color:#CBD5E1;font-weight:700;">Aikido Clean</div>
+            </div>
+          </div>
+        </div>
+        <div class="shot-frame">
+          <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Repilot — Live Overview (Vercel + Render)</span></div>
+          <img class="shot-img" src="screenshots/01_overview.png" alt="Repilot Overview" />
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw hot">Reonic checklist.types.ts</span>
+        <span class="kw">Multimodal (Pixels + Audio)</span>
+        <span class="kw">100% Zero-Hallucination</span>
+        <span class="kw">~54s End-to-End</span>
+        <span class="kw">Mobile-First + PDF/JSON Export</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: THE PROBLEM (CHALLENGE) -->
+    <section class="slide" data-notes="0:20–0:55 | Ground the pitch in Reonic's real challenge: consultants spend 45–60 min per house manually sorting opaque photos (IMG_4821.jpg) and transcribing notes into 100+ field checklists. Worse: hidden hazards (asbestos TRGS 519, old Diazed fuses VDE-AR-N 4100, TA Lärm neighbor windows) and homeowner vs. photo contradictions cause costly re-visits and broken quotes.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>1 · The Problem (Reonic Challenge)</span>
+        <span class="slide-num">2 / 8</span>
+      </div>
+      <h2>Installers Don't Lack Demand — They Bleed Hours &amp; Margin After Every Site Visit</h2>
+      <div class="body">
+        <div class="grid-2" style="flex:0 0 auto;">
+          <div class="card alert-red">
+            <h3>1. Manual Post-Visit Bottleneck</h3>
+            <ul>
+              <li><strong>45–60 min</strong> of office admin per visit typing notes into <strong>100+ field Reonic checklists</strong>.</li>
+              <li>Photos arrive unsorted with <strong>opaque filenames</strong> (<code>IMG_4821.jpg</code>) and glare/blur/fingers.</li>
+              <li>Consultants forget critical follow-ups once they leave the cellar or roof.</li>
+            </ul>
+          </div>
+          <div class="card alert-amber">
+            <h3>2. Expensive Installation-Day Surprises</h3>
+            <ul>
+              <li><strong>Electrical:</strong> Porcelain Diazed fuses / missing APZ violating <strong>VDE-AR-N 4100</strong> &amp; <strong>§14a EnWG</strong>.</li>
+              <li><strong>Roof &amp; Safety:</strong> Suspected asbestos corrugated cement (<strong>TRGS 519</strong>) or overhead roof masts.</li>
+              <li><strong>Heat Pump:</strong> Outdoor unit noise near neighbor windows (<strong>TA Lärm</strong>) &amp; <strong>R290</strong> clearances.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid-3" style="flex:1;">
+          <div class="card alert-sky">
+            <h3>3. Audio vs. Photo Contradictions</h3>
+            <p>Homeowner says <em>"The meter cabinet was modernized 2 years ago"</em> — but the cellar photo shows legacy fuses. Manual workflows miss contradictions until installation day.</p>
+          </div>
+          <div class="card alert-teal">
+            <h3>4. Dynamic, Nested Checklists</h3>
+            <p>Every installer customizes Reonic's <code>Blocks → Segments → Items → Parts</code> with <strong>ConditionalAction</strong> show/hide rules. Hardcoded forms break immediately.</p>
+          </div>
+          <div class="card">
+            <h3>5. Harsh Field Realities</h3>
+            <p>Concrete German cellars have <strong>zero cellular signal</strong>, consultants' hands are full, and a hallucinated checkbox or auto-signed signature is a legal liability.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw warn">45–60 min Manual Admin</span>
+        <span class="kw warn">Opaque Filenames</span>
+        <span class="kw">VDE-AR-N 4100</span>
+        <span class="kw">§14a EnWG</span>
+        <span class="kw">TRGS 519 Asbestos</span>
+        <span class="kw">TA Lärm + R290</span>
+        <span class="kw hot">Photo vs. Speech Conflicts</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: OUR SOLUTION -->
+    <section class="slide" data-notes="0:55–1:40 | Introduce Repilot: Upload raw photos (or snap live via desktop/mobile camera), upload a transcript JSON or dictate live via Gradium STT, and pick ANY Reonic checklist JSON (including global installer templates). Repilot fills the checklist with evidence, catches contradictions, grounds hazards in German law, and exports proposal-ready JSON or styled A4 PDF.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>2 · Our Solution</span>
+        <span class="slide-num">3 / 8</span>
+      </div>
+      <h2>Repilot: Drop Raw Site Media In → Proposal-Ready Inspection Out in ~54 Seconds</h2>
+      <div class="grid-split">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card alert-teal">
+            <h3>Schema-Agnostic Reonic Engine</h3>
+            <p>Ingests <strong>any</strong> Reonic <code>checklist.types.ts</code> JSON dynamically (DACH, LATAM, Commercial templates) — zero hardcoded field IDs.</p>
+          </div>
+          <div class="card">
+            <h3>Frictionless Field Capture</h3>
+            <ul>
+              <li><strong>Live Camera (Desktop + Mobile):</strong> <code>getUserMedia</code> viewfinder with rear/front flip + native fallback.</li>
+              <li><strong>Gradium Dictate (STT):</strong> Hands-free English &amp; German (<code>en,de</code>) voice-to-transcript right in setup.</li>
+              <li><strong>1-Click Demo Presets:</strong> Instant ground-truth scenarios for live demos &amp; testing.</li>
+            </ul>
+          </div>
+          <div class="card alert-sky">
+            <h3>Trust-First Output</h3>
+            <p>Every auto-filled answer links to its exact <strong>photo or timestamped quote</strong>. Unobserved fields stay <code>missing</code>, signatures stay locked <code>needs_human</code>, and you export <strong>Reonic JSON</strong> or a <strong>styled A4 PDF report</strong>.</p>
+          </div>
+        </div>
+        <div class="shot-frame">
+          <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Visit Workspace — Camera, Gradium Dictate, Global Templates &amp; Presets</span></div>
+          <img class="shot-img" src="screenshots/02_visit_setup.png" alt="Visit Setup Workspace" />
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw hot">Any Reonic JSON</span>
+        <span class="kw">Pixel-Only Sorting</span>
+        <span class="kw">getUserMedia Camera</span>
+        <span class="kw sky">Gradium Dictate (en,de)</span>
+        <span class="kw">Async HTTP 202 Polling</span>
+        <span class="kw hot">Export JSON + A4 PDF</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: ARCHITECTURE & 4-STAGE PIPELINE -->
+    <section class="slide" data-notes="1:40–2:35 | Walk through the 4-stage pipeline: Stage 1 indexes any Reonic JSON deterministically (~2ms). Stage A (pixel-only Vision, filenames stripped!) and Stage B (Transcript with chronological self-correction) run CONCURRENTLY via asyncio.gather on Gemini 4 Hydrogen (~14s). Stage C runs PARALLEL PER-BLOCK synthesis on Gemini 4 Carbon (1024 thinking budget) to detect conflicts and enforce 100% zero-hallucination (~37s). Stage D grounds hazards concurrently via disk-cached Tavily and logs to ClickHouse Cloud. Nebius Token Factory provides automatic failover on 429/5xx.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>3 · Explanation of Solution — Multimodal Architecture</span>
+        <span class="slide-num">4 / 8</span>
+      </div>
+      <h2>4-Stage Deterministic + Multimodal Pipeline (3× Faster via Parallelization)</h2>
+      <div class="body">
+        <div class="shot-frame" style="flex:1.15;">
+          <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Repilot End-to-End Multimodal Pipeline Flow</span></div>
+          <img class="shot-img" src="screenshots/pipeline_flow.png" alt="Pipeline Flow Diagram" />
+        </div>
+        <div class="grid-4" style="flex:0 0 auto;">
+          <div class="card" style="padding:10px 12px;">
+            <h3>Stage 1 · Index (~2ms)</h3>
+            <p>Deterministic walk of <code>Blocks → Segments → Items → Parts</code> + <code>ConditionalAction</code> rules.</p>
+          </div>
+          <div class="card alert-sky" style="padding:10px 12px;">
+            <h3>A + B · Concurrent (~14s)</h3>
+            <p><strong>A (Vision):</strong> <code>gemini-4-hydrogen</code>, <strong>filenames stripped</strong>, pixel-only slots + quality.<br/><strong>B (Transcript):</strong> Later measurements override earlier guesses.</p>
+          </div>
+          <div class="card alert-teal" style="padding:10px 12px;">
+            <h3>Stage C · Parallel (~37s)</h3>
+            <p>Per-block <code>gemini-4-carbon</code> (<code>1024</code> thinking). Cross-modal conflicts + <strong>0% hallucination</strong> + locked signatures.</p>
+          </div>
+          <div class="card alert-amber" style="padding:10px 12px;">
+            <h3>Stage D + Failover (&lt;2s)</h3>
+            <p>Concurrent disk-cached <strong>Tavily</strong> legal citations → <strong>ClickHouse</strong> telemetry. <strong>Nebius</strong> auto-failover on <code>429/5xx</code>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw hot">Gemini 4 Hydrogen (A+B)</span>
+        <span class="kw hot">Gemini 4 Carbon (C, 1024 thinking)</span>
+        <span class="kw sky">Nebius Failover (Nemotron-VL + gpt-oss-120b)</span>
+        <span class="kw">Filenames Stripped</span>
+        <span class="kw warn">Tavily Disk Cache (&lt;5ms)</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: EVIDENCE-GROUNDED WORKSPACE & PDF EXPORT -->
+    <section class="slide" data-notes="2:35–3:20 | Show the live workspace: authentic Reonic color-coded blocks, Pre-Proposal Technical Readiness Gate (Blocked / Needs Evidence / Ready), 1-tap Cross-Modal Conflict resolution in EvidenceModal, Flags & Evidence Inspector with live Tavily German regulatory citations, and 1-click Export JSON + styled A4 PDF report with embedded photos.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>4 · Explanation of Solution — Verification, Conflicts &amp; Export</span>
+        <span class="slide-num">5 / 8</span>
+      </div>
+      <h2>Evidence-Grounded Checklist, Live Readiness Gate &amp; Styled A4 PDF Reports</h2>
+      <div class="grid-split-wide-left">
+        <div class="shot-frame">
+          <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Active Visit Workspace — Reonic Blocks, Readiness Gate, Flags &amp; Export PDF/JSON</span></div>
+          <img class="shot-img" src="screenshots/03_workspace_checklist_flags.png" alt="Active Visit Workspace" />
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="card alert-teal">
+            <h3>Pre-Proposal Readiness Gate</h3>
+            <p>Live traffic-light verdict (<strong>Blocked → Needs Evidence → Ready for Quote</strong>) driven by open high-severity hazards, unresolved conflicts, and required gaps.</p>
+          </div>
+          <div class="card alert-red">
+            <h3>1-Tap Conflict Resolution</h3>
+            <p>Side-by-side <strong>Photo vs. Transcript</strong> evidence inside <code>EvidenceModal</code>. Resolving a conflict updates the field and clears linked flags automatically.</p>
+          </div>
+          <div class="card alert-sky">
+            <h3>Tavily Regulatory Grounding</h3>
+            <p>Flags auto-attach live legal summaries &amp; reference links for <strong>VDE-AR-N 4100</strong>, <strong>§14a EnWG</strong>, <strong>TRGS 519</strong>, <strong>TA Lärm</strong>, and <strong>R290</strong>.</p>
+          </div>
+          <div class="card">
+            <h3>Proposal-Ready Exports</h3>
+            <p><strong>Export JSON</strong> (exact Reonic schema) + <strong>Export PDF</strong> (ReportLab A4 executive report with embedded EXIF-corrected site photos &amp; audit trail).</p>
+          </div>
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw hot">Pre-Proposal Gate</span>
+        <span class="kw warn">1-Tap Conflict Resolution</span>
+        <span class="kw sky">Tavily Legal Citations</span>
+        <span class="kw">Zero Raw UUIDs</span>
+        <span class="kw hot">ReportLab A4 PDF + Embedded Photos</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: FIELD ERGONOMICS — VOICE COPILOT, FOLLOW-UP & MOBILE OFFLINE -->
+    <section class="slide" data-notes="3:20–4:00 | Show how Repilot works on-site: Gradium STT (en,de) + streaming TTS Voice Copilot lets consultants speak mid-visit overrides ('Boiler doorway is 89x130') and hear a hands-free spoken gap briefing before driving away. If signal drops in a German concrete cellar, Offline Cellar Mode buffers photos & voice notes and auto-syncs on reconnect. Homeowner Follow-Up drafts plain-language emails and ingests replies right back into the checklist.">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>5 · Explanation of Solution — Hands-Free Field Ergonomics</span>
+        <span class="slide-num">6 / 8</span>
+      </div>
+      <h2>Built for Cellars &amp; Roofs: Gradium Voice Copilot, Mobile Mode &amp; Offline Queue</h2>
+      <div class="grid-2" style="grid-template-columns: 1.15fr 0.85fr;">
+        <div style="display:flex;flex-direction:column;gap:10px;min-height:0;">
+          <div class="shot-frame" style="flex:1;">
+            <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Gradium Voice Copilot — Push-to-Talk STT + Streaming TTS Gap Briefing</span></div>
+            <img class="shot-img" src="screenshots/04_voice_copilot.png" alt="Voice Copilot Modal" />
+          </div>
+          <div class="grid-2" style="flex:0 0 auto;gap:10px;">
+            <div class="card alert-teal" style="padding:10px 12px;">
+              <h3>Gradium STT + Streaming TTS</h3>
+              <p><strong>Dictate</strong> notes (<code>en,de</code> + domain hints like <em>Zählerschrank, Welleternit</em>) &amp; hear spoken gap briefings before leaving site.</p>
+            </div>
+            <div class="card alert-amber" style="padding:10px 12px;">
+              <h3>Cellar Offline-Queue + Follow-Up</h3>
+              <p>Buffers photos/notes when signal drops and auto-flushes on reconnect. Auto-drafts homeowner follow-ups &amp; ingests email replies.</p>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:0;">
+          <div class="phone-frame">
+            <img src="screenshots/05_mobile_field.png" alt="Mobile Field Mode" />
+          </div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--muted);">Mobile-First 390px Layout · Sticky Thumb Bar · Live Camera</div>
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Memory Cues:</span>
+        <span class="kw hot">Gradium STT (en,de + Domain Hints)</span>
+        <span class="kw hot">Gradium Streaming TTS Briefing</span>
+        <span class="kw warn">Cellar Offline-Queue Auto-Sync</span>
+        <span class="kw sky">Homeowner Follow-Up Draft &amp; Reply Ingest</span>
+        <span class="kw">+ Add Note Quick Flow</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: PROOF IT WORKS — PIPELINE TRACE, EVALS & CLICKHOUSE -->
+    <section class="slide" data-notes="4:00–4:40 | Prove it works with real telemetry & benchmarks! Left: Pipeline Trace shows exact stage latency, model, provider, and Pretty/Raw JSON. Right: Evals & Telemetry powered by ClickHouse Cloud (column-oriented OLAP database, clickhouse-connect over TLS 8443, 2 MergeTree tables: visit_runs + eval_benchmarks, dual-written with local telemetry.jsonl so analysis never fails). Result: 100.0% Zero-Hallucination, 86.3%–88.1% Field Accuracy, 87.5% Hazard Recall, 68.2% Image Slot F1, and 3.24x suite speedup (201.6s -> 62.2s)!">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>6 · Proof It Works — Benchmarks, Trace &amp; ClickHouse Cloud</span>
+        <span class="slide-num">7 / 8</span>
+      </div>
+      <h2>Verified Quality &amp; Observability Powered by ClickHouse Cloud</h2>
+      <div class="body">
+        <div class="grid-4" style="flex:0 0 auto;">
+          <div class="kpi"><div class="num">100.0%</div><div class="lbl">Zero-Hallucination Rate</div></div>
+          <div class="kpi"><div class="num">86.3–88.1%</div><div class="lbl">Field Accuracy</div></div>
+          <div class="kpi"><div class="num">87.5%</div><div class="lbl">Hazard Recall</div></div>
+          <div class="kpi"><div class="num">3.24× Faster</div><div class="lbl">201.6s → 62.2s Suite</div></div>
+        </div>
+        <div class="grid-2" style="flex:1;">
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Pipeline Trace — Per-Stage Latency, Provider &amp; JSON Audit</span></div>
+            <img class="shot-img" src="screenshots/06_pipeline_trace.png" alt="Pipeline Trace" />
+          </div>
+          <div class="shot-frame">
+            <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span>Evals &amp; Telemetry — ClickHouse Cloud Rollups &amp; Scorecards</span></div>
+            <img class="shot-img" src="screenshots/07_evals_clickhouse.png" alt="Evals and ClickHouse Telemetry" />
+          </div>
+        </div>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">ClickHouse Cues:</span>
+        <span class="kw hot">Columnar OLAP (Fast Rollups)</span>
+        <span class="kw sky">clickhouse-connect (TLS 8443)</span>
+        <span class="kw">2 MergeTree Tables: visit_runs &amp; eval_benchmarks</span>
+        <span class="kw warn">Dual-Write: ClickHouse + telemetry.jsonl</span>
+        <span class="kw">Failover Mix + Confidence Histogram</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: PRODUCTION READINESS & TECH MEMORY MATRIX -->
+    <section class="slide dark" data-notes="4:40–5:00 | Close with production credibility: Live on Vercel + Render, 0 open Aikido security findings (magic-byte MIME checks, path-confined atomic I/O, extra='forbid', SlowAPI limits), 111 backend + 54 frontend automated tests passing in CI. Keep this table up during Judge Q&A as your instant cheat sheet!">
+      <div class="slide-top">
+        <span class="kicker"><span class="kicker-dot"></span>7 · Production Readiness &amp; Tech Stack Q&amp;A Matrix</span>
+        <span class="slide-num">8 / 8</span>
+      </div>
+      <h2>Shipped, Hardened &amp; Ready for Real Installers Today</h2>
+      <div class="body">
+        <div class="grid-3" style="flex:0 0 auto;">
+          <div class="card" style="padding:10px 14px;">
+            <h3>🛡️ Aikido Security: 0 Open Findings</h3>
+            <p>Magic-byte MIME validation, path-confined atomic file I/O (<code>is_relative_to</code>), <code>extra="forbid"</code> Pydantic v2, SlowAPI limits, all CVEs patched.</p>
+          </div>
+          <div class="card" style="padding:10px 14px;">
+            <h3>✅ 165 Automated Tests in CI</h3>
+            <p><strong>111</strong> backend pytest + <code>ruff</code> + <strong>54</strong> frontend Vitest + ESLint + TypeScript strict build — all green in GitHub Actions.</p>
+          </div>
+          <div class="card" style="padding:10px 14px;">
+            <h3>🚀 Live Split Deployment</h3>
+            <p>React 19 + Vite 6 on <strong>Vercel</strong> + FastAPI on <strong>Render</strong> + <strong>ClickHouse Cloud</strong>. Bonus: double-tap the Repilot logo for hidden Frutiger Eco mode.</p>
+          </div>
+        </div>
+        <table class="tech">
+          <thead>
+            <tr>
+              <th style="width:18%;">Technology</th>
+              <th style="width:28%;">Role in Repilot</th>
+              <th style="width:54%;">Key Implementation Anchor (Say This in Q&amp;A)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Google Gemini 4</strong></td>
+              <td>Primary Vision, Transcript &amp; Synthesis</td>
+              <td><code>gemini-4-hydrogen</code> (concurrent A+B) + <code>gemini-4-carbon</code> (parallel per-block C, <code>1024</code> thinking, Pydantic <code>response_schema</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>Nebius Token Factory</strong></td>
+              <td>Automatic LLM/VLM Failover</td>
+              <td>OpenAI-compatible client (<code>Nemotron-3.5-Super-VL</code> + <code>gpt-oss-120b</code>); transparent retry on <code>429/5xx</code> logged in <code>StageTrace</code>.</td>
+            </tr>
+            <tr>
+              <td><strong>Gradium Voice AI</strong></td>
+              <td>Hands-Free STT &amp; Streaming TTS</td>
+              <td>WebSocket ASR (<code>language: "en,de"</code> + German domain hints) for <strong>Dictate</strong> &amp; <strong>Voice Copilot</strong> + streaming WAV gap briefings.</td>
+            </tr>
+            <tr>
+              <td><strong>Tavily Search</strong></td>
+              <td>Live German Regulatory Grounding</td>
+              <td>Concurrent <code>asyncio.gather</code> lookups for <strong>VDE-AR-N 4100, §14a EnWG, TRGS 519, TA Lärm, R290</strong> + atomic disk cache (<code>&lt;5ms</code>).</td>
+            </tr>
+            <tr>
+              <td><strong>ClickHouse Cloud</strong></td>
+              <td>Analytical Telemetry &amp; Evals</td>
+              <td>Columnar OLAP via <code>clickhouse-connect</code> (TLS 8443), 2 <code>MergeTree</code> tables (<code>visit_runs</code>, <code>eval_benchmarks</code>), resilient dual-write.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cue-bar">
+        <span class="cue-label">Controls:</span>
+        <span class="kw hot">← / → Navigate</span>
+        <span class="kw">N Toggle Speaker Notes</span>
+        <span class="kw">F Fullscreen</span>
+        <span class="kw warn">Ctrl+P → Save as PDF (Landscape)</span>
+      </div>
+    </section>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+  </div>
+
+  <div class="notes-drawer" id="notesDrawer"></div>
+
+  <div class="controls">
+    <button type="button" onclick="prevSlide()" title="Previous (Left Arrow)">← Prev</button>
+    <button type="button" onclick="toggleNotes()" title="Speaker Notes (N)">Notes (N)</button>
+    <button type="button" onclick="toggleFullscreen()" title="Fullscreen (F)">Full (F)</button>
+    <button type="button" onclick="window.print()" title="Export to PDF">PDF</button>
+    <button type="button" onclick="nextSlide()" title="Next (Right Arrow)">Next →</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const progressFill = document.getElementById('progressFill');
+    const notesDrawer = document.getElementById('notesDrawer');
+    let idx = 0;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      progressFill.style.width = `${((idx + 1) / slides.length) * 100}%`;
+      const note = slides[idx].dataset.notes || '';
+      notesDrawer.innerHTML = `<strong>Slide ${idx + 1} Speaker Cue:</strong><br/>${note}`;
+    }
+
+    function nextSlide() { idx = Math.min(slides.length - 1, idx + 1); render(); }
+    function prevSlide() { idx = Math.max(0, idx - 1); render(); }
+    function toggleNotes() { notesDrawer.classList.toggle('open'); }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+      else if (e.key === 'Home') { idx = 0; render(); }
+      else if (e.key === 'End') { idx = slides.length - 1; render(); }
+      else if (e.key.toLowerCase() === 'n') { toggleNotes(); }
+      else if (e.key.toLowerCase() === 'f') { toggleFullscreen(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>
