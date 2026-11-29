@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ReactNode,
 } from 'react';
 import {
   Activity,
@@ -93,6 +94,43 @@ import {
 } from './utils/offlineQueue';
 
 type WorkspaceTab = 'home' | 'visit' | 'history' | 'trace' | 'evals';
+
+type EcoIconName =
+  | 'overview'
+  | 'workspace'
+  | 'history'
+  | 'trace'
+  | 'evals'
+  | 'photo'
+  | 'voice'
+  | 'mail'
+  | 'flags'
+  | 'note';
+
+function EcoIcon({
+  name,
+  enabled,
+  fallback,
+  sizeClass = 'h-4 w-4',
+}: {
+  name: EcoIconName;
+  enabled: boolean;
+  fallback: ReactNode;
+  sizeClass?: string;
+}) {
+  if (!enabled) {
+    return <>{fallback}</>;
+  }
+  return (
+    <img
+      src={`/frutiger-eco/icons/${name}.png`}
+      alt=""
+      aria-hidden="true"
+      data-testid="frutiger-eco-icon"
+      className={`${sizeClass} shrink-0 object-contain drop-shadow-xs`}
+    />
+  );
+}
 
 function getInitialWorkspaceTab(): WorkspaceTab {
   if (typeof window === 'undefined') {
@@ -1200,11 +1238,41 @@ export default function App() {
                 className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#C8E2DC] bg-[#EBF8F5]/90 px-3 py-2 text-xs font-semibold text-[#0F172A] shadow-xs transition hover:border-[#0D9488]"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  {activeTab === 'home' && <Home className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
-                  {activeTab === 'visit' && <ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
-                  {activeTab === 'history' && <History className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
-                  {activeTab === 'trace' && <Activity className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
-                  {activeTab === 'evals' && <BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                  {activeTab === 'home' && (
+                    <EcoIcon
+                      name="overview"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<Home className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    />
+                  )}
+                  {activeTab === 'visit' && (
+                    <EcoIcon
+                      name="workspace"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<ClipboardCheck className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    />
+                  )}
+                  {activeTab === 'history' && (
+                    <EcoIcon
+                      name="history"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<History className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    />
+                  )}
+                  {activeTab === 'trace' && (
+                    <EcoIcon
+                      name="trace"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<Activity className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    />
+                  )}
+                  {activeTab === 'evals' && (
+                    <EcoIcon
+                      name="evals"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<BarChart3 className="h-3.5 w-3.5 shrink-0 text-[#0D9488]" />}
+                    />
+                  )}
                   <span className="truncate">
                     {activeTab === 'home'
                       ? 'Overview'
@@ -1239,13 +1307,13 @@ export default function App() {
                 >
                   {(
                     [
-                      { id: 'home', label: 'Overview', icon: Home },
-                      { id: 'visit', label: 'Visit Workspace', icon: ClipboardCheck },
-                      { id: 'history', label: 'Past Inspections', icon: History },
-                      { id: 'trace', label: 'Pipeline Trace', icon: Activity },
-                      { id: 'evals', label: 'Evals & Telemetry', icon: BarChart3 },
+                      { id: 'home', label: 'Overview', icon: Home, ecoIcon: 'overview' },
+                      { id: 'visit', label: 'Visit Workspace', icon: ClipboardCheck, ecoIcon: 'workspace' },
+                      { id: 'history', label: 'Past Inspections', icon: History, ecoIcon: 'history' },
+                      { id: 'trace', label: 'Pipeline Trace', icon: Activity, ecoIcon: 'trace' },
+                      { id: 'evals', label: 'Evals & Telemetry', icon: BarChart3, ecoIcon: 'evals' },
                     ] as const
-                  ).map(({ id, label, icon: TabIcon }) => {
+                  ).map(({ id, label, icon: TabIcon, ecoIcon }) => {
                     const isActive = activeTab === id;
                     return (
                       <button
@@ -1263,7 +1331,11 @@ export default function App() {
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <TabIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <EcoIcon
+                            name={ecoIcon}
+                            enabled={isFrutigerEcoMode}
+                            fallback={<TabIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+                          />
                           <span>{label}</span>
                         </span>
                         {id === 'history' && savedVisits.length > 0 && (
@@ -1300,7 +1372,11 @@ export default function App() {
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
                 }`}
               >
-                <Home className="h-3.5 w-3.5" />
+                <EcoIcon
+                  name="overview"
+                  enabled={isFrutigerEcoMode}
+                  fallback={<Home className="h-3.5 w-3.5" />}
+                />
                 Overview
               </button>
               <button
@@ -1313,7 +1389,11 @@ export default function App() {
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
                 }`}
               >
-                <ClipboardCheck className="h-3.5 w-3.5" />
+                <EcoIcon
+                  name="workspace"
+                  enabled={isFrutigerEcoMode}
+                  fallback={<ClipboardCheck className="h-3.5 w-3.5" />}
+                />
                 Visit Workspace
               </button>
               <button
@@ -1326,7 +1406,11 @@ export default function App() {
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
                 }`}
               >
-                <History className="h-3.5 w-3.5" />
+                <EcoIcon
+                  name="history"
+                  enabled={isFrutigerEcoMode}
+                  fallback={<History className="h-3.5 w-3.5" />}
+                />
                 <span>Past Inspections</span>
                 {savedVisits.length > 0 && (
                   <span
@@ -1351,7 +1435,11 @@ export default function App() {
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
                 }`}
               >
-                <Activity className="h-3.5 w-3.5" />
+                <EcoIcon
+                  name="trace"
+                  enabled={isFrutigerEcoMode}
+                  fallback={<Activity className="h-3.5 w-3.5" />}
+                />
                 Pipeline Trace
               </button>
               <button
@@ -1364,7 +1452,11 @@ export default function App() {
                     : 'text-[#475569] hover:bg-white/80 hover:text-[#0F172A]'
                 }`}
               >
-                <BarChart3 className="h-3.5 w-3.5" />
+                <EcoIcon
+                  name="evals"
+                  enabled={isFrutigerEcoMode}
+                  fallback={<BarChart3 className="h-3.5 w-3.5" />}
+                />
                 Evals &amp; Telemetry
               </button>
             </nav>
@@ -1564,7 +1656,11 @@ export default function App() {
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-sky-700 transition"
                   >
-                    <Mic className="h-3.5 w-3.5 text-[#CCFBF1]" />
+                    <EcoIcon
+                      name="voice"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<Mic className="h-3.5 w-3.5 text-[#CCFBF1]" />}
+                    />
                     Voice Copilot
                   </button>
 
@@ -1573,7 +1669,11 @@ export default function App() {
                     onClick={() => setIsFollowupOpen(true)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E] transition"
                   >
-                    <Mail className="h-3.5 w-3.5 text-[#CCFBF1]" />
+                    <EcoIcon
+                      name="mail"
+                      enabled={isFrutigerEcoMode}
+                      fallback={<Mail className="h-3.5 w-3.5 text-[#CCFBF1]" />}
+                    />
                     Follow-Up
                   </button>
                 </div>
@@ -1806,7 +1906,11 @@ export default function App() {
                         {isUploadingQuickPhoto ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D9488]" />
                         ) : (
-                          <Camera className="h-3.5 w-3.5 text-[#0D9488]" />
+                          <EcoIcon
+                            name="photo"
+                            enabled={isFrutigerEcoMode}
+                            fallback={<Camera className="h-3.5 w-3.5 text-[#0D9488]" />}
+                          />
                         )}
                         Add Photo
                       </button>
@@ -1819,7 +1923,11 @@ export default function App() {
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#C8E2DC] bg-[#F4FBF9] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0284C7] hover:bg-sky-50 hover:text-[#0284C7] transition"
                       >
-                        <StickyNote className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />
+                        <EcoIcon
+                          name="note"
+                          enabled={isFrutigerEcoMode}
+                          fallback={<StickyNote className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />}
+                        />
                         + Add Note
                       </button>
                     </div>
@@ -1943,7 +2051,12 @@ export default function App() {
             onClick={triggerQuickCameraCapture}
             className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <Camera className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />
+            <EcoIcon
+              name="photo"
+              enabled={isFrutigerEcoMode}
+              sizeClass="h-5 w-5"
+              fallback={<Camera className="h-4 w-4 text-[#0D9488]" aria-hidden="true" />}
+            />
             <span className="mt-0.5">Add Photo</span>
           </button>
 
@@ -1955,7 +2068,12 @@ export default function App() {
             }}
             className="flex min-h-11 flex-col items-center justify-center rounded-lg bg-[#0D9488] py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E]"
           >
-            <Mic className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />
+            <EcoIcon
+              name="voice"
+              enabled={isFrutigerEcoMode}
+              sizeClass="h-5 w-5"
+              fallback={<Mic className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />}
+            />
             <span className="mt-0.5">Voice</span>
           </button>
 
@@ -1967,7 +2085,12 @@ export default function App() {
             }}
             className="relative flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <ShieldAlert className="h-4 w-4 text-[#D97706]" aria-hidden="true" />
+            <EcoIcon
+              name="flags"
+              enabled={isFrutigerEcoMode}
+              sizeClass="h-5 w-5"
+              fallback={<ShieldAlert className="h-4 w-4 text-[#D97706]" aria-hidden="true" />}
+            />
             <span className="mt-0.5">Flags</span>
             {visitMetrics.unresolvedFlags > 0 && (
               <span
@@ -1984,7 +2107,12 @@ export default function App() {
             onClick={() => setIsFollowupOpen(true)}
             className="flex min-h-11 flex-col items-center justify-center rounded-lg py-1.5 text-[11px] font-medium text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]"
           >
-            <Mail className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />
+            <EcoIcon
+              name="mail"
+              enabled={isFrutigerEcoMode}
+              sizeClass="h-5 w-5"
+              fallback={<Mail className="h-4 w-4 text-[#0284C7]" aria-hidden="true" />}
+            />
             <span className="mt-0.5">Follow-Up</span>
           </button>
 
@@ -2000,9 +2128,16 @@ export default function App() {
                 : 'text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F172A]'
             }`}
           >
-            <AlertTriangle
-              className="h-4 w-4 text-[#475569]"
-              aria-hidden="true"
+            <EcoIcon
+              name="trace"
+              enabled={isFrutigerEcoMode}
+              sizeClass="h-5 w-5"
+              fallback={
+                <AlertTriangle
+                  className="h-4 w-4 text-[#475569]"
+                  aria-hidden="true"
+                />
+              }
             />
             <span className="mt-0.5">Trace</span>
           </button>
