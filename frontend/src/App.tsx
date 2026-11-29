@@ -177,6 +177,88 @@ export default function App() {
       // Ignore storage quota / privacy mode errors.
     }
   }, [isDarkMode]);
+
+  const [isFrutigerEcoMode, setIsFrutigerEcoMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+    try {
+      return window.localStorage.getItem('repilot-frutiger-eco') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [frutigerEcoToast, setFrutigerEcoToast] = useState<string | null>(null);
+  const frutigerEcoToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const logoLastTapRef = useRef<number>(0);
+  const logoToggledViaClickRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    document.documentElement.classList.toggle('frutiger-eco', isFrutigerEcoMode);
+    try {
+      window.localStorage.setItem(
+        'repilot-frutiger-eco',
+        isFrutigerEcoMode ? 'true' : 'false',
+      );
+    } catch {
+      // Ignore storage quota / privacy mode errors.
+    }
+  }, [isFrutigerEcoMode]);
+
+  useEffect(() => {
+    return () => {
+      if (frutigerEcoToastTimerRef.current !== null) {
+        clearTimeout(frutigerEcoToastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const toggleFrutigerEcoMode = useCallback(() => {
+    setIsFrutigerEcoMode((prev) => {
+      const next = !prev;
+      setFrutigerEcoToast(
+        next ? 'Frutiger Eco Mode Activated' : 'Default UI Restored',
+      );
+      if (frutigerEcoToastTimerRef.current !== null) {
+        clearTimeout(frutigerEcoToastTimerRef.current);
+      }
+      frutigerEcoToastTimerRef.current = setTimeout(() => {
+        setFrutigerEcoToast(null);
+        frutigerEcoToastTimerRef.current = null;
+      }, 2500);
+      return next;
+    });
+  }, []);
+
+  const handleLogoClick = useCallback(() => {
+    setActiveTab('home');
+    const now = Date.now();
+    if (logoLastTapRef.current > 0 && now - logoLastTapRef.current <= 380) {
+      logoLastTapRef.current = 0;
+      logoToggledViaClickRef.current = now;
+      toggleFrutigerEcoMode();
+      return;
+    }
+    logoLastTapRef.current = now;
+  }, [toggleFrutigerEcoMode]);
+
+  const handleLogoDoubleClick = useCallback(() => {
+    const now = Date.now();
+    if (
+      logoToggledViaClickRef.current > 0 &&
+      now - logoToggledViaClickRef.current <= 120
+    ) {
+      logoToggledViaClickRef.current = 0;
+      return;
+    }
+    logoLastTapRef.current = 0;
+    toggleFrutigerEcoMode();
+  }, [toggleFrutigerEcoMode]);
   const [showSetup, setShowSetup] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStartedAt, setAnalysisStartedAt] = useState<number | null>(null);
@@ -1030,7 +1112,8 @@ export default function App() {
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => setActiveTab('home')}
+                onClick={handleLogoClick}
+                onDoubleClick={handleLogoDoubleClick}
                 aria-label="Go to Repilot Overview"
                 className="group flex items-center gap-3 min-w-0 rounded-xl text-left focus:outline-none focus:ring-2 focus:ring-[#0D9488] focus:ring-offset-2"
               >
@@ -1980,6 +2063,24 @@ export default function App() {
         photos={photosWithResolvedUrls}
         transcript={visit?.transcript ?? null}
       />
+
+      {/* Hidden Frutiger Eco Theme Switch Confirmation Toast */}
+      {frutigerEcoToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="frutiger-eco-toast"
+          className="pointer-events-none fixed bottom-20 left-1/2 z-50 -translate-x-1/2 lg:bottom-6"
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/40 bg-[#0B2545]/92 px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_28px_-6px_rgba(13,148,136,0.45)] backdrop-blur-md">
+            <CheckCircle2
+              className="h-3.5 w-3.5 shrink-0 text-[#5EEAD4]"
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">{frutigerEcoToast}</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

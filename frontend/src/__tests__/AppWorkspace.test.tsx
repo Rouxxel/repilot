@@ -941,4 +941,33 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
     );
     expect(noteInput).toHaveFocus();
   });
+
+  it('keeps default UI untouched and toggles hidden Frutiger Eco mode via double-click on the Repilot logo', () => {
+    window.localStorage.removeItem('repilot-frutiger-eco');
+    document.documentElement.classList.remove('frutiger-eco');
+
+    render(<App />);
+
+    // Default UI does NOT have frutiger-eco class
+    expect(document.documentElement.classList.contains('frutiger-eco')).toBe(false);
+    expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('false');
+
+    const logoBtn = screen.getByRole('button', { name: /go to repilot overview/i });
+
+    // Double-click activates Frutiger Eco mode and persists to localStorage
+    fireEvent.dblClick(logoBtn);
+    expect(document.documentElement.classList.contains('frutiger-eco')).toBe(true);
+    expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('true');
+    expect(screen.getByTestId('frutiger-eco-toast')).toHaveTextContent(
+      /frutiger eco mode activated/i,
+    );
+
+    // Double-click again cleanly reverts back to default UI
+    fireEvent.dblClick(logoBtn);
+    expect(document.documentElement.classList.contains('frutiger-eco')).toBe(false);
+    expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('false');
+    expect(screen.getByTestId('frutiger-eco-toast')).toHaveTextContent(
+      /default ui restored/i,
+    );
+  });
 });
