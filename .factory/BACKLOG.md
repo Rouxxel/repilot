@@ -642,3 +642,24 @@
   - [ ] `python -m pip install --upgrade -r backend/requirements.txt` resolves without conflicts.
   - [ ] `python -m compileall -q backend/src backend/main.py`, `python -m ruff check backend/src backend/tests backend/main.py`, and `python -m pytest backend/tests -q` all exit 0.
 - **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
+
+### [F-09] Remediate Remaining Medium-Risk Aikido Dependency Findings (`pytest`, `python-dotenv`)
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-08`
+- **Conflicts With:** `None`
+- **Type:** `BUGFIX`
+- **PR:** `#47`
+- **Target Files:**
+  - `backend/requirements.txt` (modify — bump minimum versions of `pytest` and `python-dotenv` to Aikido-verified patched releases)
+- **Context & Requirements:**
+  - Remediate the 2 remaining Medium-Risk dependency findings reported by Aikido Security by raising minimum version floors in `backend/requirements.txt`:
+    - `pytest`: `>=8.3.0` -> `>=9.0.3`
+    - `python-dotenv`: `>=1.1.0` -> `>=1.2.2` (`CVE-2026-28684`)
+  - Verify clean `python -m pip install --upgrade -r backend/requirements.txt` resolution and green `compileall`, `ruff`, and `pytest` across the entire backend suite.
+  - Never commit or reference `aikkido.md`.
+- **Acceptance Criteria:**
+  - [ ] `backend/requirements.txt` specifies `pytest>=9.0.3` and `python-dotenv>=1.2.2`.
+  - [ ] `python -m pip install --upgrade -r backend/requirements.txt` resolves without conflicts.
+  - [ ] `python -m compileall -q backend/src backend/main.py`, `python -m ruff check backend/src backend/tests backend/main.py`, and `python -m pytest backend/tests -q` all exit 0, and both GitHub Actions CI jobs (`Backend` and `Frontend`) pass.
+- **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
