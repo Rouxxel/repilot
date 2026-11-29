@@ -1,67 +1,48 @@
-# Repilot — 5-Minute Pitch Deck Script & Keyword Cues
+# Repilot — 10-Slide Pitch Deck Script & Memory Bullet Cues
 
-Open [REPILOT_PITCH_DECK.html](file:///C:/Users/Acer/Documents/GitHub/repilot/live_demo_kit/pitch_deck/REPILOT_PITCH_DECK.html) in Chrome/Edge:
-- **`←` / `→`** or **`Space`**: Navigate slides
-- **`N`**: Toggle on-screen Speaker Notes
-- **`F`**: Fullscreen presentation mode
-- **`PDF` button (or `Ctrl+P`)**: Export to a clean 8-page widescreen PDF (enable *Background graphics*)
+Open [REPILOT_PITCH_DECK.html](file:///C:/Users/Acer/Documents/GitHub/repilot/live_demo_kit/pitch_deck/REPILOT_PITCH_DECK.html) in Chrome/Edge (`←`/`→` navigate · `N` speaker notes · `F` fullscreen) or present [REPILOT_PITCH_DECK.pdf](file:///C:/Users/Acer/Documents/GitHub/repilot/live_demo_kit/pitch_deck/REPILOT_PITCH_DECK.pdf).
 
 ---
 
 ## Slide 1 — Title & Hook (`0:00 – 0:20`)
-**Memory Keywords:** `Reonic checklist.types.ts` · `Multimodal` · `100% Zero-Hallucination` · `~54s` · `0 CVEs`
+**Memory Bullets:** `Reonic checklist.types.ts` · `Multimodal` · `100% Zero-Hallucination` · `~54s` · `0 CVEs`
+> "Hi everyone — I built **Repilot**, an AI Site Visit Copilot for renewable energy installers. It turns unsorted site photos, live conversations, and hands-free voice notes into zero-hallucination, schema-valid Reonic inspection checklists in under a minute."
 
-> "Hi everyone — I built **Repilot**, an AI Site Visit Copilot for renewable energy installers. It turns messy on-site photos, recorded conversations, and hands-free voice notes into schema-validated, evidence-backed Reonic inspection checklists in under a minute."
+## Slide 2 — The Problem (Reonic Challenge) (`0:20 – 0:50`)
+**Memory Bullets:** `45–60 min admin` · `Opaque filenames` · `VDE-AR-N 4100` · `§14a EnWG` · `TRGS 519` · `TA Lärm + R290` · `Photo vs. Speech Conflicts`
+> "Installers don't lack demand — they lose 45 to 60 minutes per home visit sorting opaque photos and typing into 100+ field Reonic checklists, while hidden hazards like porcelain fuses, suspected asbestos roofs, or photo-vs.-homeowner contradictions cause costly installation-day surprises."
 
----
+## Slide 3 — Our Solution: Repilot (`0:50 – 1:25`)
+**Memory Bullets:** `Any Reonic JSON` · `Pixel-Only Sorting` · `getUserMedia Camera` · `Gradium Dictate (en,de)` · `Async HTTP 202` · `Export JSON + A4 PDF`
+> "Drop in raw photos — or snap live with our desktop & mobile camera — attach a transcript or dictate via **Gradium STT**, and pick *any* Reonic `checklist.types.ts` JSON. In ~54 seconds, Repilot produces an evidence-backed inspection ready to export as Reonic JSON or a styled A4 PDF report."
 
-## Slide 2 — The Problem (Reonic Challenge) (`0:20 – 0:55`)
-**Memory Keywords:** `45–60 min admin` · `Opaque filenames` · `VDE-AR-N 4100` · `§14a EnWG` · `TRGS 519` · `TA Lärm` · `Photo vs. Speech Conflicts`
+## Slide 4 — Flow 1: End-to-End System Architecture (`1:25 – 2:00`)
+**Diagram:** `system_architecture.png`
+**Memory Bullets:** `React 19 / Vercel` · `FastAPI / Render` · `Magic-Byte MIME + SlowAPI` · `HTTP 202 Polling` · `Gemini 4 + Nebius` · `Gradium` · `Tavily` · `ClickHouse Dual-Write` · `Supabase migrations/ Ready`
+> "Walking left to right: our mobile-first React 19 frontend on Vercel talks to FastAPI on Render using non-blocking HTTP 202 polling. Every upload is validated by magic bytes, orchestrated across Gemini 4 with automatic Nebius failover, enriched with Gradium and Tavily, and streamed into ClickHouse Cloud — with PostgreSQL `migrations/` ready for Supabase."
 
-> "As Reonic's challenge highlights, solar and heat pump installers don't have a demand problem — they have an execution bottleneck. After every home visit, consultants spend **45 to 60 minutes** manually sorting opaque photos like `IMG_4821.jpg` and typing notes into 100+ field nested checklists. Even worse, missed hazards — like legacy porcelain fuses violating **VDE-AR-N 4100**, suspected **TRGS 519** asbestos roofs, **TA Lärm** noise setbacks, or contradictions between what a homeowner claims and what the photo shows — turn into expensive installation-day surprises."
+## Slide 5 — Flow 2: 4-Stage Multimodal Pipeline (`2:00 – 2:40`)
+**Diagram:** `pipeline_flow.png`
+**Memory Bullets:** `Stage 1 Index (~2ms)` · `Stage A+B Concurrent Gemini 4 Hydrogen` · `Filenames Stripped` · `Stage C Parallel Per-Block Gemini 4 Carbon (1024 thinking)` · `0% Hallucination + Locked Signatures` · `Stage D Disk-Cached Tavily (<5ms)`
+> "Instead of one fragile prompt, Stage 1 deterministically indexes any Reonic schema in 2 ms. Stages A and B run concurrently on Gemini 4 Hydrogen — stripping filenames completely for pixel-only sorting while letting later verified measurements override earlier guesses. Stage C runs Gemini 4 Carbon in parallel per checklist block to detect contradictions and enforce 100% zero-hallucination, and Stage D grounds flags via disk-cached Tavily."
 
----
+## Slide 6 — Verification, Conflicts & A4 PDF Export (`2:40 – 3:15`)
+**Memory Bullets:** `Pre-Proposal Gate` · `1-Tap Conflict Resolution` · `EvidenceModal` · `Tavily Legal Citations` · `ReportLab A4 PDF + Embedded Photos`
+> "In the live workspace, consultants see authentic Reonic color-coded blocks, a live Pre-Proposal Readiness Gate, 1-tap photo-vs.-transcript conflict resolution in `EvidenceModal`, live Tavily regulatory citations, and 1-click JSON or styled A4 PDF export with embedded site photos."
 
-## Slide 3 — Our Solution: Repilot (`0:55 – 1:40`)
-**Memory Keywords:** `Any Reonic JSON` · `Pixel-Only Sorting` · `getUserMedia Camera` · `Gradium Dictate (en,de)` · `Async HTTP 202` · `Export JSON + A4 PDF`
+## Slide 7 — Flow 3: Voice Copilot & Iterative Refinement Loop (`3:15 – 3:45`)
+**Diagram:** `voice_and_refinement.png`
+**Memory Bullets:** `Gradium STT (en,de + German Trade Hints)` · `Gradium Streaming TTS Briefing` · `Incremental Patching` · `Homeowner Follow-Up Draft & Reply Ingest` · `Cellar Offline-Queue Auto-Sync`
+> "To close remaining gaps without re-running the whole pipeline, consultants speak overrides via Gradium STT (`en,de` with German energy hints) and hear a streaming Gradium TTS gap briefing before leaving site. Offline Cellar Mode buffers captures without signal and auto-syncs, and 1-click Homeowner Follow-Up drafts emails and ingests replies straight back into the checklist."
 
-> "With Repilot, the consultant drops in raw photos — or snaps them live with our desktop & mobile camera — attaches a transcript or dictates live with **Gradium STT**, and selects *any* Reonic `checklist.types.ts` JSON template. Zero hardcoded field IDs. In **~54 seconds**, Repilot returns a populated checklist where every single answer is backed by clickable evidence, unobserved fields stay `missing`, signatures stay locked for human sign-off, and the result exports cleanly to Reonic JSON or a styled **A4 PDF inspection report**."
+## Slide 8 — Field Ergonomics in Action (`3:45 – 4:10`)
+**Memory Bullets:** `One-Handed Mobile UX` · `Sticky 5-Action Thumb Bar` · `getUserMedia Live Camera` · `Push-to-Talk + Typed Fallback`
+> "Here's how that feels on site: one-handed mobile layout with a sticky thumb bar, live rear/front camera viewfinder on both phone and desktop, and push-to-talk or quick typed notes."
 
----
+## Slide 9 — Proof It Works: Trace, Evals & ClickHouse Cloud (`4:10 – 4:40`)
+**Memory Bullets:** `100% Zero-Hallucination` · `86.3–88.1% Field Accuracy` · `87.5% Hazard Recall` · `3.24× Faster (201.6s → 62.2s)` · `ClickHouse Columnar OLAP` · `TLS 8443` · `2 MergeTree Tables (visit_runs, eval_benchmarks)` · `Dual-Write telemetry.jsonl`
+> "Every run streams into ClickHouse Cloud MergeTree tables over TLS 8443 (dual-written with local JSONL for resilience), giving instant analytical rollups across latency, failover mix, and confidence histograms — proving 100% zero-hallucination, over 86% field accuracy, 87.5% hazard recall, and a 3.24× suite speedup."
 
-## Slide 4 — Explanation of Solution: 4-Stage Multimodal Pipeline (`1:40 – 2:35`)
-**Memory Keywords:** `Stage 1 Deterministic (~2ms)` · `Gemini 4 Hydrogen (A+B Concurrent)` · `Filenames Stripped` · `Gemini 4 Carbon (C Parallel Per-Block, 1024 thinking)` · `Tavily Disk Cache` · `Nebius Failover`
-
-> "Instead of one fragile mega-prompt, Repilot uses a 4-stage pipeline:
-> - **Stage 1 (~2ms, deterministic):** Indexes any Reonic `Blocks → Segments → Items → Parts` and `ConditionalAction` rules.
-> - **Stages A & B (concurrent via `asyncio.gather`, ~14s):** Both run on **Gemini 4 Hydrogen**. Stage A strips filenames completely and classifies photos purely by pixels while checking glare, brightness, and obstructions. Stage B extracts timestamped transcript claims where later verified measurements override earlier guesses.
-> - **Stage C (parallel per-block, ~37s):** Runs **Gemini 4 Carbon** with a `1024`-token thinking budget concurrently across PV, Heat Pump, and Grid Registration blocks — catching photo-vs.-speech conflicts and enforcing **100% zero-hallucination**.
-> - **Stage D (<2s cached):** Grounds hazards concurrently via **Tavily** (cached on disk for `<5ms` repeat hits) and logs telemetry to **ClickHouse Cloud**. If Gemini ever hits `429` or `5xx`, our `ModelRouter` fails over transparently to **Nebius Token Factory** (`Nemotron-3.5-Super-VL` and `gpt-oss-120b`)."
-
----
-
-## Slide 5 — Evidence Verification, Conflicts & A4 PDF Export (`2:35 – 3:20`)
-**Memory Keywords:** `Pre-Proposal Gate` · `1-Tap Conflict Resolution` · `EvidenceModal` · `Tavily Legal Citations` · `ReportLab A4 PDF + Embedded Photos`
-
-> "In the live workspace, consultants see authentic color-coded Reonic blocks, a live **Pre-Proposal Readiness Gate**, and a prioritized **Flags & Evidence Inspector** with clickable **Tavily** citations for German regulations. When audio contradicts a photo, one tap opens `EvidenceModal` to resolve it cleanly — and one click generates a styled **A4 PDF report** with embedded site photos and the full verification trail."
-
----
-
-## Slide 6 — Hands-Free Field Ergonomics (`3:20 – 4:00`)
-**Memory Keywords:** `Gradium STT (en,de + Domain Hints)` · `Gradium Streaming TTS Briefing` · `Cellar Offline-Queue` · `Homeowner Follow-Up Draft & Reply Ingest`
-
-> "On site, consultants' hands are full and German concrete cellars have zero signal. Our **Gradium Voice Copilot** uses `en,de` ASR with domain hints like *Zählerschrank* and *Welleternit* so you can speak an override — like `'Boiler doorway is 89x130'` — and immediately hear a streaming **Gradium TTS** briefing of remaining gaps before driving away. When signal drops, **Cellar Offline-Queue** buffers photos and notes locally and auto-syncs on reconnect. Anything still missing becomes a 1-click **Homeowner Follow-Up** email whose reply automatically updates the checklist."
-
----
-
-## Slide 7 — Proof It Works: Pipeline Trace, Evals & ClickHouse Cloud (`4:00 – 4:40`)
-**Memory Keywords:** `100% Zero-Hallucination` · `86.3–88.1% Field Accuracy` · `87.5% Hazard Recall` · `3.24x Faster (201.6s → 62.2s)` · `ClickHouse Columnar OLAP` · `TLS 8443` · `2 MergeTree Tables (visit_runs, eval_benchmarks)` · `Dual-Write telemetry.jsonl`
-
-> "We don't just claim accuracy — we measure it. Every visit and 4-scenario benchmark run streams into **ClickHouse Cloud** over TLS 8443 into two columnar `MergeTree` tables (`visit_runs` and `eval_benchmarks`), dual-written to local JSONL so the app never breaks if analytics is offline. Why ClickHouse? Columnar OLAP gives instant rollups across latency, Gemini-vs.-Nebius failover mix, confidence histograms, and top hazard categories at European installer scale. We used our own telemetry to cut our 4-scenario suite **3.24×** (`201.6s → 62.2s`) while holding **100.0% Zero-Hallucination**, **86.3%–88.1% Field Accuracy**, and **87.5% Hazard Recall**."
-
----
-
-## Slide 8 — Production Readiness & Close (`4:40 – 5:00`)
-**Memory Keywords:** `Aikido 0 Open Findings` · `Magic-Byte MIME` · `111 + 54 = 165 Tests` · `Live Vercel + Render`
-
-> "Finally, Repilot is deployed live on Vercel and Render, backed by **165 automated tests** in CI and **0 open Aikido Security findings** (magic-byte file validation, path-confined atomic I/O, strict `extra='forbid'` schemas). Happy to take any questions or run a live inspection right now!"
+## Slide 10 — Production Readiness & Q&A Matrix (`4:40 – 5:00`)
+**Memory Bullets:** `Aikido 0 Open Findings` · `111 + 54 = 165 Tests` · `Live Vercel + Render` · `Supabase migrations/ F-17..F-19`
+> "Repilot is live on Vercel and Render with 165 automated tests passing in CI and 0 open Aikido security findings. Happy to answer questions or run a live inspection!"
