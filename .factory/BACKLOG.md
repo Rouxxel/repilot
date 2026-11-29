@@ -769,3 +769,25 @@
   - [ ] Active Visit workspace shows a **`+ Add Note`** button right beside **`Add Photo`** that opens the note/voice drawer focused on the typed note input.
   - [ ] All backend (`compileall`, `ruff`, `pytest`) and frontend (`lint`, `test`, `build`) checks and GitHub Actions CI pass.
 - **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q && npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+### [F-15] Add Hidden Double-Tap Frutiger Eco UI Theme Mode on Header Logo
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-14`
+- **Conflicts With:** `None`
+- **Type:** `FEATURE`
+- **PR:** `#52`
+- **Target Files:**
+  - `frontend/src/App.tsx` (modify — add hidden double-click / double-tap handler on the top-left Repilot logo toggling `html.frutiger-eco` persisted in `localStorage`, defaulting to `false`, plus a brief 2.5s confirmation toast; preserve single-click Overview navigation)
+  - `frontend/src/index.css` (modify — add comprehensive `html.frutiger-eco` styling in both light and dark modes: sunlit sky-to-dew bokeh canvas, frosted aero-glass cards with specular top highlights, glossy Frutiger Eco gel buttons/tabs, and strict contrast guardrails keeping 100% text legibility and zero layout/stacking changes)
+  - `frontend/src/__tests__/AppWorkspace.test.tsx` (modify — add unit test verifying default UI is unchanged, double-clicking the header logo activates `html.frutiger-eco`, and double-clicking again reverts cleanly to default UI)
+- **Context & Requirements:**
+  - Default UI must remain **100% identical** until the hidden switch is triggered.
+  - Strictly mobile-first (`375px+`) and desktop responsive with zero component overlap, zero z-index collisions, and guaranteed high-contrast text legibility in both Light and Dark mode.
+  - Visually verify rendered mobile (`390x844`) and desktop (`1280x800`) screenshots via Playwright before opening the PR (do not commit scratch screenshots).
+- **Acceptance Criteria:**
+  - [ ] Double-clicking or double-tapping (within 380ms) the top-left Repilot logo toggles `html.frutiger-eco` on and off cleanly and persists the state in `localStorage`.
+  - [ ] Single-clicking the logo still navigates to `Overview` as before.
+  - [ ] Frutiger Eco mode transforms the styling into authentic glossy translucent glass, sky-to-emerald bokeh wash, and gel buttons while keeping the exact layout structure, palette harmony, and crisp text contrast across mobile & desktop (Light & Dark).
+  - [ ] `npm --prefix frontend run lint`, `npm --prefix frontend run test`, `npm --prefix frontend run build`, and GitHub Actions CI all pass.
+- **Verification Command:** `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
