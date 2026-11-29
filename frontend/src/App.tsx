@@ -15,6 +15,7 @@ import {
   Camera,
   CheckCircle2,
   ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   Clock,
   CloudUpload,
@@ -47,6 +48,7 @@ import {
   ingestFollowupMessage,
   listVisits,
   patchVisitItem,
+  runBenchmarks,
   submitVoiceNote,
   uploadPhotos,
   uploadTranscript,
@@ -67,6 +69,7 @@ import VisitSetupPanel, {
 import VoiceCopilotWidget from './components/voice/VoiceCopilotWidget';
 import type { ChecklistParentType } from './types/checklist.types';
 import type {
+  BenchmarkScorecard,
   EvidenceRef,
   FollowupDraftResponse,
   ItemValue,
@@ -145,6 +148,11 @@ export default function App() {
   const [deletingVisitId, setDeletingVisitId] = useState<string | null>(null);
   const [isMobileFieldMode, setIsMobileFieldMode] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [isVisitSubheaderExpanded, setIsVisitSubheaderExpanded] = useState(true);
+  const [isRunningBenchmarks, setIsRunningBenchmarks] = useState(false);
+  const [latestBenchmarkScorecard, setLatestBenchmarkScorecard] =
+    useState<BenchmarkScorecard | null>(null);
+  const [benchmarkRunError, setBenchmarkRunError] = useState<string | null>(null);
   const mobileNavRef = useRef<HTMLDivElement | null>(null);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') {
@@ -938,6 +946,26 @@ export default function App() {
     setShowSetup(true);
   }, [presets, handleSelectPreset]);
 
+  const handleRunBenchmarksBackground = useCallback(async () => {
+    if (isRunningBenchmarks) {
+      return null;
+    }
+    setIsRunningBenchmarks(true);
+    setBenchmarkRunError(null);
+    try {
+      const nextScorecard = await runBenchmarks();
+      setLatestBenchmarkScorecard(nextScorecard);
+      return nextScorecard;
+    } catch (err) {
+      setBenchmarkRunError(
+        formatError(err, 'Failed to execute synthetic benchmark suite.'),
+      );
+      return null;
+    } finally {
+      setIsRunningBenchmarks(false);
+    }
+  }, [isRunningBenchmarks]);
+
   const handleExportChecklistJson = useCallback(() => {
     if (!visit) {
       return;
@@ -1008,6 +1036,18 @@ export default function App() {
                 >
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0D9488]" aria-hidden="true" />
                   <span>Analysis running…</span>
+                </button>
+              )}
+
+              {isRunningBenchmarks && activeTab !== 'evals' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('evals')}
+                  data-testid="background-benchmarks-pill"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#0284C7]/40 bg-sky-50 px-3 py-1 text-[11px] font-semibold text-[#0284C7] shadow-xs transition hover:bg-sky-100"
+                >
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0284C7]" aria-hidden="true" />
+                  <span>Benchmarks running…</span>
                 </button>
               )}
 
@@ -1288,33 +1328,60 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Unified Compact Metrics Strip */}
-                <div className="inline-flex flex-wrap items-center divide-x divide-[#C8E2DC] rounded-lg border border-[#C8E2DC] bg-white/80 text-[11px] font-semibold tabular-nums">
-                  <span
-                    data-testid="summary-filled-chip"
-                    className="px-2.5 py-0.5 text-[#0F766E]"
-                  >
-                    {visitMetrics.filled}/{visitMetrics.total} Filled
-                  </span>
-                  {visitMetrics.conflicts > 0 && (
+                {/* Unified Compact Metrics Strip + Collapse/Expand Toggle */}
+                <div className="flex items-center gap-1.5">
+                  <div className="inline-flex flex-wrap items-center divide-x divide-[#C8E2DC] rounded-lg border border-[#C8E2DC] bg-white/80 text-[11px] font-semibold tabular-nums">
                     <span
-                      data-testid="summary-conflict-chip"
-                      className="px-2.5 py-0.5 text-[#DC2626]"
+                      data-testid="summary-filled-chip"
+                      className="px-2.5 py-0.5 text-[#0F766E]"
                     >
-                      {visitMetrics.conflicts} Conflict
-                      {visitMetrics.conflicts > 1 ? 's' : ''}
+                      {visitMetrics.filled}/{visitMetrics.total} Filled
                     </span>
-                  )}
-                  <span
-                    data-testid="summary-missing-chip"
-                    className="px-2.5 py-0.5 text-[#4F46E5]"
+                    {visitMetrics.conflicts > 0 && (
+                      <span
+                        data-testid="summary-conflict-chip"
+                        className="px-2.5 py-0.5 text-[#DC2626]"
+                      >
+                        {visitMetrics.conflicts} Conflict
+                        {visitMetrics.conflicts > 1 ? 's' : ''}
+                      </span>
+                    )}
+                    <span
+                      data-testid="summary-missing-chip"
+                      className="px-2.5 py-0.5 text-[#4F46E5]"
+                    >
+                      {visitMetrics.missing} Missing
+                    </span>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="toggle-visit-subheader-btn"
+                    aria-expanded={isVisitSubheaderExpanded}
+                    aria-label={
+                      isVisitSubheaderExpanded
+                        ? 'Collapse visit actions bar'
+                        : 'Expand visit actions bar'
+                    }
+                    title={
+                      isVisitSubheaderExpanded
+                        ? 'Collapse visit actions'
+                        : 'Expand visit actions'
+                    }
+                    onClick={() => setIsVisitSubheaderExpanded((prev) => !prev)}
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#C8E2DC] bg-white/85 text-[#475569] transition hover:border-[#0D9488] hover:text-[#0F766E]"
                   >
-                    {visitMetrics.missing} Missing
-                  </span>
+                    {isVisitSubheaderExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
                 </div>
               </div>
 
-              {/* Tier 2: Grouped Utility Toolbar (Left) + Primary Actions (Right) */}
+              {/* Tier 2: Collapsible Grouped Utility Toolbar (Left) + Primary Actions (Right) */}
+              {isVisitSubheaderExpanded && (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                 <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[#C8E2DC] bg-white/75 p-1">
                   <button
@@ -1401,6 +1468,7 @@ export default function App() {
                   </button>
                 </div>
               </div>
+              )}
             </div>
           </div>
         )}
@@ -1729,6 +1797,10 @@ export default function App() {
             activeVisitId={visit?.visitId ?? null}
             itemTitles={checklistItemTitles}
             partLabels={checklistPartLabels}
+            externalIsRunning={isRunningBenchmarks}
+            externalScorecard={latestBenchmarkScorecard}
+            externalRunError={benchmarkRunError}
+            onRunBenchmarksExternal={handleRunBenchmarksBackground}
           />
         )}
       </main>

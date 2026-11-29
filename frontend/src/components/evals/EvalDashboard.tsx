@@ -50,6 +50,10 @@ export type EvalDashboardProps = {
   activeVisitId?: string | null;
   itemTitles?: Record<string, string>;
   partLabels?: Record<string, string>;
+  externalIsRunning?: boolean;
+  externalScorecard?: BenchmarkScorecard | null;
+  externalRunError?: string | null;
+  onRunBenchmarksExternal?: () => Promise<BenchmarkScorecard | null>;
 };
 
 type StageLatencyEntry = {
@@ -265,18 +269,29 @@ export function EvalDashboard({
   activeVisitName = null,
   itemTitles,
   partLabels,
+  externalIsRunning,
+  externalScorecard = null,
+  externalRunError = null,
+  onRunBenchmarksExternal,
 }: EvalDashboardProps) {
   const [benchmarks, setBenchmarks] = useState<BenchmarkCase[]>([]);
   const [telemetry, setTelemetry] = useState<TelemetrySummaryResponse | null>(
     null,
   );
-  const [scorecard, setScorecard] = useState<BenchmarkScorecard | null>(null);
+  const [localScorecard, setLocalScorecard] = useState<BenchmarkScorecard | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRunning, setIsRunning] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [localIsRunning, setLocalIsRunning] = useState(false);
+  const [localErrorMessage, setLocalErrorMessage] = useState<string | null>(null);
   const [expandedCases, setExpandedCases] = useState<Record<string, boolean>>(
     {},
   );
+
+  const isRunning = externalIsRunning ?? localIsRunning;
+  const scorecard = externalScorecard ?? localScorecard;
+  const errorMessage = externalRunError ?? localErrorMessage;
+
+  const setScorecard = setLocalScorecard;
+  const setErrorMessage = setLocalErrorMessage;
 
   const loadDashboardData = useCallback(async () => {
     setIsLoading(true);
@@ -375,11 +390,45 @@ export function EvalDashboard({
     };
   }, [loadBenchmarks, loadTelemetry]);
 
+  // Refresh telemetry summary automatically whenever a background benchmark run completes
+  useEffect(() => {
+    if (!externalScorecard) {
+      return;
+    }
+    let active = true;
+    const syncTelemetry = async () => {
+      try {
+        const refreshed = await loadTelemetry();
+        if (active) {
+          setTelemetry(refreshed);
+        }
+      } catch {
+        // Keep existing telemetry on transient refresh error.
+      }
+    };
+    void syncTelemetry();
+    return () => {
+      active = false;
+    };
+  }, [externalScorecard, loadTelemetry]);
+
   const handleRunBenchmarks = useCallback(async () => {
     if (isRunning) {
       return;
     }
-    setIsRunning(true);
+    if (onRunBenchmarksExternal) {
+      const nextScorecard = await onRunBenchmarksExternal();
+      if (nextScorecard) {
+        try {
+          const refreshedTelemetry = await loadTelemetry();
+          setTelemetry(refreshedTelemetry);
+        } catch {
+          // Keep the freshly computed scorecard even if telemetry refresh fails.
+        }
+      }
+      return;
+    }
+    setLocalIsRunning(true);
     setErrorMessage(null);
     try {
       const nextScorecard = await executeBenchmarks();
@@ -395,9 +444,9 @@ export function EvalDashboard({
         formatError(err, 'Failed to execute synthetic benchmark suite.'),
       );
     } finally {
-      setIsRunning(false);
+      setLocalIsRunning(false);
     }
-  }, [executeBenchmarks, isRunning, loadTelemetry]);
+  }, [executeBenchmarks, isRunning, loadTelemetry, onRunBenchmarksExternal, setErrorMessage, setScorecard]);
 
   const toggleCaseExpansion = useCallback((caseId: string) => {
     setExpandedCases((prev) => ({
