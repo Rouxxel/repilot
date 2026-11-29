@@ -392,6 +392,29 @@ export async function submitVoiceNote(
   return response;
 }
 
+/**
+ * POST /api/v1/voice/transcribe — Transcribe an audio Blob/File via Gradium STT without mutating a visit.
+ */
+export async function transcribeAudio(
+  audio: Blob | File,
+): Promise<{ transcriptText: string; provider: string }> {
+  const formData = new FormData();
+  const fileName =
+    audio instanceof File && audio.name
+      ? audio.name
+      : audio.type.includes('wav')
+        ? 'dictation.wav'
+        : 'dictation.webm';
+  formData.append('audio', audio, fileName);
+  return requestJson<{ transcriptText: string; provider: string }>(
+    '/api/v1/voice/transcribe',
+    {
+      method: 'POST',
+      body: formData,
+    },
+  );
+}
+
 /** POST /api/v1/visits/{visitId}/followup-draft — Generate a plain-language homeowner outreach message. */
 export async function generateFollowupDraft(visitId: string): Promise<FollowupDraftResponse> {
   return requestJson<FollowupDraftResponse>(

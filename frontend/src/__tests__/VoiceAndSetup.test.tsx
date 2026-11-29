@@ -159,6 +159,158 @@ describe('VisitSetupPanel', () => {
       }),
     ).toBeDisabled();
   });
+
+  it('collapses and expands the 1-Click Demo Scenario Presets card via the chevron toggle button', () => {
+    render(
+      <VisitSetupPanel
+        presets={SAMPLE_PRESETS}
+        isAnalyzing={false}
+        onSelectPreset={vi.fn()}
+        onCreateAndAnalyze={vi.fn()}
+      />,
+    );
+
+    const toggleBtn = screen.getByTestId('toggle-demo-presets-btn');
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByText('Scenario 1: Boiler Conflict & Old Meter Cabinet'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(
+      screen.queryByText('Scenario 1: Boiler Conflict & Old Meter Cabinet'),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(toggleBtn);
+    expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByText('Scenario 1: Boiler Conflict & Old Meter Cabinet'),
+    ).toBeInTheDocument();
+  });
+
+  it('records dictation audio via MediaRecorder, appends Gradium transcript, and handles unsupported browser gracefully', async () => {
+    const onTranscribeAudio = vi.fn().mockResolvedValue({
+      transcriptText: 'Roof faces south with concrete tiles and 5200 kWh annual demand.',
+      provider: 'gradium',
+    });
+
+    const originalMediaRecorder = globalThis.MediaRecorder;
+    const originalMediaDevices = navigator.mediaDevices;
+
+    const trackStop = vi.fn();
+    const fakeStream = {
+      getTracks: () => [{ stop: trackStop }],
+    } as unknown as MediaStream;
+
+    class MockMediaRecorder {
+      public state: 'inactive' | 'recording' = 'inactive';
+      public mimeType = 'audio/webm';
+      public ondataavailable: ((event: BlobEvent) => void) | null = null;
+      public onstop: (() => void) | null = null;
+
+      public start() {
+        this.state = 'recording';
+      }
+
+      public stop() {
+        this.state = 'inactive';
+        const chunk = new Blob(['fake-audio-bytes'], { type: 'audio/webm' });
+        this.ondataavailable?.({ data: chunk } as BlobEvent);
+        this.onstop?.();
+      }
+    }
+
+    Object.defineProperty(globalThis, 'MediaRecorder', {
+      configurable: true,
+      writable: true,
+      value: MockMediaRecorder,
+    });
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn().mockResolvedValue(fakeStream),
+      },
+    });
+
+    try {
+      const { unmount } = render(
+        <VisitSetupPanel
+          presets={SAMPLE_PRESETS}
+          isAnalyzing={false}
+          onSelectPreset={vi.fn()}
+          onCreateAndAnalyze={vi.fn()}
+          onTranscribeAudio={onTranscribeAudio}
+        />,
+      );
+
+      const textarea = screen.getByLabelText(
+        /consultation transcript/i,
+      ) as HTMLTextAreaElement;
+      fireEvent.change(textarea, {
+        target: { value: 'Initial note.' },
+      });
+
+      const dictateBtn = screen.getByTestId('dictate-transcript-btn');
+      expect(dictateBtn).toHaveTextContent(/dictate/i);
+
+      fireEvent.click(dictateBtn);
+
+      await waitFor(() => {
+        expect(dictateBtn).toHaveTextContent(/stop dictation/i);
+      });
+
+      fireEvent.click(dictateBtn);
+
+      await waitFor(() => {
+        expect(onTranscribeAudio).toHaveBeenCalledTimes(1);
+      });
+      expect(onTranscribeAudio.mock.calls[0][0]).toBeInstanceOf(Blob);
+      expect(trackStop).toHaveBeenCalledTimes(1);
+
+      await waitFor(() => {
+        expect(textarea.value).toBe(
+          'Initial note.\nRoof faces south with concrete tiles and 5200 kWh annual demand.',
+        );
+      });
+      expect(screen.getByTestId('dictation-status-notice')).toHaveTextContent(
+        /transcribed via gradium/i,
+      );
+      unmount();
+
+      // Unsupported browser shows inline alert cleanly
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+
+      render(
+        <VisitSetupPanel
+          presets={SAMPLE_PRESETS}
+          isAnalyzing={false}
+          onSelectPreset={vi.fn()}
+          onCreateAndAnalyze={vi.fn()}
+          onTranscribeAudio={onTranscribeAudio}
+        />,
+      );
+
+      fireEvent.click(screen.getByTestId('dictate-transcript-btn'));
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /not supported in this browser/i,
+      );
+    } finally {
+      Object.defineProperty(globalThis, 'MediaRecorder', {
+        configurable: true,
+        writable: true,
+        value: originalMediaRecorder,
+      });
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: originalMediaDevices,
+      });
+    }
+  });
 });
 
 describe('VoiceCopilotWidget', () => {
@@ -278,6 +430,21 @@ describe('VoiceCopilotWidget', () => {
     expect(
       screen.queryByRole('heading', { name: /voice copilot/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('auto-focuses the typed note input when opened with autoFocusText=true', () => {
+    render(
+      <VoiceCopilotWidget
+        isSubmitting={false}
+        lastResponse={null}
+        onSubmitVoiceNote={vi.fn()}
+        isOpen={true}
+        autoFocusText={true}
+      />,
+    );
+
+    const textInput = screen.getByLabelText(/quick spoken-command fallback/i);
+    expect(textInput).toHaveFocus();
   });
 });
 
