@@ -561,9 +561,9 @@ export function EvalDashboard({
         aria-labelledby="evals-dashboard-heading"
         className="rounded-2xl border-[1.5px] border-[#C8E2DC] border-t-4 border-t-[#0D9488] bg-white p-5 shadow-[0_2px_10px_-3px_rgba(13,148,136,0.08)]"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#CCFBF1] text-[#0D9488]">
                 <BarChart3 className="h-4 w-4" aria-hidden="true" />
               </span>
@@ -616,7 +616,7 @@ export function EvalDashboard({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
             <button
               type="button"
               disabled={isLoading || isRunning}
