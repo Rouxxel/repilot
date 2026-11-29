@@ -305,7 +305,23 @@ curl -X POST http://localhost:8000/api/v1/evals/run
 
 ---
 
-## 5. Specialized Jury & Operations Documentation
+## 5. Live Benchmark Scorecard & Evaluation Results
+
+Across the 4 Signature Reonic Judging Scenarios (`POST /api/v1/evals/run`, logged to ClickHouse Cloud & local JSONL telemetry, latest scorecard `Run #736d94cf` on `gemini-4-hydrogen` + `gemini-4-carbon`), Repilot achieved:
+
+| Metric | Live Score | What It Means in Practice |
+| --- | :---: | --- |
+| **Zero-Hallucination Rate** | **100.0%** | Whenever a field was absent from photos and transcript, the engine left it strictly `Missing` instead of guessing — preventing fabricated fuse ratings, roof pitches, or installation-day surprises. |
+| **Field Accuracy** | **88.1%** | Nearly 9 out of 10 `Radio`, `Checkbox`, and `Freetext` fields matched ground-truth exact values automatically from raw multimodal inputs. |
+| **Hazard Flag Recall** | **87.5%** | Automatically surfaced 7 of 8 expected regulatory and safety blockers (**TRGS 519** asbestos, **VDE-AR-N 4100** meter cabinet, **TA Lärm** noise setback, **R290** clearance). |
+| **Image Slot Precision / Recall** | **66.4%** | Strict harmonic F1 across multi-photo `ImagePart` slot assignments. Reonic's checklist includes semantically adjacent slots (e.g., *Boiler Room Overview* vs. *Existing Heating System*); assigning a photo to one extra adjacent slot penalizes strict precision even though the photo is attached in the right section. |
+| **Conflict Recall** | **50.0%** | Across the 4 synthetic cases there are only `n = 2` ground-truth conflict items; catching 1 as an explicit `conflict` item and surfacing the other as a high-severity warning flag produces `1/2 = 50%`. |
+
+See [**Evaluation & Security**](documentation/docs/evaluation/EVALUATION_AND_SECURITY.md) for the exact scoring formulas, per-scenario breakdown, and ClickHouse `MergeTree` telemetry schema.
+
+---
+
+## 6. Specialized Jury & Operations Documentation
 
 Detailed engineering, API, evaluation, deployment, user-testing, and pitch documentation is organized into dedicated folders under `documentation/`:
 
@@ -322,7 +338,7 @@ Detailed engineering, API, evaluation, deployment, user-testing, and pitch docum
 
 ---
 
-## 6. 2-Minute Demo Video Summary
+## 7. 2-Minute Demo Video Summary
 
 1. **Landing Page & Architecture (`0:00–0:27`):** Open Repilot on the clean-energy **Overview** landing page (`#home`), click **Launch Copilot**, and explain the 4-stage pipeline—highlighting that Stage B ingests the installer's existing diarized meeting transcript directly while Gradium Voice handles quick hands-free field updates.
 2. **Pixel-Only Sorting, Conflict, Readiness Gate & VDE-AR-N 4100 (`0:27–0:57`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, watch the **Pre-Proposal Technical Readiness Gate** update live, flash **Export Checklist JSON**, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
