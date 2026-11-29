@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -115,6 +116,7 @@ DEMO_PRESETS: tuple[PresetDefinition, ...] = (
 )
 
 _PRESETS_BY_ID: dict[str, PresetDefinition] = {preset.preset_id: preset for preset in DEMO_PRESETS}
+_BACKGROUND_ANALYSIS_TASKS: set[asyncio.Task[None]] = set()
 
 router = APIRouter(prefix="/api/v1")
 
@@ -447,17 +449,50 @@ async def upload_visit_transcript(
     return updated_session
 
 
+async def _run_background_analysis(session: VisitSession, store: VisitStore) -> None:
+    """Execute the visit analysis pipeline in a background task and log any errors."""
+    try:
+        await run_visit_pipeline(session, store=store, persist=True)
+    except Exception as exc:
+        log_handler.error(f"Background analysis failed for visit '{session.visitId}': {exc}")
+
+
 @router.post(
     "/visits/{visit_id}/analyze",
     response_model=VisitSession,
     tags=[_VISITS_CFG["endpoint_tag"]],
 )
 @slow_limiter.limit(_ANALYZE_LIMIT)
-async def analyze_visit(request: Request, visit_id: str) -> VisitSession:
+async def analyze_visit(
+    request: Request,
+    visit_id: str,
+    response: Response,
+    async_mode: bool = False,
+) -> VisitSession:
     """Execute the multi-stage vision, transcript, synthesis, and grounding pipeline."""
     del request
     store = get_visit_store()
     session = _load_visit_or_404(store, visit_id)
+
+    if async_mode:
+        response.status_code = status.HTTP_202_ACCEPTED
+        if session.analysisStatus == "running":
+            return session
+
+        running_session = session.model_copy(
+            update={
+                "analysisStatus": "running",
+                "currentStage": "checklist_index",
+                "updatedAt": _utc_now_iso(),
+            }
+        )
+        store.save(running_session)
+
+        task = asyncio.create_task(_run_background_analysis(running_session, store))
+        _BACKGROUND_ANALYSIS_TASKS.add(task)
+        task.add_done_callback(_BACKGROUND_ANALYSIS_TASKS.discard)
+        return running_session
+
     try:
         return await run_visit_pipeline(session, store=store, persist=True)
     except ModelUnavailableError as exc:

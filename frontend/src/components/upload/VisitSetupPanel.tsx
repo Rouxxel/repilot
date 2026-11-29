@@ -29,6 +29,7 @@ export type VisitSetupPanelProps = {
   presets: VisitPresetSummary[];
   isAnalyzing: boolean;
   analysisStartedAt?: number | null;
+  currentStage?: string | null;
   onSelectPreset: (presetId: string) => Promise<void> | void;
   onCreateAndAnalyze: (
     payload: CreateAndAnalyzePayload,
@@ -97,10 +98,29 @@ function isChecklist(value: unknown): value is Checklist {
   return typeof record.type === 'string' && Array.isArray(record.blocks);
 }
 
+function resolveBackendStageIndices(currentStage?: string | null): number[] | null {
+  switch (currentStage) {
+    case 'checklist_index':
+      return [0];
+    case 'vision_and_transcript':
+      return [1, 2];
+    case 'vision_quality':
+      return [1];
+    case 'transcript_extraction':
+      return [2];
+    case 'cross_modal_synthesis':
+    case 'regulatory_grounding':
+      return [3];
+    default:
+      return null;
+  }
+}
+
 export default function VisitSetupPanel({
   presets,
   isAnalyzing,
   analysisStartedAt = null,
+  currentStage = null,
   onSelectPreset,
   onCreateAndAnalyze,
 }: VisitSetupPanelProps) {
@@ -320,8 +340,11 @@ export default function VisitSetupPanel({
 
           <ol className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {PIPELINE_STAGES.map((stage, idx) => {
-              const isCompleted = idx < activeStageIdx;
-              const isCurrent = idx === activeStageIdx;
+              const backendStageIndices = resolveBackendStageIndices(currentStage);
+              const activeIndices = backendStageIndices ?? [activeStageIdx];
+              const minActiveIdx = activeIndices[0] ?? 0;
+              const isCompleted = idx < minActiveIdx;
+              const isCurrent = activeIndices.includes(idx);
               return (
                 <li
                   key={stage.id}

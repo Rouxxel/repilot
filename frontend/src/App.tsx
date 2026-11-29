@@ -179,6 +179,7 @@ export default function App() {
   const [showSetup, setShowSetup] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisStartedAt, setAnalysisStartedAt] = useState<number | null>(null);
+  const [analysisStage, setAnalysisStage] = useState<string | null>(null);
   const [isUploadingQuickPhoto, setIsUploadingQuickPhoto] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -419,9 +420,15 @@ export default function App() {
       setErrorMessage(null);
       setIsAnalyzing(true);
       setAnalysisStartedAt(Date.now());
+      setAnalysisStage(null);
       try {
         const created = await createVisit({ presetId });
-        const analyzed = await analyzeVisit(created.visitId);
+        const analyzed = await analyzeVisit(created.visitId, {
+          asyncMode: true,
+          onProgress: (progressSession) => {
+            setAnalysisStage(progressSession.currentStage ?? null);
+          },
+        });
         setVisit(analyzed);
         setShowSetup(false);
         setActiveTab('visit');
@@ -434,6 +441,7 @@ export default function App() {
       } finally {
         setIsAnalyzing(false);
         setAnalysisStartedAt(null);
+        setAnalysisStage(null);
       }
     },
     [refreshSavedVisits, resetVisitOverlays],
@@ -444,6 +452,7 @@ export default function App() {
       setErrorMessage(null);
       setIsAnalyzing(true);
       setAnalysisStartedAt(Date.now());
+      setAnalysisStage(null);
       try {
         let current = await createVisit({
           name: payload.name,
@@ -455,7 +464,12 @@ export default function App() {
         if (payload.transcript !== null) {
           current = await uploadTranscript(current.visitId, payload.transcript);
         }
-        const analyzed = await analyzeVisit(current.visitId);
+        const analyzed = await analyzeVisit(current.visitId, {
+          asyncMode: true,
+          onProgress: (progressSession) => {
+            setAnalysisStage(progressSession.currentStage ?? null);
+          },
+        });
         setVisit(analyzed);
         setShowSetup(false);
         setActiveTab('visit');
@@ -468,6 +482,7 @@ export default function App() {
       } finally {
         setIsAnalyzing(false);
         setAnalysisStartedAt(null);
+        setAnalysisStage(null);
       }
     },
     [refreshSavedVisits, resetVisitOverlays],
@@ -480,8 +495,14 @@ export default function App() {
     setErrorMessage(null);
     setIsAnalyzing(true);
     setAnalysisStartedAt(Date.now());
+    setAnalysisStage(null);
     try {
-      const analyzed = await analyzeVisit(visit.visitId);
+      const analyzed = await analyzeVisit(visit.visitId, {
+        asyncMode: true,
+        onProgress: (progressSession) => {
+          setAnalysisStage(progressSession.currentStage ?? null);
+        },
+      });
       setVisit(analyzed);
       void refreshSavedVisits();
     } catch (err) {
@@ -489,6 +510,7 @@ export default function App() {
     } finally {
       setIsAnalyzing(false);
       setAnalysisStartedAt(null);
+      setAnalysisStage(null);
     }
   }, [visit, isAnalyzing, refreshSavedVisits]);
 
@@ -1719,6 +1741,7 @@ export default function App() {
                   presets={presets}
                   isAnalyzing={isAnalyzing}
                   analysisStartedAt={analysisStartedAt}
+                  currentStage={analysisStage}
                   onSelectPreset={handleSelectPreset}
                   onCreateAndAnalyze={handleCreateAndAnalyze}
                 />

@@ -300,14 +300,47 @@ export async function uploadTranscript(
   return cacheUpdatedVisit(visit);
 }
 
+export type AnalyzeVisitOptions = {
+  asyncMode?: boolean;
+  onProgress?: (session: VisitSession) => void;
+  pollIntervalMs?: number;
+};
+
 /** POST /api/v1/visits/{visitId}/analyze — Execute the multi-stage vision, transcript, and synthesis pipeline. */
-export async function analyzeVisit(visitId: string): Promise<VisitSession> {
-  const visit = await requestJson<VisitSession>(
-    `/api/v1/visits/${encodeURIComponent(visitId)}/analyze`,
+export async function analyzeVisit(
+  visitId: string,
+  options?: AnalyzeVisitOptions,
+): Promise<VisitSession> {
+  const asyncMode = options?.asyncMode ?? false;
+  const pollIntervalMs = options?.pollIntervalMs ?? 1500;
+  const query = asyncMode ? '?async_mode=true' : '';
+
+  let visit = await requestJson<VisitSession>(
+    `/api/v1/visits/${encodeURIComponent(visitId)}/analyze${query}`,
     {
       method: 'POST',
     },
   );
+
+  if (asyncMode && visit.analysisStatus === 'running') {
+    options?.onProgress?.(visit);
+    while (visit.analysisStatus === 'running') {
+      await new Promise<void>((resolve) => {
+        setTimeout(resolve, pollIntervalMs);
+      });
+      visit = await getVisit(visitId, true);
+      options?.onProgress?.(visit);
+    }
+    if (visit.analysisStatus === 'failed') {
+      throw new ApiError(
+        'Site visit analysis failed during background processing.',
+        500,
+        'Internal Server Error',
+        visit,
+      );
+    }
+  }
+
   invalidateCacheKeys('evals:telemetry');
   return cacheUpdatedVisit(visit);
 }
