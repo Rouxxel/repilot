@@ -197,6 +197,7 @@ export type VisitSession = {
   flags: FlagItem[];
   pipelineTrace: StageTrace[];
   analysisStatus: AnalysisStatus;
+  currentStage?: string | null;
 };
 
 export type VoiceNoteResponse = {

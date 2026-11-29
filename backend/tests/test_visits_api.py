@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import time
 from pathlib import Path
 from typing import Any, Optional, TypeVar
 
@@ -471,6 +472,59 @@ def test_delete_visit_removes_record_and_uploads_and_returns_404_for_unknown(
     assert isolated_api_client.get(f"/api/v1/visits/{visit_id}").status_code == 404
     assert isolated_api_client.delete(f"/api/v1/visits/{visit_id}").status_code == 404
     assert isolated_api_client.delete("/api/v1/visits/visit_unknown_999").status_code == 404
+
+
+def test_analyze_visit_async_mode_returns_202_and_completes_in_background(
+    isolated_api_client: TestClient,
+) -> None:
+    """Verify POST /analyze?async_mode=true returns 202, guards double-starts, and completes in background."""
+    visit = isolated_api_client.post("/api/v1/visits", json={"name": "Async Analysis Flow"}).json()
+    visit_id = visit["visitId"]
+
+    upload_resp = isolated_api_client.post(
+        f"/api/v1/visits/{visit_id}/photos",
+        files=[("files", ("meter_cabinet.jpg", _minimal_jpeg_bytes(), "image/jpeg"))],
+    )
+    assert upload_resp.status_code == 200
+
+    async_resp = isolated_api_client.post(f"/api/v1/visits/{visit_id}/analyze?async_mode=true")
+    assert async_resp.status_code == 202
+    initial_body = async_resp.json()
+    assert initial_body["analysisStatus"] == "running"
+    assert initial_body["currentStage"] == "checklist_index"
+
+    # Poll GET /api/v1/visits/{visit_id} until background task finishes
+    final_body: dict[str, Any] = initial_body
+    deadline = time.monotonic() + 5.0
+    while time.monotonic() < deadline:
+        poll_resp = isolated_api_client.get(f"/api/v1/visits/{visit_id}")
+        assert poll_resp.status_code == 200
+        final_body = poll_resp.json()
+        if final_body["analysisStatus"] != "running":
+            break
+        time.sleep(0.05)
+
+    assert final_body["analysisStatus"] == "completed"
+    assert final_body["currentStage"] is None
+    assert [trace["stage"] for trace in final_body["pipelineTrace"]] == [
+        "checklist_index",
+        "vision_quality",
+        "transcript_extraction",
+        "cross_modal_synthesis",
+        "regulatory_grounding",
+    ]
+
+    # Guard against double-starting when analysisStatus is already "running"
+    store = visit_router.get_visit_store()
+    current = store.get(visit_id)
+    assert current is not None
+    store.save(current.model_copy(update={"analysisStatus": "running", "currentStage": "cross_modal_synthesis"}))
+
+    duplicate_resp = isolated_api_client.post(f"/api/v1/visits/{visit_id}/analyze?async_mode=true")
+    assert duplicate_resp.status_code == 202
+    dup_body = duplicate_resp.json()
+    assert dup_body["analysisStatus"] == "running"
+    assert dup_body["currentStage"] == "cross_modal_synthesis"
 
 
 def test_checklist_types_imported_sanity() -> None:

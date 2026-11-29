@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Any, Literal, cast
 
@@ -238,6 +239,48 @@ async def test_run_benchmark_suite_persists_scorecard_via_clickhouse_service(tmp
     assert summary.latestScorecard is not None
     assert summary.latestScorecard.runId == scorecard.runId
     assert len(summary.latestScorecard.cases) == 4
+
+
+@pytest.mark.asyncio
+async def test_run_benchmark_suite_executes_concurrently_and_preserves_case_order(
+    tmp_path: Path,
+) -> None:
+    """Verify concurrent benchmark execution runs cases in parallel while preserving exact case order."""
+    cases = load_benchmark_cases()
+    telemetry = ClickHouseService(local_jsonl_path=tmp_path / "concurrent_eval_telemetry.jsonl")
+
+    delays_by_case_id = {
+        case.caseId: 0.02 * (len(cases) - idx)
+        for idx, case in enumerate(cases)
+    }
+    in_flight = 0
+    max_in_flight = 0
+
+    async def _timed_runner(session: VisitSession, case: BenchmarkCase) -> VisitSession:
+        nonlocal in_flight, max_in_flight
+        in_flight += 1
+        max_in_flight = max(max_in_flight, in_flight)
+        try:
+            await asyncio.sleep(delays_by_case_id[case.caseId])
+            return _build_perfect_session_for_case(case)
+        finally:
+            in_flight -= 1
+
+    scorecard = await run_benchmark_suite(
+        cases=cases,
+        telemetry=telemetry,
+        pipeline_runner=_timed_runner,
+        persist_scorecard=False,
+    )
+
+    assert max_in_flight >= 2
+    assert max_in_flight <= 4
+    assert [case_score.caseId for case_score in scorecard.cases] == [case.caseId for case in cases]
+    assert scorecard.overallFieldAccuracy == 1.0
+    assert scorecard.overallSlotAccuracy == 1.0
+    assert scorecard.overallConflictRecall == 1.0
+    assert scorecard.overallHazardRecall == 1.0
+    assert scorecard.overallZeroHallucinationRate == 1.0
 
 
 @pytest.mark.asyncio

@@ -260,6 +260,7 @@ class VisitSession(VisitContractModel):
     flags: list[FlagItem] = Field(default_factory=list)
     pipelineTrace: list[StageTrace] = Field(default_factory=list)
     analysisStatus: AnalysisStatus = "idle"
+    currentStage: Optional[str] = None
 
 
 class VoiceNoteResponse(VisitContractModel):
