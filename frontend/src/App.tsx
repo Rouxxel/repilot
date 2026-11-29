@@ -63,6 +63,8 @@ import FollowupDrawer from './components/followup/FollowupDrawer';
 import PastInspectionsView from './components/history/PastInspectionsView';
 import EvidenceModal from './components/inspector/EvidenceModal';
 import FlagsAndEvidenceSidebar from './components/inspector/FlagsAndEvidenceSidebar';
+import CameraCaptureModal from './components/upload/CameraCaptureModal';
+import { isLiveCameraSupported } from './utils/camera';
 import PipelineTracePanel from './components/inspector/PipelineTracePanel';
 import LandingPage from './components/landing/LandingPage';
 import VisitSetupPanel, {
@@ -316,6 +318,7 @@ export default function App() {
     useState<VoiceNoteResponse | null>(null);
 
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
+  const [isQuickCameraOpen, setIsQuickCameraOpen] = useState(false);
   const [followupDraft, setFollowupDraft] =
     useState<FollowupDraftResponse | null>(null);
   const [isGeneratingFollowup, setIsGeneratingFollowup] = useState(false);
@@ -788,10 +791,8 @@ export default function App() {
     [visit, isEffectivelyOffline],
   );
 
-  const handleQuickPhotoChange = useCallback(
-    async (event: ChangeEvent<HTMLInputElement>) => {
-      const selected = event.target.files ? Array.from(event.target.files) : [];
-      event.target.value = '';
+  const uploadQuickPhotoFiles = useCallback(
+    async (selected: File[]) => {
       if (!visit || selected.length === 0) {
         return;
       }
@@ -823,6 +824,15 @@ export default function App() {
     [visit, isEffectivelyOffline],
   );
 
+  const handleQuickPhotoChange = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const selected = event.target.files ? Array.from(event.target.files) : [];
+      event.target.value = '';
+      await uploadQuickPhotoFiles(selected);
+    },
+    [uploadQuickPhotoFiles],
+  );
+
   const triggerQuickAddPhoto = useCallback(() => {
     if (!visit) {
       setActiveTab('visit');
@@ -836,6 +846,10 @@ export default function App() {
     if (!visit) {
       setActiveTab('visit');
       setShowSetup(true);
+      return;
+    }
+    if (isLiveCameraSupported()) {
+      setIsQuickCameraOpen(true);
       return;
     }
     quickCameraInputRef.current?.click();
@@ -2197,6 +2211,17 @@ export default function App() {
         activeEvidence={activeEvidence}
         photos={photosWithResolvedUrls}
         transcript={visit?.transcript ?? null}
+      />
+
+      {/* Live Camera Capture Modal (Desktop + Mobile) */}
+      <CameraCaptureModal
+        isOpen={isQuickCameraOpen}
+        title="Take Site Photo"
+        onClose={() => setIsQuickCameraOpen(false)}
+        onCapture={(file) => {
+          void uploadQuickPhotoFiles([file]);
+        }}
+        onFallbackFilePicker={() => quickCameraInputRef.current?.click()}
       />
 
       {/* Hidden Frutiger Eco Theme Switch Confirmation Toast */}

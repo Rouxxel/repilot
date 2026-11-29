@@ -16,6 +16,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { transcribeAudio } from '../../api/client';
+import CameraCaptureModal from './CameraCaptureModal';
+import { isLiveCameraSupported } from '../../utils/camera';
 import { INSTALLER_CHECKLIST_TEMPLATES } from '../../data/installerTemplates';
 import type { Checklist } from '../../types/checklist.types';
 import type {
@@ -155,6 +157,7 @@ export default function VisitSetupPanel({
   const [isDictating, setIsDictating] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [dictationStatus, setDictationStatus] = useState<string | null>(null);
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
 
   const [customChecklist, setCustomChecklist] = useState<Checklist | null>(null);
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(
@@ -274,8 +277,7 @@ export default function VisitSetupPanel({
     }
   };
 
-  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const selected = event.target.files ? Array.from(event.target.files) : [];
+  const appendPhotoFiles = (selected: File[]) => {
     if (selected.length === 0) {
       return;
     }
@@ -286,7 +288,23 @@ export default function VisitSetupPanel({
       );
       return [...prev, ...uniqueNew];
     });
+  };
+
+  const handlePhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const selected = event.target.files ? Array.from(event.target.files) : [];
+    appendPhotoFiles(selected);
     event.target.value = '';
+  };
+
+  const handleOpenCamera = () => {
+    if (isAnalyzing) {
+      return;
+    }
+    if (isLiveCameraSupported()) {
+      setIsCameraModalOpen(true);
+      return;
+    }
+    cameraInputRef.current?.click();
   };
 
   const handleRemovePhoto = (indexToRemove: number) => {
@@ -707,7 +725,7 @@ export default function VisitSetupPanel({
                 <button
                   type="button"
                   disabled={isAnalyzing}
-                  onClick={() => cameraInputRef.current?.click()}
+                  onClick={handleOpenCamera}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Camera className="h-3.5 w-3.5 text-[#CCFBF1]" aria-hidden="true" />
@@ -1015,6 +1033,14 @@ export default function VisitSetupPanel({
           </div>
         </div>
       </form>
+
+      <CameraCaptureModal
+        isOpen={isCameraModalOpen}
+        title="Take Site Photo"
+        onClose={() => setIsCameraModalOpen(false)}
+        onCapture={(file) => appendPhotoFiles([file])}
+        onFallbackFilePicker={() => cameraInputRef.current?.click()}
+      />
     </section>
   );
 }

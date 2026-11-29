@@ -9,6 +9,8 @@ import {
 import type { ImagePart } from '../../types/checklist.types';
 import type { PhotoAsset } from '../../types/visit.types';
 import { formatHumanTag } from '../../utils/formatters';
+import { isLiveCameraSupported } from '../../utils/camera';
+import CameraCaptureModal from '../upload/CameraCaptureModal';
 
 export type ImageSlotTarget = {
   itemId: string;
@@ -73,6 +75,7 @@ export function ImageSlotDropzone({
   disabled = false,
 }: ImageSlotDropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -298,7 +301,13 @@ export function ImageSlotDropzone({
             <button
               type="button"
               disabled={disabled || isAtCapacity}
-              onClick={() => cameraInputRef.current?.click()}
+              onClick={() => {
+                if (isLiveCameraSupported()) {
+                  setIsCameraModalOpen(true);
+                } else {
+                  cameraInputRef.current?.click();
+                }
+              }}
               aria-label={`Take camera photo for ${part.title}`}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-[#0D9488] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#0F766E] disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -318,6 +327,20 @@ export function ImageSlotDropzone({
           </button>
         </div>
       </div>
+
+      {supportsCameraCapture && (
+        <CameraCaptureModal
+          isOpen={isCameraModalOpen}
+          title={`Camera — ${part.title}`}
+          onClose={() => setIsCameraModalOpen(false)}
+          onCapture={(file) => {
+            if (!disabled && !isAtCapacity) {
+              onUploadFiles?.([file], { itemId, partId: part.id });
+            }
+          }}
+          onFallbackFilePicker={() => cameraInputRef.current?.click()}
+        />
+      )}
     </div>
   );
 }
