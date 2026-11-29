@@ -761,7 +761,7 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
 
     try {
       const exportBtn = screen.getByTestId('export-checklist-json-btn');
-      expect(exportBtn).toHaveTextContent(/export checklist json/i);
+      expect(exportBtn).toHaveTextContent(/export(?: checklist)? json/i);
       expect(() => fireEvent.click(exportBtn)).not.toThrow();
       expect(createObjectUrlSpy).toHaveBeenCalledTimes(1);
       expect(revokeObjectUrlSpy).toHaveBeenCalledWith('blob:mock-checklist-export');

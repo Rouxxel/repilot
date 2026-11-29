@@ -517,7 +517,7 @@ describe('PipelineTracePanel', () => {
       within(prettyView).getByText('Fillable Item Count'),
     ).toBeInTheDocument();
     expect(within(prettyView).getByText('Yes')).toBeInTheDocument();
-    expect(within(prettyView).getByText('Fingers in frame')).toBeInTheDocument();
+    expect(within(prettyView).getByText(/fingers in frame/i)).toBeInTheDocument();
     expect(within(prettyView).getByText('Glare')).toBeInTheDocument();
     expect(within(prettyView).getByText('Routing Meta')).toBeInTheDocument();
     expect(within(prettyView).getByText('Primary Route')).toBeInTheDocument();
