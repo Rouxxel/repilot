@@ -10,7 +10,9 @@ revisions superseding earlier rough guesses), grounds every claim in verbatim
 
 from __future__ import annotations
 
+import inspect
 import json
+import os
 import re
 import time
 from typing import Any, Literal, Optional, Union
@@ -527,12 +529,40 @@ def _format_transcript_prompt(
     return "\n\n".join(sections)
 
 
+def _env_flag_enabled(name: str, default: bool = False) -> bool:
+    """Parse a boolean environment variable flag with a safe fallback."""
+    raw = os.getenv(name)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _stage_b_use_fast_model() -> bool:
+    """Return True when Stage B transcript extraction should route to GEMINI_FAST_MODEL."""
+    return _env_flag_enabled("STAGE_B_USE_FAST_MODEL", default=True)
+
+
+def _router_supports_fast_model(router_obj: Any) -> bool:
+    """Check whether a router's generate_structured_reasoning accepts use_fast_model."""
+    fn = getattr(router_obj, "generate_structured_reasoning", None)
+    if fn is None:
+        return False
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        return False
+    return "use_fast_model" in params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values()
+    )
+
+
 async def extract_transcript_claims(
     transcript: Optional[MeetingTranscript],
     supplemental_notes: Optional[list[SupplementalNote]] = None,
     checklist: Optional[Checklist] = None,
     visible_item_ids: Optional[set[str]] = None,
     router: Optional[ModelRouter] = None,
+    use_fast_model: Optional[bool] = None,
 ) -> tuple[TranscriptExtractionResult, StageTrace]:
     """Run Stage B structured claim extraction across transcript, voice notes, and emails.
 
@@ -581,12 +611,17 @@ async def extract_transcript_claims(
     prompt = _format_transcript_prompt(transcript, notes, catalog)
 
     active_router = router or model_router
-    raw_response, trace = await active_router.generate_structured_reasoning(
-        stage="transcript_extraction",
-        prompt=prompt,
-        response_model=_RawTranscriptExtractionResponse,
-        system_instruction=TRANSCRIPT_SYSTEM_INSTRUCTION,
-    )
+    should_use_fast = _stage_b_use_fast_model() if use_fast_model is None else use_fast_model
+    reasoning_kwargs: dict[str, Any] = {
+        "stage": "transcript_extraction",
+        "prompt": prompt,
+        "response_model": _RawTranscriptExtractionResponse,
+        "system_instruction": TRANSCRIPT_SYSTEM_INSTRUCTION,
+    }
+    if should_use_fast and _router_supports_fast_model(active_router):
+        reasoning_kwargs["use_fast_model"] = True
+
+    raw_response, trace = await active_router.generate_structured_reasoning(**reasoning_kwargs)
 
     active_claims, superseded_claims = resolve_chronological_revisions(
         raw_claims=raw_response.claims,

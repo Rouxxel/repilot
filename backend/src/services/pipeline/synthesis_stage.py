@@ -10,7 +10,9 @@ conflicts, regulatory rules, and missing mandatory photos.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import os
 import re
 import time
 from typing import Any, Literal, Optional, Protocol, TypeVar, Union
@@ -963,6 +965,42 @@ def _merge_and_prioritize_flags(flag_groups: list[list[FlagItem]]) -> list[FlagI
     return merged
 
 
+def _stage_c_parallel_blocks_enabled() -> bool:
+    """Return True when Stage C should partition fillable items by top-level block and run concurrently."""
+    raw = os.getenv("STAGE_C_PARALLEL_BLOCKS")
+    if raw is None or not raw.strip():
+        return True
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+def _partition_catalog_by_block(
+    checklist: Checklist,
+    fillable_catalog: list[dict[str, Any]],
+) -> list[tuple[int, str, list[dict[str, Any]]]]:
+    """Partition fillable catalog items by top-level checklist block index in deterministic order."""
+    item_block_meta: dict[str, tuple[int, str]] = {}
+    for block_idx, block in enumerate(checklist.blocks):
+        for segment in block.segments:
+            for item in segment.items:
+                item_block_meta[item.id] = (block_idx, block.name)
+
+    grouped: dict[int, tuple[str, list[dict[str, Any]]]] = {}
+    for entry in fillable_catalog:
+        block_idx, block_name = item_block_meta.get(
+            entry["itemId"],
+            (-1, str(entry.get("blockName") or "default")),
+        )
+        if block_idx not in grouped:
+            grouped[block_idx] = (block_name, [])
+        grouped[block_idx][1].append(entry)
+
+    return [
+        (block_idx, grouped[block_idx][0], grouped[block_idx][1])
+        for block_idx in sorted(grouped.keys())
+        if grouped[block_idx][1]
+    ]
+
+
 async def run_synthesis_stage(
     checklist: Checklist,
     vision_result: VisionStageResult,
@@ -971,6 +1009,7 @@ async def run_synthesis_stage(
     existing_items: Optional[dict[str, ItemResult]] = None,
     visible_item_ids: Optional[set[str]] = None,
     router: Optional[ReasoningRouterProtocol] = None,
+    parallel_blocks: Optional[bool] = None,
 ) -> SynthesisStageResult:
     """Execute Stage C: cross-modal synthesis, anti-hallucination guardrails, and hazard flagging."""
     started = time.perf_counter()
@@ -1018,21 +1057,67 @@ async def run_synthesis_stage(
 
     if fillable_catalog and has_modal_evidence:
         active_router = router or model_router
-        prompt = _format_synthesis_prompt(fillable_catalog, vision_result, transcript_result)
-        raw_response, trace = await active_router.generate_structured_reasoning(
-            stage="cross_modal_synthesis",
-            prompt=prompt,
-            response_model=_RawSynthesisResponse,
-            system_instruction=SYNTHESIS_SYSTEM_INSTRUCTION,
-        )
-        stage_provider = trace.provider
-        stage_model = trace.model
-        fallback_used = trace.fallbackUsed
-        llm_trace_summary = dict(trace.summary)
+        use_parallel = _stage_c_parallel_blocks_enabled() if parallel_blocks is None else parallel_blocks
+        block_partitions = _partition_catalog_by_block(checklist, fillable_catalog) if use_parallel else []
+
+        raw_items_to_process: list[_RawSynthesizedItem] = []
+        raw_flags_to_process: list[_RawSynthesizedFlag] = []
+
+        if use_parallel and len(block_partitions) > 1:
+            async def _synthesize_block(
+                block_catalog: list[dict[str, Any]],
+            ) -> tuple[_RawSynthesisResponse, StageTrace, set[str]]:
+                block_prompt = _format_synthesis_prompt(block_catalog, vision_result, transcript_result)
+                block_resp, block_trace = await active_router.generate_structured_reasoning(
+                    stage="cross_modal_synthesis",
+                    prompt=block_prompt,
+                    response_model=_RawSynthesisResponse,
+                    system_instruction=SYNTHESIS_SYSTEM_INSTRUCTION,
+                )
+                return block_resp, block_trace, {entry["itemId"] for entry in block_catalog}
+
+            block_results = await asyncio.gather(
+                *(_synthesize_block(block_catalog) for _, _, block_catalog in block_partitions)
+            )
+            block_traces: list[StageTrace] = []
+            seen_item_ids: set[str] = set()
+            for block_resp, block_trace, block_valid_ids in block_results:
+                block_traces.append(block_trace)
+                for raw_item in block_resp.items:
+                    if raw_item.itemId in block_valid_ids and raw_item.itemId not in seen_item_ids:
+                        seen_item_ids.add(raw_item.itemId)
+                        raw_items_to_process.append(raw_item)
+                raw_flags_to_process.extend(block_resp.flags)
+
+            primary_trace = next(
+                (t for t in block_traces if t.provider in ("gemini", "nebius")),
+                block_traces[0],
+            )
+            stage_provider = primary_trace.provider
+            stage_model = primary_trace.model
+            fallback_used = any(t.fallbackUsed for t in block_traces)
+            llm_trace_summary = {
+                **primary_trace.summary,
+                "parallelBlocks": len(block_partitions),
+            }
+        else:
+            prompt = _format_synthesis_prompt(fillable_catalog, vision_result, transcript_result)
+            raw_response, trace = await active_router.generate_structured_reasoning(
+                stage="cross_modal_synthesis",
+                prompt=prompt,
+                response_model=_RawSynthesisResponse,
+                system_instruction=SYNTHESIS_SYSTEM_INSTRUCTION,
+            )
+            stage_provider = trace.provider
+            stage_model = trace.model
+            fallback_used = trace.fallbackUsed
+            llm_trace_summary = dict(trace.summary)
+            raw_items_to_process = list(raw_response.items)
+            raw_flags_to_process = list(raw_response.flags)
 
         valid_catalog_ids = {entry["itemId"] for entry in fillable_catalog}
 
-        for raw_item in raw_response.items:
+        for raw_item in raw_items_to_process:
             if raw_item.itemId not in valid_catalog_ids or raw_item.itemId in locked_item_ids:
                 continue
             item_def = item_defs.get(raw_item.itemId)
@@ -1162,7 +1247,7 @@ async def run_synthesis_stage(
                 )
 
         # Normalize LLM-emitted flags.
-        for idx, raw_flag in enumerate(raw_response.flags, start=1):
+        for idx, raw_flag in enumerate(raw_flags_to_process, start=1):
             flag_evidence = _collect_evidence(
                 photo_ids=raw_flag.evidencePhotoIds,
                 claim_ids=raw_flag.evidenceClaimIds,

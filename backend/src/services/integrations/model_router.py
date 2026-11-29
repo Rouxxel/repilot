@@ -132,29 +132,33 @@ class ModelRouter:
         prompt: str,
         response_model: type[T],
         system_instruction: Optional[str] = None,
+        use_fast_model: bool = False,
     ) -> tuple[T, StageTrace]:
-        """Run deep-tier reasoning inference, failing over from Gemini to Nebius automatically."""
+        """Run structured reasoning inference, failing over from Gemini to Nebius automatically."""
         started = time.perf_counter()
         gemini_error: Optional[str] = None
         nebius_error: Optional[str] = None
         gemini_attempted = False
+        tier = "fast_reasoning" if use_fast_model else "deep_reasoning"
 
         if self.gemini.is_configured():
             gemini_attempted = True
+            target_gemini_model = self.gemini.fast_model if use_fast_model else self.gemini.reasoning_model
             try:
                 result = await self.gemini.generate_structured_reasoning(
                     prompt=prompt,
                     response_model=response_model,
                     system_instruction=system_instruction,
+                    model=target_gemini_model,
                 )
                 duration_ms = max(0, int(round((time.perf_counter() - started) * 1000)))
                 trace = StageTrace(
                     stage=stage,
                     provider="gemini",
-                    model=self.gemini.reasoning_model,
+                    model=target_gemini_model,
                     durationMs=duration_ms,
                     fallbackUsed=False,
-                    summary={"tier": "deep_reasoning"},
+                    summary={"tier": tier},
                 )
                 return result, trace
             except Exception as exc:
@@ -179,7 +183,7 @@ class ModelRouter:
                     durationMs=duration_ms,
                     fallbackUsed=True,
                     summary={
-                        "tier": "deep_reasoning",
+                        "tier": tier,
                         "primaryAttempted": gemini_attempted,
                         "primaryFailure": gemini_error or "unconfigured",
                     },
