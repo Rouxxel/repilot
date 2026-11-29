@@ -948,26 +948,35 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
 
     render(<App />);
 
-    // Default UI does NOT have frutiger-eco class
+    // Default UI does NOT have frutiger-eco class or era PNG icons
     expect(document.documentElement.classList.contains('frutiger-eco')).toBe(false);
     expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('false');
+    expect(screen.queryAllByTestId('frutiger-eco-icon')).toHaveLength(0);
 
     const logoBtn = screen.getByRole('button', { name: /go to repilot overview/i });
 
-    // Double-click activates Frutiger Eco mode and persists to localStorage
+    // Double-click activates Frutiger Eco mode, renders era PNG icons, and persists to localStorage
     fireEvent.dblClick(logoBtn);
     expect(document.documentElement.classList.contains('frutiger-eco')).toBe(true);
     expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('true');
     expect(screen.getByTestId('frutiger-eco-toast')).toHaveTextContent(
       /frutiger eco mode activated/i,
     );
+    const ecoIcons = screen.getAllByTestId('frutiger-eco-icon');
+    expect(ecoIcons.length).toBeGreaterThanOrEqual(10);
+    expect(
+      ecoIcons.every((img) =>
+        img.getAttribute('src')?.startsWith('/frutiger-eco/icons/'),
+      ),
+    ).toBe(true);
 
-    // Double-click again cleanly reverts back to default UI
+    // Double-click again cleanly reverts back to default UI and removes era PNG icons
     fireEvent.dblClick(logoBtn);
     expect(document.documentElement.classList.contains('frutiger-eco')).toBe(false);
     expect(window.localStorage.getItem('repilot-frutiger-eco')).toBe('false');
     expect(screen.getByTestId('frutiger-eco-toast')).toHaveTextContent(
       /default ui restored/i,
     );
+    expect(screen.queryAllByTestId('frutiger-eco-icon')).toHaveLength(0);
   });
 });
