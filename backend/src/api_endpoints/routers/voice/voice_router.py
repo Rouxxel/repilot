@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from src.api_endpoints.routers.visits.visit_router import get_visit_store
 from src.core_specs.configuration.config_loader import config_loader
 from src.models.checklist_models import CheckboxItem, FreetextItem, ImageItem, RadioItem
-from src.models.visit_models import VisitSession, VoiceNoteResponse
+from src.models.visit_models import TranscribeAudioResponse, VisitSession, VoiceNoteResponse
 from src.services.checklist_engine import evaluate_visibility
 from src.services.integrations.gradium_service import gradium_service
 from src.services.integrations.model_router import ModelUnavailableError
@@ -28,7 +28,6 @@ ALLOWED_AUDIO_MIMES: set[str] = {
 }
 
 router = APIRouter(
-    prefix=_VOICE_CFG["endpoint_prefix"],
     tags=[_VOICE_CFG["endpoint_tag"]],
 )
 
@@ -58,7 +57,7 @@ def _collect_briefing_gaps(session: VisitSession) -> tuple[list[str], list[str]]
 
 
 @router.post(
-    _VOICE_CFG["endpoint_route"],
+    f"{_VOICE_CFG['endpoint_prefix']}{_VOICE_CFG['endpoint_route']}",
     response_model=VoiceNoteResponse,
 )
 @slow_limiter.limit(_VOICE_LIMIT)
@@ -141,4 +140,46 @@ async def submit_voice_note(
         audioMimeType=audio_mime,
         provider=provider,
         visit=updated_visit,
+    )
+
+
+@router.post(
+    "/api/v1/voice/transcribe",
+    response_model=TranscribeAudioResponse,
+)
+@slow_limiter.limit(_VOICE_LIMIT)
+async def transcribe_voice_audio(
+    request: Request,
+    audio: UploadFile = File(...),
+) -> TranscribeAudioResponse:
+    """Transcribe an uploaded consultation dictation audio clip via Gradium STT."""
+    del request
+    audio_bytes = await audio.read()
+    try:
+        _safe_name, detected_mime = validate_uploaded_file(
+            audio.filename or "dictation.webm",
+            audio_bytes,
+            ALLOWED_AUDIO_MIMES,
+            max_bytes=DEFAULT_MAX_UPLOAD_BYTES,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    transcript_text, stt_provider = await gradium_service.transcribe_audio(
+        audio_bytes,
+        mime_type=detected_mime,
+    )
+    cleaned_text = transcript_text.strip()
+    if not cleaned_text:
+        raise HTTPException(
+            status_code=400,
+            detail="Unable to transcribe audio or transcription returned empty text.",
+        )
+
+    provider: Literal["gradium", "fallback"] = (
+        "gradium" if stt_provider == "gradium" else "fallback"
+    )
+    return TranscribeAudioResponse(
+        transcriptText=cleaned_text,
+        provider=provider,
     )

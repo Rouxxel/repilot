@@ -914,4 +914,31 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
       /synced 1 queued cellar capture/i,
     );
   });
+
+  it('opens the note/voice overlay with focused text input when clicking + Add Note beside Add Photo', async () => {
+    const baseVisit = createBaseVisitSession();
+    vi.mocked(apiClient.createVisit).mockResolvedValue(baseVisit);
+    vi.mocked(apiClient.analyzeVisit).mockResolvedValue(baseVisit);
+
+    render(<App />);
+
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /müller residence — pv \+ heat pump conflict/i,
+      }),
+    );
+    expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();
+
+    const addNoteBtn = screen.getByTestId('add-note-btn');
+    expect(addNoteBtn).toHaveTextContent(/\+ add note/i);
+
+    fireEvent.click(addNoteBtn);
+
+    const overlay = await screen.findByTestId('voice-copilot-overlay');
+    expect(overlay).toBeInTheDocument();
+    const noteInput = within(overlay).getByLabelText(
+      /quick spoken-command fallback/i,
+    );
+    expect(noteInput).toHaveFocus();
+  });
 });

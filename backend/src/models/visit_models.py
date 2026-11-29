@@ -273,3 +273,10 @@ class VoiceNoteResponse(VisitContractModel):
     audioMimeType: Optional[str] = None
     provider: str = "deterministic"
     visit: VisitSession
+
+
+class TranscribeAudioResponse(VisitContractModel):
+    """Result of standalone speech-to-text audio transcription."""
+
+    transcriptText: str
+    provider: Literal["gradium", "fallback"]

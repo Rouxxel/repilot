@@ -21,6 +21,7 @@ export type VoiceCopilotWidgetProps = {
   ) => Promise<void> | void;
   isOpen?: boolean;
   onClose?: () => void;
+  autoFocusText?: boolean;
 };
 
 function isMediaRecorderAvailable(): boolean {
@@ -49,6 +50,7 @@ export default function VoiceCopilotWidget({
   onSubmitVoiceNote,
   isOpen = true,
   onClose,
+  autoFocusText = false,
 }: VoiceCopilotWidgetProps) {
   const [fallbackText, setFallbackText] = useState('');
   const [stagedAudio, setStagedAudio] = useState<File | null>(null);
@@ -58,8 +60,15 @@ export default function VoiceCopilotWidget({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+  const textInputRef = useRef<HTMLInputElement | null>(null);
 
   const canRecordAudio = isMediaRecorderAvailable();
+
+  useEffect(() => {
+    if (isOpen && autoFocusText) {
+      textInputRef.current?.focus();
+    }
+  }, [isOpen, autoFocusText]);
 
   useEffect(() => {
     return () => {
@@ -295,6 +304,7 @@ export default function VoiceCopilotWidget({
           </label>
           <div className="flex gap-2">
             <input
+              ref={textInputRef}
               id="voice-command-input"
               type="text"
               value={fallbackText}
