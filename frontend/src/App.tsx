@@ -32,6 +32,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  StickyNote,
   Sun,
   WifiOff,
   X,
@@ -189,6 +190,7 @@ export default function App() {
   const [isFlagsMobileOpen, setIsFlagsMobileOpen] = useState(false);
   const [isFlagsDesktopExpanded, setIsFlagsDesktopExpanded] = useState(true);
   const [isVoiceOpen, setIsVoiceOpen] = useState(false);
+  const [voiceAutoFocusText, setVoiceAutoFocusText] = useState(false);
   const [isSubmittingVoice, setIsSubmittingVoice] = useState(false);
   const [lastVoiceResponse, setLastVoiceResponse] =
     useState<VoiceNoteResponse | null>(null);
@@ -1473,7 +1475,10 @@ export default function App() {
                 <div className="hidden lg:flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setIsVoiceOpen(true)}
+                    onClick={() => {
+                      setVoiceAutoFocusText(false);
+                      setIsVoiceOpen(true);
+                    }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3 py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-sky-700 transition"
                   >
                     <Mic className="h-3.5 w-3.5 text-[#CCFBF1]" />
@@ -1722,6 +1727,18 @@ export default function App() {
                         )}
                         Add Photo
                       </button>
+                      <button
+                        type="button"
+                        data-testid="add-note-btn"
+                        onClick={() => {
+                          setVoiceAutoFocusText(true);
+                          setIsVoiceOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border-[1.5px] border-[#C8E2DC] bg-[#F4FBF9] px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:border-[#0284C7] hover:bg-sky-50 hover:text-[#0284C7] transition"
+                      >
+                        <StickyNote className="h-3.5 w-3.5 text-[#0284C7]" aria-hidden="true" />
+                        + Add Note
+                      </button>
                     </div>
                   ) : (
                     <span className="rounded-full border border-[#C8E2DC] bg-[#EBF8F5] px-2.5 py-1 text-xs font-semibold text-[#0F766E]">
@@ -1849,7 +1866,10 @@ export default function App() {
 
           <button
             type="button"
-            onClick={() => setIsVoiceOpen(true)}
+            onClick={() => {
+              setVoiceAutoFocusText(false);
+              setIsVoiceOpen(true);
+            }}
             className="flex min-h-11 flex-col items-center justify-center rounded-lg bg-[#0D9488] py-1.5 text-[11px] font-semibold text-white shadow-xs hover:bg-[#0F766E]"
           >
             <Mic className="h-4 w-4 text-[#CCFBF1]" aria-hidden="true" />
@@ -1918,13 +1938,20 @@ export default function App() {
         >
           <div
             aria-hidden="true"
-            onClick={() => setIsVoiceOpen(false)}
+            onClick={() => {
+              setIsVoiceOpen(false);
+              setVoiceAutoFocusText(false);
+            }}
             className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
           />
           <div className="relative z-10 w-full max-w-lg">
             <VoiceCopilotWidget
               isOpen={isVoiceOpen}
-              onClose={() => setIsVoiceOpen(false)}
+              onClose={() => {
+                setIsVoiceOpen(false);
+                setVoiceAutoFocusText(false);
+              }}
+              autoFocusText={voiceAutoFocusText}
               isSubmitting={isSubmittingVoice}
               lastResponse={lastVoiceResponse}
               onSubmitVoiceNote={handleSubmitVoiceNote}
