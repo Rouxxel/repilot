@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import sys
 import types
@@ -20,10 +21,13 @@ from src.services.integrations.tavily_service import TavilyService
 # ---------------------------------------------------------------------------
 # TavilyService tests
 # ---------------------------------------------------------------------------
-async def test_tavily_offline_fallback_and_cache(clean_partner_env: pytest.MonkeyPatch) -> None:
+async def test_tavily_offline_fallback_and_cache(
+    clean_partner_env: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     """When TAVILY_API_KEY is unset, TavilyService returns curated domain_rules.json citations and caches them."""
     del clean_partner_env
-    service = TavilyService(ttl_seconds=3600)
+    service = TavilyService(ttl_seconds=3600, cache_path=tmp_path / "tavily_cache.json")
     assert service.is_configured() is False
 
     citation = await service.lookup_regulation("TRGS_519", "TRGS 519 asbestos PV roof")
@@ -36,7 +40,10 @@ async def test_tavily_offline_fallback_and_cache(clean_partner_env: pytest.Monke
     assert cached == citation
 
 
-async def test_tavily_live_sdk_path_and_caching(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_tavily_live_sdk_path_and_caching(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     """When TAVILY_API_KEY is configured, AsyncTavilyClient.search is called once and cached per (topic, query)."""
     calls: list[dict[str, Any]] = []
 
@@ -61,7 +68,8 @@ async def test_tavily_live_sdk_path_and_caching(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setitem(sys.modules, "tavily", fake_module)
     monkeypatch.setenv("TAVILY_API_KEY", "tvly-live-test-key")
 
-    service = TavilyService(ttl_seconds=3600)
+    cache_file = tmp_path / "tavily_cache.json"
+    service = TavilyService(ttl_seconds=3600, cache_path=cache_file)
     assert service.is_configured() is True
 
     first = await service.lookup_regulation("TRGS_519", "TRGS 519 PV")
@@ -74,9 +82,13 @@ async def test_tavily_live_sdk_path_and_caching(monkeypatch: pytest.MonkeyPatch)
     assert first.title == "BAuA TRGS 519 Official Guidance"
     assert first.url == "https://www.baua.de/trgs-519-live"
     assert second == first
+    assert cache_file.is_file()
 
 
-async def test_tavily_live_error_falls_back_gracefully(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_tavily_live_error_falls_back_gracefully(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     """Network or API failures from Tavily fall back cleanly to curated domain_rules.json citations."""
 
     class FailingAsyncTavilyClient:
@@ -92,16 +104,19 @@ async def test_tavily_live_error_falls_back_gracefully(monkeypatch: pytest.Monke
     monkeypatch.setitem(sys.modules, "tavily", fake_module)
     monkeypatch.setenv("TAVILY_API_KEY", "tvly-live-test-key")
 
-    service = TavilyService()
+    service = TavilyService(cache_path=tmp_path / "tavily_cache.json")
     citation = await service.lookup_regulation("VDE_AR_N_4100", "VDE-AR-N 4100 meter cabinet")
     assert "VDE-AR-N 4100" in citation.title
     assert citation.url and "vde.com" in citation.url
 
 
-async def test_tavily_enrich_flags_filters_by_severity_and_topic(clean_partner_env: pytest.MonkeyPatch) -> None:
+async def test_tavily_enrich_flags_filters_by_severity_and_topic(
+    clean_partner_env: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
     """enrich_flags attaches citations to high/medium matching flags and skips low or pre-cited flags."""
     del clean_partner_env
-    service = TavilyService()
+    service = TavilyService(cache_path=tmp_path / "tavily_cache.json")
     existing_citation = RegulatoryCitation(title="Existing", summary="Already grounded")
 
     flags = [
@@ -172,6 +187,211 @@ async def test_tavily_enrich_flags_filters_by_severity_and_topic(clean_partner_e
     assert trace.provider == "deterministic"
     assert trace.fallbackUsed is True
     assert trace.summary["enrichedCount"] == 4
+
+
+async def test_tavily_enrich_flags_parallel_and_deduplicated(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """enrich_flags deduplicates identical topics and fetches distinct topics concurrently via asyncio.gather."""
+    calls: list[str] = []
+    in_flight = 0
+    max_in_flight = 0
+    started_two = asyncio.Event()
+
+    class ConcurrentFakeAsyncTavilyClient:
+        def __init__(self, api_key: str) -> None:
+            self.api_key = api_key
+
+        async def search(self, *, query: str, max_results: int = 2, search_depth: str = "basic") -> dict[str, Any]:
+            nonlocal in_flight, max_in_flight
+            del max_results, search_depth
+            calls.append(query)
+            in_flight += 1
+            max_in_flight = max(max_in_flight, in_flight)
+            if in_flight >= 2:
+                started_two.set()
+            try:
+                await asyncio.wait_for(started_two.wait(), timeout=1.0)
+                await asyncio.sleep(0.01)
+                return {
+                    "results": [
+                        {
+                            "title": f"Live Citation for {query[:24]}",
+                            "content": f"Grounded live summary for {query}",
+                            "url": "https://example.org/regulation",
+                        }
+                    ]
+                }
+            finally:
+                in_flight -= 1
+
+    fake_module = types.ModuleType("tavily")
+    fake_module.AsyncTavilyClient = ConcurrentFakeAsyncTavilyClient  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "tavily", fake_module)
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-live-parallel-key")
+
+    cache_file = tmp_path / "tavily_cache.json"
+    service = TavilyService(ttl_seconds=3600, cache_path=cache_file)
+
+    flags = [
+        FlagItem(
+            flagId="f-asbestos-1",
+            level="high",
+            category="hazard",
+            title="Suspected Welleternit asbestos roof",
+            description="Corrugated fibre-cement panels require TRGS 519 check.",
+        ),
+        FlagItem(
+            flagId="f-asbestos-2",
+            level="medium",
+            category="hazard",
+            title="Garage asbestos cement panels",
+            description="Second flag referencing TRGS 519.",
+        ),
+        FlagItem(
+            flagId="f-meter",
+            level="high",
+            category="regulatory",
+            title="Legacy Zählerschrank upgrade needed",
+            description="Porcelain Diazed fuses without SLS or APZ.",
+        ),
+        FlagItem(
+            flagId="f-noise",
+            level="medium",
+            category="regulatory",
+            title="Heat pump acoustic setback risk",
+            description="Outdoor unit near neighbor window under TA Lärm.",
+        ),
+    ]
+
+    enriched, trace = await service.enrich_flags(flags)
+    assert len(calls) == 3  # TRGS_519 deduplicated across 2 flags
+    assert max_in_flight >= 2  # Distinct topics fetched concurrently
+    assert [f.flagId for f in enriched] == ["f-asbestos-1", "f-asbestos-2", "f-meter", "f-noise"]
+    assert all(f.regulatoryCitation is not None for f in enriched)
+    assert enriched[0].regulatoryCitation == enriched[1].regulatoryCitation
+    assert trace.provider == "tavily"
+    assert trace.fallbackUsed is False
+    assert trace.summary["enrichedCount"] == 4
+    assert trace.summary["liveLookups"] == 4
+    assert trace.summary["cacheHits"] == 1
+    assert cache_file.is_file()
+
+
+async def test_tavily_disk_cache_persists_and_reloads_across_restarts(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Resolved live citations persist atomically to disk and reload on restart without repeat network calls."""
+    calls: list[str] = []
+
+    class RecordingAsyncTavilyClient:
+        def __init__(self, api_key: str) -> None:
+            self.api_key = api_key
+
+        async def search(self, *, query: str, max_results: int = 2, search_depth: str = "basic") -> dict[str, Any]:
+            del max_results, search_depth
+            calls.append(query)
+            return {
+                "results": [
+                    {
+                        "title": "Persisted Live Regulation",
+                        "content": f"Persisted content for {query}",
+                        "url": "https://example.org/persisted",
+                    }
+                ]
+            }
+
+    fake_module = types.ModuleType("tavily")
+    fake_module.AsyncTavilyClient = RecordingAsyncTavilyClient  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "tavily", fake_module)
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-live-persist-key")
+
+    cache_file = tmp_path / "tavily_cache.json"
+    flags = [
+        FlagItem(
+            flagId="f-asbestos",
+            level="high",
+            category="hazard",
+            title="Suspected asbestos roof",
+            description="Check TRGS 519 rules.",
+        ),
+        FlagItem(
+            flagId="f-r290",
+            level="medium",
+            category="regulatory",
+            title="R290 propane protective zone",
+            description="Check DIN EN 378 clearance.",
+        ),
+    ]
+
+    first_service = TavilyService(ttl_seconds=3600, cache_path=cache_file)
+    first_enriched, first_trace = await first_service.enrich_flags(flags)
+    assert len(calls) == 2
+    assert cache_file.is_file()
+    assert first_trace.summary["cacheHits"] == 0
+
+    class NoNetworkAsyncTavilyClient:
+        def __init__(self, api_key: str) -> None:
+            del api_key
+
+        async def search(self, **kwargs: Any) -> dict[str, Any]:
+            raise AssertionError(f"Unexpected network call after restart: {kwargs}")
+
+    fake_module.AsyncTavilyClient = NoNetworkAsyncTavilyClient  # type: ignore[attr-defined]
+
+    restarted_service = TavilyService(ttl_seconds=3600, cache_path=cache_file)
+    second_enriched, second_trace = await restarted_service.enrich_flags(flags)
+
+    assert len(calls) == 2  # Zero repeat network calls
+    assert second_enriched == first_enriched
+    assert second_trace.provider == "tavily"
+    assert second_trace.fallbackUsed is False
+    assert second_trace.summary["cacheHits"] == 2
+    assert second_trace.summary["liveLookups"] == 2
+
+
+async def test_tavily_disk_cache_resilient_to_corrupt_or_unwritable_path(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Corrupt or unwritable disk cache paths never crash startup or regulatory lookups."""
+    corrupt_file = tmp_path / "corrupt_cache.json"
+    corrupt_file.write_text("{not valid json", encoding="utf-8")
+
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    service = TavilyService(cache_path=corrupt_file)
+    citation = await service.lookup_regulation("TRGS_519", "TRGS 519 check")
+    assert "TRGS 519" in citation.title
+
+    unwritable_dir = tmp_path / "dir_as_cache_path"
+    unwritable_dir.mkdir()
+
+    class SingleLiveClient:
+        def __init__(self, api_key: str) -> None:
+            del api_key
+
+        async def search(self, **kwargs: Any) -> dict[str, Any]:
+            del kwargs
+            return {
+                "results": [
+                    {
+                        "title": "Live Unwritable Test",
+                        "content": "Works even if disk persistence fails.",
+                        "url": "https://example.org/unwritable",
+                    }
+                ]
+            }
+
+    fake_module = types.ModuleType("tavily")
+    fake_module.AsyncTavilyClient = SingleLiveClient  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "tavily", fake_module)
+    monkeypatch.setenv("TAVILY_API_KEY", "tvly-live-key")
+
+    unwritable_service = TavilyService(cache_path=unwritable_dir)
+    live_citation = await unwritable_service.lookup_regulation("TA_LAERM", "TA Laerm")
+    assert live_citation.title == "Live Unwritable Test"
 
 
 # ---------------------------------------------------------------------------
