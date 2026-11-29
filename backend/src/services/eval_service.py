@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
 import time
 import uuid
@@ -44,6 +45,7 @@ DEFAULT_CHECKLIST_PATH = (
 )
 
 PipelineRunnerFn = Callable[[VisitSession, BenchmarkCase], Awaitable[VisitSession]]
+DEFAULT_BENCHMARK_CONCURRENCY = 4
 
 
 @dataclass(frozen=True)
@@ -753,8 +755,9 @@ async def run_benchmark_suite(
     pipeline_runner: Optional[PipelineRunnerFn] = None,
     offline: Optional[bool] = None,
     persist_scorecard: bool = True,
+    max_concurrency: int = DEFAULT_BENCHMARK_CONCURRENCY,
 ) -> BenchmarkScorecard:
-    """Execute the synthetic benchmark suite, compute metrics, and persist the scorecard."""
+    """Execute the synthetic benchmark suite concurrently, compute metrics, and persist the scorecard."""
     active_cases = cases if cases is not None else load_benchmark_cases()
     active_checklist = checklist or load_default_checklist()
     active_telemetry = telemetry or clickhouse_service
@@ -766,33 +769,37 @@ async def run_benchmark_suite(
     )
     use_offline = offline if offline is not None else (pipeline_runner is None and not live_available)
 
-    case_scores: list[BenchmarkCaseScore] = []
-    for case in active_cases:
-        session = build_benchmark_visit_session(case, checklist=active_checklist)
-        started = time.perf_counter()
+    semaphore = asyncio.Semaphore(max(1, int(max_concurrency)))
 
-        if pipeline_runner is not None:
-            evaluated_session = await pipeline_runner(session, case)
-        elif use_offline:
-            evaluated_session = _run_offline_deterministic_eval(session)
-        else:
-            try:
-                evaluated_session = await run_visit_pipeline(
-                    session,
-                    router=router,
-                    telemetry=active_telemetry,
-                    persist=False,
-                )
-            except ModelUnavailableError as exc:
-                if offline is False:
-                    raise
-                log_handler.warning(
-                    f"Live pipeline unavailable during benchmark '{case.caseId}'; using offline evaluator: {exc}"
-                )
+    async def _evaluate_case(case: BenchmarkCase) -> BenchmarkCaseScore:
+        async with semaphore:
+            session = build_benchmark_visit_session(case, checklist=active_checklist)
+            started = time.perf_counter()
+
+            if pipeline_runner is not None:
+                evaluated_session = await pipeline_runner(session, case)
+            elif use_offline:
                 evaluated_session = _run_offline_deterministic_eval(session)
+            else:
+                try:
+                    evaluated_session = await run_visit_pipeline(
+                        session,
+                        router=router,
+                        telemetry=active_telemetry,
+                        persist=False,
+                    )
+                except ModelUnavailableError as exc:
+                    if offline is False:
+                        raise
+                    log_handler.warning(
+                        f"Live pipeline unavailable during benchmark '{case.caseId}'; using offline evaluator: {exc}"
+                    )
+                    evaluated_session = _run_offline_deterministic_eval(session)
 
-        duration_ms = max(0, int(round((time.perf_counter() - started) * 1000)))
-        case_scores.append(score_visit_against_benchmark(case, evaluated_session, duration_ms=duration_ms))
+            duration_ms = max(0, int(round((time.perf_counter() - started) * 1000)))
+            return score_visit_against_benchmark(case, evaluated_session, duration_ms=duration_ms)
+
+    case_scores = list(await asyncio.gather(*(_evaluate_case(case) for case in active_cases)))
 
     count = len(case_scores)
     scorecard = BenchmarkScorecard(

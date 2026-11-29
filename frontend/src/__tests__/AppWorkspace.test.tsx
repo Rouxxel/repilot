@@ -350,7 +350,10 @@ describe('Repilot App Workspace end-to-end interactive flows', () => {
       expect(apiClient.createVisit).toHaveBeenCalledWith({
         presetId: 'preset-hybrid-conflict',
       });
-      expect(apiClient.analyzeVisit).toHaveBeenCalledWith('visit-101');
+      expect(apiClient.analyzeVisit).toHaveBeenCalledWith(
+        'visit-101',
+        expect.objectContaining({ asyncMode: true }),
+      );
     });
 
     expect(await screen.findByTestId('checklist-tree-view')).toBeInTheDocument();

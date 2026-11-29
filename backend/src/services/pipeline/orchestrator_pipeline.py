@@ -118,8 +118,27 @@ async def run_visit_pipeline(
     active_telemetry = telemetry or clickhouse_service
     active_store = store or visit_store
 
+    def _persist_stage(stage_name: str) -> None:
+        if not persist:
+            return
+        try:
+            active_store.save(
+                session.model_copy(
+                    update={
+                        "analysisStatus": "running",
+                        "currentStage": stage_name,
+                        "updatedAt": _utc_now_iso(),
+                    }
+                )
+            )
+        except Exception as stage_exc:
+            log_handler.warning(
+                f"Failed to persist stage '{stage_name}' for visit '{session.visitId}': {stage_exc}"
+            )
+
     try:
         # Stage 1: Checklist Index & Initial Visibility
+        _persist_stage("checklist_index")
         stage1_started = time.perf_counter()
         working_items = initialize_item_results(session.checklist)
         for item_id, existing in session.items.items():
@@ -153,6 +172,7 @@ async def run_visit_pipeline(
         )
 
         # Stage A & Stage B concurrently
+        _persist_stage("vision_and_transcript")
         vision_coro = run_vision_stage(
             checklist=session.checklist,
             photos=session.photos,
@@ -174,6 +194,7 @@ async def run_visit_pipeline(
         )
 
         # Stage C: Cross-Modal Synthesis & Hazard Engine
+        _persist_stage("cross_modal_synthesis")
         synthesis_result = await run_synthesis_stage(
             checklist=session.checklist,
             vision_result=vision_result,
@@ -184,6 +205,7 @@ async def run_visit_pipeline(
         )
 
         # Stage D: Regulatory Grounding via Tavily
+        _persist_stage("regulatory_grounding")
         enriched_flags, regulatory_trace = await active_tavily.enrich_flags(synthesis_result.flags)
 
         # Final ConditionalAction visibility pass
@@ -227,6 +249,7 @@ async def run_visit_pipeline(
                 "flags": final_flags,
                 "pipelineTrace": pipeline_trace,
                 "analysisStatus": "completed",
+                "currentStage": None,
                 "updatedAt": _utc_now_iso(),
             }
         )
@@ -248,6 +271,7 @@ async def run_visit_pipeline(
         failed_session = session.model_copy(
             update={
                 "analysisStatus": "failed",
+                "currentStage": None,
                 "updatedAt": _utc_now_iso(),
             }
         )
