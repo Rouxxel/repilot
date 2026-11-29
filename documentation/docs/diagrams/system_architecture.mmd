@@ -8,28 +8,28 @@ flowchart TB
 
     subgraph API["FastAPI REST API (/api/v1) & Security Guardrails"]
         Guardrails["Security Layer (SlowAPI Rate Limits, Magic-Byte MIME, Path Confinement, CORS)"]
-        VisitAPI["Visits Router (/api/v1/visits, /photos, /transcript, /analyze, PATCH /items/{id})"]
+        VisitAPI["Visits Router (/api/v1/visits, /photos, /transcript, /analyze?async_mode=true [202], PATCH /items/{id})"]
         VoiceAPI["Voice Router (/api/v1/visits/{id}/voice-note)"]
         FollowupAPI["Follow-Up Router (/followup-draft & /ingest-message)"]
         EvalAPI["Evals Router (/api/v1/evals/benchmarks, /run, /telemetry)"]
     end
 
     subgraph Core["Core Pipeline & Domain Services"]
-        Pipeline["Orchestrator Pipeline (Stages 1 -> A/B -> C -> D)"]
+        Pipeline["Orchestrator Pipeline (Async 202 + Live currentStage: 1 -> A/B -> Parallel C -> Parallel D)"]
         ChecklistEngine["Checklist Engine (Tree Walker & ConditionalAction Evaluator)"]
         RefinementSvc["Refinement & Follow-Up Services (Overrides, Conflict Resolution, Email Ingest)"]
-        EvalSvc["Benchmark Evaluation Service (Accuracy, Recall & Scorecard Runner)"]
+        EvalSvc["Benchmark Evaluation Service (Concurrent 4-Scenario Runner, Accuracy, Recall & Scorecard)"]
     end
 
     subgraph Router["Two-Tier AI Model Router (model_router.py)"]
-        ModelRouter["Two-Tier Router (Fast VLM Tier & Deep Reasoning Tier)"]
+        ModelRouter["Two-Tier Router (Fast Tier A/B & Capped-Thinking Reasoning Tier C)"]
         GeminiPrimary["Google Gemini 4 Hydrogen / Carbon (Primary Multimodal & Reasoning)"]
         NebiusFailover["Nebius Token Factory NVIDIA VLM / LLM (Automatic Failover)"]
     end
 
     subgraph Partners["Partner Integrations & Persistence"]
         Gradium["Gradium Voice AI (Semantic VAD STT & Streaming TTS)"]
-        Tavily["Tavily Regulatory Search (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
+        Tavily["Tavily Regulatory Search (Concurrent Lookups + Disk Citation Cache)"]
         ClickHouse["ClickHouse Cloud + Local JSONL Telemetry Mirror"]
         VisitStore["VisitStore (Atomic JSON Persistence via secure_file_io)"]
     end

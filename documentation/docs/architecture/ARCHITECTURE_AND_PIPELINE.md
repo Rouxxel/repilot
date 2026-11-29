@@ -19,28 +19,28 @@ flowchart TB
 
     subgraph API["FastAPI REST API (/api/v1) & Security Guardrails"]
         Guardrails["Security Layer (SlowAPI Rate Limits, Magic-Byte MIME, Path Confinement, CORS)"]
-        VisitAPI["Visits Router (/api/v1/visits, /photos, /transcript, /analyze, PATCH /items/{id})"]
+        VisitAPI["Visits Router (/api/v1/visits, /photos, /transcript, /analyze?async_mode=true [202], PATCH /items/{id})"]
         VoiceAPI["Voice Router (/api/v1/visits/{id}/voice-note)"]
         FollowupAPI["Follow-Up Router (/followup-draft & /ingest-message)"]
         EvalAPI["Evals Router (/api/v1/evals/benchmarks, /run, /telemetry)"]
     end
 
     subgraph Core["Core Pipeline & Domain Services"]
-        Pipeline["Orchestrator Pipeline (Stages 1 -> A/B -> C -> D)"]
+        Pipeline["Orchestrator Pipeline (Async 202 + Live currentStage: 1 -> A/B -> Parallel C -> Parallel D)"]
         ChecklistEngine["Checklist Engine (Tree Walker & ConditionalAction Evaluator)"]
         RefinementSvc["Refinement & Follow-Up Services (Overrides, Conflict Resolution, Email Ingest)"]
-        EvalSvc["Benchmark Evaluation Service (Accuracy, Recall & Scorecard Runner)"]
+        EvalSvc["Benchmark Evaluation Service (Concurrent 4-Scenario Runner, Accuracy, Recall & Scorecard)"]
     end
 
     subgraph Router["Two-Tier AI Model Router (model_router.py)"]
-        ModelRouter["Two-Tier Router (Fast VLM Tier & Deep Reasoning Tier)"]
+        ModelRouter["Two-Tier Router (Fast Tier A/B & Capped-Thinking Reasoning Tier C)"]
         GeminiPrimary["Google Gemini 4 Hydrogen / Carbon (Primary Multimodal & Reasoning)"]
         NebiusFailover["Nebius Token Factory NVIDIA VLM / LLM (Automatic Failover)"]
     end
 
     subgraph Partners["Partner Integrations & Persistence"]
         Gradium["Gradium Voice AI (Semantic VAD STT & Streaming TTS)"]
-        Tavily["Tavily Regulatory Search (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
+        Tavily["Tavily Regulatory Search (Concurrent Lookups + Disk Citation Cache)"]
         ClickHouse["ClickHouse Cloud + Local JSONL Telemetry Mirror"]
         VisitStore["VisitStore (Atomic JSON Persistence via secure_file_io)"]
     end
@@ -166,19 +166,19 @@ flowchart TD
     Stage1["Stage 1: Checklist Graph Index (Blocks -> Segments -> Items -> Parts & ConditionalAction Map)"]
 
     subgraph ParallelExtraction["Parallel Multimodal Extraction"]
-        StageA["Stage A: Pixel-Only Vision & Photo Quality Gate (Concurrent Fast VLM across 6 German Energy Pillars; ImagePart Slot Matching, OCR/Hazards & Glare/Blur/Finger Checks)"]
-        StageB["Stage B: Chronological Transcript, Voice & Email Extractor (Deep Reasoning Tier; Resolves Late Self-Corrections & Consultant Measurements over Early Homeowner Guesses)"]
+        StageA["Stage A: Pixel-Only Vision & Photo Quality Gate (Concurrent Fast VLM gemini-4-hydrogen across 6 German Energy Pillars; ImagePart Slot Matching, OCR/Hazards & Glare/Blur/Finger Checks)"]
+        StageB["Stage B: Chronological Transcript, Voice & Email Extractor (Fast Tier gemini-4-hydrogen via STAGE_B_USE_FAST_MODEL; Resolves Late Self-Corrections & Consultant Measurements)"]
     end
 
-    StageC["Stage C: Cross-Modal Conflict & Hazard Synthesis (Evidence Grounding, Anti-Hallucination Missing Policy, 6-Pillar Hazard Flags & Signature Guardrail -> needs_human)"]
+    StageC["Stage C: Parallel Per-Block Cross-Modal Synthesis (gemini-4-carbon, GEMINI_THINKING_BUDGET=1024; Shared Evidence, Anti-Hallucination Missing Policy, Flag Deduplication & Signature Guardrail -> needs_human)"]
 
     subgraph StageD["Stage D: Grounding, Visibility & Telemetry"]
-        StageD1["D1: Tavily Regulatory Grounding (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
+        StageD1["D1: Concurrent Tavily Regulatory Grounding + Disk Citation Cache (TRGS 519, VDE-AR-N 4100, TA Laerm, Sec. 14a EnWG)"]
         StageD2["D2: ConditionalAction Visibility Pass (Deterministic show/hide on partFilled)"]
         StageD3["D3: ClickHouse Cloud + Local JSONL Telemetry & Latency Logging"]
     end
 
-    Output["Output: VisitSession (ItemResult[], FlagItem[], PhotoAsset[], StageTrace[])"]
+    Output["Output: VisitSession (ItemResult[], FlagItem[], PhotoAsset[], StageTrace[], Live currentStage)"]
 
     ChecklistSchema --> Stage1
     Stage1 -->|"ImagePart Slots & Context"| StageA
@@ -205,18 +205,19 @@ flowchart TD
    - **Stage A — Pixel-Only Vision & Photo Quality Gate (`vision_stage.py`, Fast VLM Tier):**
      - Sends **raw validated image bytes only** (never passing filenames to the model) concurrently to `GEMINI_FAST_MODEL` (`gemini-4-hydrogen`) with automatic failover to `NEBIUS_VLM_MODEL` (`nvidia/Nemotron-3.5-Super-VL`).
      - Classifies each photo across Pillars 2–6, assigns confidence-ranked `ImagePart` slots, extracts OCR/technical facts (e.g., Diazed fuses, `Warmwasserspeicher` tank, `Welleternit` corrugation, cracked `Biberschwanz` tiles), and outputs a structured `QualityReport` (`noReflections`, `correctBrightness`, `noFingersOrObstructions`, `issues[]`) used to auto-populate `Photo quality check` checkboxes and emit `quality` flags.
-   - **Stage B — Chronological Transcript, Voice & Email Extractor (`transcript_stage.py`, Deep Reasoning Tier):**
-     - Parses diarized `MeetingTranscript.segments[]` (`timeSeconds`, `speaker`, `text`) plus `supplementalNotes[]` (`voice_note`, `email`) using `GEMINI_REASONING_MODEL` (`gemini-4-carbon`) with failover to `NEBIUS_LLM_MODEL` (`openai/gpt-oss-120b`).
+   - **Stage B — Chronological Transcript, Voice & Email Extractor (`transcript_stage.py`, Fast Tier via `STAGE_B_USE_FAST_MODEL=true`):**
+     - Parses diarized `MeetingTranscript.segments[]` (`timeSeconds`, `speaker`, `text`) plus `supplementalNotes[]` (`voice_note`, `email`) using `GEMINI_FAST_MODEL` (`gemini-4-hydrogen`, ~2.6× faster than reasoning tier; toggleable back to `gemini-4-carbon` via `STAGE_B_USE_FAST_MODEL=false`) with failover to `NEBIUS_LLM_MODEL` (`openai/gpt-oss-120b`).
      - Enforces **chronological precedence**: later self-corrections (e.g., *"Actually, let me measure the roof pitch — it's 38°, not 30°"*) and explicit consultant measurements supersede earlier homeowner estimates, always preserving exact `segmentIndex` and `timeSeconds` citations.
-3. **Stage C — Cross-Modal Conflict & Hazard Synthesis (`synthesis_stage.py`, Deep Reasoning Tier):**
-   - Reconciles Stage A visual facts against Stage B spoken claims for every checklist item.
+3. **Stage C — Parallel Per-Block Cross-Modal Conflict & Hazard Synthesis (`synthesis_stage.py`, Deep Reasoning Tier):**
+   - Runs concurrently per top-level checklist block via `asyncio.gather` (`STAGE_C_PARALLEL_BLOCKS=true`, `gemini-4-carbon` with `GEMINI_THINKING_BUDGET=1024`, ~3.3× faster) while passing the **full shared Stage A + Stage B evidence** to every block, enforcing per-block item ownership, and deterministically deduplicating merged flags.
    - **Conflict Detection:** When visual evidence directly contradicts a homeowner's spoken claim (e.g., cellar photo shows a `Warmwasserspeicher` tank while the homeowner claimed an under-sink instantaneous heater), marks `status: "conflict"`, populates `conflictOptions[]` (`source: "photo"` vs. `source: "transcript"`), attaches both `EvidenceRef` pointers, and emits a high-priority `conflict` flag.
    - **Preservation of Human Edits:** Any item with `userOverridden: true` is never overwritten on re-analysis.
    - **Anti-Hallucination & Signature Guardrails:** Unobserved items remain `status: "missing"` (`value: null`); `Signature` items always stay `status: "needs_human"`.
-4. **Stage D — Regulatory Grounding, Visibility & Telemetry (`orchestrator_pipeline.py`):**
-   - **D1 (`tavily_service.py`):** Enriches high/medium `hazard` and `regulatory` flags with concise German regulatory citations (TRGS 519, VDE-AR-N 4100, TA Lärm, § 14a EnWG) using Tavily Search (cached in-memory with deterministic fallback summaries from `domain_rules.json`).
+4. **Stage D — Concurrent Regulatory Grounding, Visibility & Telemetry (`orchestrator_pipeline.py`):**
+   - **D1 (`tavily_service.py`):** Enriches high/medium `hazard` and `regulatory` flags with concise German regulatory citations (TRGS 519, VDE-AR-N 4100, TA Lärm, § 14a EnWG) using deduplicated concurrent `asyncio.gather` Tavily Search lookups backed by an atomic disk-persisted citation cache (`backend/data/store/tavily_cache.json`) and deterministic fallback summaries from `domain_rules.json`.
    - **D2 (`checklist_engine.py`):** Executes the final deterministic `ConditionalAction` visibility pass so newly filled items reveal/hide dependent segments accurately.
    - **D3 (`clickhouse_service.py`):** Emits a `TelemetryRecord` (duration, photo count, filled/missing/conflict counts, average confidence, primary provider, failover flag, flag category counts) to both local JSONL and ClickHouse Cloud.
+   - **Live Async Progress (`async_mode=true`):** `POST /api/v1/visits/{visit_id}/analyze?async_mode=true` returns HTTP `202 Accepted` immediately and persists `currentStage` at every stage boundary so clients poll live progress without reverse-proxy timeouts.
 
 ---
 
