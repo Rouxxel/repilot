@@ -21,6 +21,7 @@ import {
   Clock,
   CloudUpload,
   Download,
+  FileText,
   FolderPlus,
   History,
   Home,
@@ -43,6 +44,7 @@ import {
   analyzeVisit,
   createVisit,
   deleteVisit,
+  downloadVisitReportPdf,
   fetchHealth,
   fetchPresets,
   generateFollowupDraft,
@@ -319,6 +321,7 @@ export default function App() {
 
   const [isFollowupOpen, setIsFollowupOpen] = useState(false);
   const [isQuickCameraOpen, setIsQuickCameraOpen] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [followupDraft, setFollowupDraft] =
     useState<FollowupDraftResponse | null>(null);
   const [isGeneratingFollowup, setIsGeneratingFollowup] = useState(false);
@@ -1131,6 +1134,21 @@ export default function App() {
     downloadChecklistJson(visit);
   }, [visit]);
 
+  const handleExportReportPdf = useCallback(async () => {
+    if (!visit || isExportingPdf) {
+      return;
+    }
+    setErrorMessage(null);
+    setIsExportingPdf(true);
+    try {
+      await downloadVisitReportPdf(visit.visitId, visit.name);
+    } catch (err) {
+      setErrorMessage(formatError(err, 'Failed to generate inspection PDF report.'));
+    } finally {
+      setIsExportingPdf(false);
+    }
+  }, [visit, isExportingPdf]);
+
   const isShowingSetup = !visit || showSetup;
 
   return (
@@ -1625,6 +1643,21 @@ export default function App() {
                   >
                     <Download className="h-3 w-3 text-[#0D9488]" aria-hidden="true" />
                     Export JSON
+                  </button>
+
+                  <button
+                    type="button"
+                    data-testid="export-report-pdf-btn"
+                    disabled={isExportingPdf}
+                    onClick={() => void handleExportReportPdf()}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-[#EBF8F5] hover:text-[#0F766E] disabled:opacity-50 transition"
+                  >
+                    {isExportingPdf ? (
+                      <Loader2 className="h-3 w-3 animate-spin text-[#0D9488]" aria-hidden="true" />
+                    ) : (
+                      <FileText className="h-3 w-3 text-[#0D9488]" aria-hidden="true" />
+                    )}
+                    {isExportingPdf ? 'Building PDF…' : 'Export PDF'}
                   </button>
 
                   <button

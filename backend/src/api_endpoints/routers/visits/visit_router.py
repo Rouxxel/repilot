@@ -25,6 +25,7 @@ from src.models.visit_models import (
 from src.resources.store.visit_store import VisitStore, visit_store
 from src.services.checklist_engine import apply_visibility_to_items, initialize_item_results
 from src.services.integrations.model_router import ModelUnavailableError
+from src.services.pdf_report_service import build_report_filename, generate_inspection_pdf
 from src.services.pipeline.orchestrator_pipeline import run_visit_pipeline
 from src.services.refinement_service import apply_item_patch
 from src.utils import secure_file_io
@@ -522,3 +523,35 @@ async def patch_visit_item(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get(
+    "/visits/{visit_id}/report.pdf",
+    tags=[_VISITS_CFG["endpoint_tag"]],
+    responses={
+        200: {
+            "content": {"application/pdf": {}},
+            "description": "Styled A4 inspection report PDF for the site visit.",
+        }
+    },
+)
+@slow_limiter.limit(_VISITS_LIMIT)
+async def download_visit_report_pdf(
+    request: Request,
+    visit_id: str,
+) -> Response:
+    """Generate and return a styled A4 PDF inspection report for a site visit."""
+    del request
+    store = get_visit_store()
+    session = _load_visit_or_404(store, visit_id)
+
+    pdf_bytes = await asyncio.to_thread(generate_inspection_pdf, session)
+    filename = build_report_filename(session)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )

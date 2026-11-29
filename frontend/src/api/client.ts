@@ -441,6 +441,46 @@ export async function ingestFollowupMessage(
   return cacheUpdatedVisit(visit);
 }
 
+/** GET /api/v1/visits/{visitId}/report.pdf — Download a styled A4 PDF inspection report. */
+export async function downloadVisitReportPdf(
+  visitId: string,
+  visitName?: string,
+): Promise<void> {
+  const url = buildUrl(`/api/v1/visits/${encodeURIComponent(visitId)}/report.pdf`);
+  const response = await fetch(url, { cache: 'no-store' });
+  if (!response.ok) {
+    let message = `PDF export failed with status ${response.status}.`;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      if (payload.detail) {
+        message = payload.detail;
+      }
+    } catch {
+      // Ignore non-JSON error bodies
+    }
+    throw new ApiError(message, response.status, response.statusText);
+  }
+
+  const blob = await response.blob();
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const match = disposition.match(/filename="([^"]+)"/i);
+  const safeSlug = (visitName ?? visitId)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  const fileName = match?.[1] || `repilot-inspection-${safeSlug || 'visit'}.pdf`;
+
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+}
+
 /** GET /api/v1/evals/benchmarks — List synthetic ground-truth benchmark site visits (TTL cached). */
 export async function fetchBenchmarks(forceRefresh = false): Promise<BenchmarkCase[]> {
   return cachedGet<BenchmarkCase[]>(
