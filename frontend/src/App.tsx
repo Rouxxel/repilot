@@ -41,6 +41,7 @@ import {
 } from 'lucide-react';
 import {
   API_BASE_URL,
+  IS_TEST_MODE,
   analyzeVisit,
   createVisit,
   deleteVisit,
@@ -397,6 +398,12 @@ export default function App() {
     const MAX_WAKE_RETRIES = 15;
     const WAKE_RETRY_MS = 4000;
 
+    if (!IS_TEST_MODE) {
+      console.info(
+        `[Repilot API] Configured API_BASE_URL: "${API_BASE_URL || '(empty — using same-origin relative URLs)'}"`,
+      );
+    }
+
     const bootstrap = async () => {
       const [healthResult, presetsResult, visitsResult] = await Promise.allSettled([
         fetchHealth(),
@@ -409,8 +416,17 @@ export default function App() {
       }
 
       if (healthResult.status === 'fulfilled') {
+        if (!IS_TEST_MODE) {
+          console.info('[Repilot API] Backend online:', healthResult.value);
+        }
         setBackendOffline(false);
       } else {
+        if (!IS_TEST_MODE) {
+          console.warn(
+            `[Repilot API] Health check failed (attempt ${attempts + 1}/${MAX_WAKE_RETRIES + 1}):`,
+            healthResult.reason,
+          );
+        }
         setBackendOffline(true);
         if (attempts < MAX_WAKE_RETRIES) {
           attempts += 1;

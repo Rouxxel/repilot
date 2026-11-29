@@ -20,6 +20,7 @@ type ViteImportMeta = ImportMeta & {
 const rawBaseUrl = (import.meta as ViteImportMeta).env?.VITE_API_BASE_URL ?? '';
 
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
+export const IS_TEST_MODE = (import.meta as ViteImportMeta).env?.MODE === 'test';
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -65,10 +66,19 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
     headers.set('Accept', 'application/json');
   }
 
-  const response = await fetch(buildUrl(path), {
-    ...init,
-    headers,
-  });
+  const targetUrl = buildUrl(path);
+  let response: Response;
+  try {
+    response = await fetch(targetUrl, {
+      ...init,
+      headers,
+    });
+  } catch (err) {
+    if (!IS_TEST_MODE) {
+      console.error(`[Repilot API] Network/CORS error calling ${targetUrl}:`, err);
+    }
+    throw err;
+  }
 
   const rawBody = await response.text();
   let parsedBody: unknown = undefined;
@@ -82,8 +92,12 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
 
   if (!response.ok) {
     const fallbackMessage = `HTTP ${response.status} ${response.statusText}`.trim();
+    const message = extractErrorMessage(parsedBody, fallbackMessage);
+    if (!IS_TEST_MODE) {
+      console.error(`[Repilot API] ${init.method ?? 'GET'} ${targetUrl} failed (${response.status}): ${message}`);
+    }
     throw new ApiError(
-      extractErrorMessage(parsedBody, fallbackMessage),
+      message,
       response.status,
       response.statusText,
       parsedBody,
@@ -91,8 +105,15 @@ async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> 
   }
 
   if (typeof parsedBody === 'string' || parsedBody === undefined) {
+    const isHtml = typeof parsedBody === 'string' && parsedBody.trimStart().startsWith('<');
+    const detailMsg = isHtml
+      ? `Expected JSON from ${targetUrl}, but received HTML (likely SPA fallback — check VITE_API_BASE_URL)`
+      : `Expected JSON response from ${targetUrl}`;
+    if (!IS_TEST_MODE) {
+      console.error(`[Repilot API] ${detailMsg}`);
+    }
     throw new ApiError(
-      `Expected JSON response from ${path}`,
+      detailMsg,
       response.status,
       response.statusText,
       parsedBody,
