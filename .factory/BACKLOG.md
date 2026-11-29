@@ -663,3 +663,18 @@
   - [ ] `python -m pip install --upgrade -r backend/requirements.txt` resolves without conflicts.
   - [ ] `python -m compileall -q backend/src backend/main.py`, `python -m ruff check backend/src backend/tests backend/main.py`, and `python -m pytest backend/tests -q` all exit 0, and both GitHub Actions CI jobs (`Backend` and `Frontend`) pass.
 - **Verification Command:** `python -m compileall -q backend/src backend/main.py && python -m ruff check backend/src backend/tests backend/main.py && python -m pytest backend/tests -q`
+
+### [F-10] Harden `actions/checkout@v4` with `persist-credentials: false` in `.github/workflows/ci.yml`
+- **Status:** `DONE`
+- **Execution Mode:** `SERIAL`
+- **Depends On:** `F-09`
+- **Conflicts With:** `None`
+- **Type:** `BUGFIX`
+- **Target Files:**
+  - `.github/workflows/ci.yml` (modify — explicitly set `persist-credentials: false` on both `actions/checkout@v4` steps)
+- **Context & Requirements:**
+  - Remediate Aikido Security SAST finding (`actions/checkout` persisting `GITHUB_TOKEN` by default) on both `backend` and `frontend` CI jobs in `.github/workflows/ci.yml`.
+- **Acceptance Criteria:**
+  - [x] Every `actions/checkout@v4` step in `.github/workflows/ci.yml` explicitly sets `with: { persist-credentials: false }`.
+  - [x] `.github/workflows/ci.yml` parses cleanly as valid YAML and GitHub Actions CI remains green.
+- **Verification Command:** `python -c "import yaml; d=yaml.safe_load(open('.github/workflows/ci.yml', encoding='utf-8')); assert all(s.get('with',{}).get('persist-credentials') is False for j in d['jobs'].values() for s in j['steps'] if str(s.get('uses','')).startswith('actions/checkout')); print('CI checkout hardening verified')"`
