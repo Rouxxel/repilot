@@ -1843,6 +1843,7 @@ export default function App() {
         isOpen={isFollowupOpen}
         onClose={() => setIsFollowupOpen(false)}
         draft={followupDraft}
+        itemTitles={checklistItemTitles}
         isGenerating={isGeneratingFollowup}
         isIngesting={isIngestingFollowup}
         onGenerateDraft={handleGenerateFollowupDraft}
