@@ -169,10 +169,10 @@ export default function VoiceCopilotWidget({
   return (
     <section
       aria-labelledby="voice-copilot-heading"
-      className="rounded-2xl border-[1.5px] border-[#C8E2DC] bg-white shadow-[0_8px_28px_-8px_rgba(2,132,199,0.22)] overflow-hidden"
+      className="flex max-h-[calc(100dvh-1.5rem)] sm:max-h-[calc(100dvh-3rem)] flex-col rounded-2xl border-[1.5px] border-[#C8E2DC] bg-white shadow-[0_8px_28px_-8px_rgba(2,132,199,0.22)] overflow-hidden"
     >
       {/* Header (Sky-Aqua Accent) */}
-      <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#0284C7] to-[#0D9488] px-4 py-3 text-white">
+      <div className="shrink-0 flex items-center justify-between gap-2 bg-gradient-to-r from-[#0284C7] to-[#0D9488] px-4 py-3 text-white">
         <div className="flex items-center gap-2 min-w-0">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/15 ring-1 ring-white/20">
             <Mic className="h-4 w-4 text-[#CCFBF1]" />
@@ -216,7 +216,7 @@ export default function VoiceCopilotWidget({
         </div>
       </div>
 
-      <div className="space-y-4 p-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-4 p-4">
         {/* Push-to-Talk & Audio File Upload Controls */}
         <div className="flex flex-wrap items-center gap-2">
           {canRecordAudio ? (

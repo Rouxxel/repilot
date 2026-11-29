@@ -2222,7 +2222,7 @@ export default function App() {
           aria-modal="true"
           aria-label="Voice Copilot"
           data-testid="voice-copilot-overlay"
-          className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center sm:p-6"
+          className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto p-3 sm:items-center sm:p-6"
         >
           <div
             aria-hidden="true"
@@ -2232,7 +2232,7 @@ export default function App() {
             }}
             className="fixed inset-0 bg-slate-950/55 backdrop-blur-xs"
           />
-          <div className="relative z-10 w-full max-w-lg">
+          <div className="relative z-10 w-full max-w-lg my-auto">
             <VoiceCopilotWidget
               isOpen={isVoiceOpen}
               onClose={() => {
