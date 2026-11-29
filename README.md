@@ -335,13 +335,3 @@ Detailed engineering, API, evaluation, deployment, user-testing, and pitch docum
 | [**Evaluation & Security**](documentation/docs/evaluation/EVALUATION_AND_SECURITY.md) | Synthetic benchmark methodology across the 4 Signature Reonic Judging Scenarios, ground-truth scoring formulas, ClickHouse `MergeTree` schemas + local JSONL parity, and Aikido security verification checklist. |
 | [**2-Minute Demo Video & Pitch Guide**](documentation/docs/pitch/DEMO_AND_PITCH.md) | Second-by-second **2-minute demo video script** (4 Signature Scenarios + `EvalDashboard`) and 7-slide pitch deck structure. |
 | [**Diagrams**](documentation/docs/diagrams/) | Standalone Mermaid sources (`.mmd`) and high-DPI rendered flow diagrams (`.png`) for system architecture, multimodal pipeline, and voice/refinement flows. |
-
----
-
-## 7. 2-Minute Demo Video Summary
-
-1. **Landing Page & Architecture (`0:00–0:27`):** Open Repilot on the clean-energy **Overview** landing page (`#home`), click **Launch Copilot**, and explain the 4-stage pipeline—highlighting that Stage B ingests the installer's existing diarized meeting transcript directly while Gradium Voice handles quick hands-free field updates.
-2. **Pixel-Only Sorting, Conflict, Readiness Gate & VDE-AR-N 4100 (`0:27–0:57`):** Show unsorted hash-named photos sorted into exact `ImagePart` slots, resolve the **Homeowner vs. Photo Conflict** (`Warmwasserspeicher` vs. under-sink heater) in one tap via `EvidenceModal`, watch the **Pre-Proposal Technical Readiness Gate** update live, flash **Export Checklist JSON**, and highlight the **VDE-AR-N 4100** porcelain screw-fuse `Zählerschrank` replacement flag.
-3. **Asbestos Hazard, Tavily Grounding & Photo Quality Gate (`0:57–1:17`):** Show the **`Welleternit` asbestos** red flag in the collapsible **Flags & Evidence Inspector** with live **Tavily TRGS 519** regulatory citations alongside automated glare/finger-in-frame quality checks.
-4. **Missing Photos, Mobile Field Mode, Offline-Queue & Gradium Voice (`1:17–1:40`):** Confirm missing `HAK`/`Typenschild` slots stay strictly `missing` (`Signature` stays `needs_human`), toggle **Mobile Field Mode** (`430px` frame + **Cellar Offline-Queue** + **Global Installer Templates**), and submit a spoken update via **Gradium Voice Copilot** for live checklist updates and a spoken missing-photo reminder.
-5. **Pretty Pipeline Trace & ClickHouse Evals (`1:40–2:00`):** Flash **Pipeline Trace (Pretty View / Raw JSON)** (`gemini-4-hydrogen` / `gemini-4-carbon` + Nebius failover) and run the 4-scenario benchmark in **Evals & Telemetry** (`EvalDashboard`) showing accuracy, slot F1, conflict/hazard recall, 100% zero-hallucination rate, and ClickHouse telemetry.
