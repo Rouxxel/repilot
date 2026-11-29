@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  ChevronDown,
   Clock,
+  Crosshair,
   FileText,
   Image as ImageIcon,
   MessageSquareQuote,
@@ -14,6 +16,7 @@ import type {
   EvidenceRef,
   MeetingTranscript,
   PhotoAsset,
+  TranscriptEvidenceRef,
 } from '../../types/visit.types';
 import {
   formatCamelOrSnakeLabel,
@@ -26,6 +29,7 @@ export type EvidenceModalProps = {
   activeEvidence: EvidenceRef | null;
   photos: PhotoAsset[];
   transcript: MeetingTranscript | null;
+  relatedTranscriptRefs?: TranscriptEvidenceRef[];
 };
 
 function formatTimeSeconds(seconds: number): string {
@@ -38,6 +42,15 @@ function formatTimeSeconds(seconds: number): string {
 function formatFactValue(value: string | number | boolean | null): string {
   if (value === null) return 'N/A';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return 'N/A';
+    if (trimmed.includes('_') && !trimmed.includes('://')) {
+      const spaced = trimmed.replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+      return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+    }
+    return trimmed;
+  }
   return String(value);
 }
 
@@ -54,38 +67,88 @@ export function EvidenceModal({
   activeEvidence,
   photos,
   transcript,
+  relatedTranscriptRefs = [],
 }: EvidenceModalProps) {
   const [isZoomed, setIsZoomed] = useState(false);
-  const highlightedSegmentRef = useRef<HTMLLIElement | null>(null);
+  const [focusedSegmentIndex, setFocusedSegmentIndex] = useState<number | null>(
+    null,
+  );
+  const [isJumpMenuOpen, setIsJumpMenuOpen] = useState(false);
+  const segmentRefs = useRef<Record<number, HTMLLIElement | null>>({});
+
+  const relevantTranscriptRefs = useMemo(() => {
+    const byIndex = new Map<number, TranscriptEvidenceRef>();
+    if (activeEvidence?.type === 'transcript') {
+      byIndex.set(activeEvidence.segmentIndex, activeEvidence);
+    }
+    for (const ref of relatedTranscriptRefs) {
+      if (!byIndex.has(ref.segmentIndex)) {
+        byIndex.set(ref.segmentIndex, ref);
+      }
+    }
+    return Array.from(byIndex.values()).sort(
+      (a, b) => a.segmentIndex - b.segmentIndex,
+    );
+  }, [activeEvidence, relatedTranscriptRefs]);
+
+  const relevantIndexSet = useMemo(
+    () => new Set(relevantTranscriptRefs.map((ref) => ref.segmentIndex)),
+    [relevantTranscriptRefs],
+  );
+
+  const scrollToSegment = useCallback((segmentIndex: number) => {
+    setFocusedSegmentIndex(segmentIndex);
+    setIsJumpMenuOpen(false);
+    const node = segmentRefs.current[segmentIndex];
+    if (node && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        onClose();
+        if (isJumpMenuOpen) {
+          setIsJumpMenuOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isJumpMenuOpen, onClose]);
 
   useEffect(() => {
     setIsZoomed(false);
-  }, [activeEvidence, isOpen]);
-
-  useEffect(() => {
-    if (
-      isOpen &&
-      activeEvidence?.type === 'transcript' &&
-      highlightedSegmentRef.current &&
-      typeof highlightedSegmentRef.current.scrollIntoView === 'function'
-    ) {
-      highlightedSegmentRef.current.scrollIntoView({
-        behavior: 'smooth',
-        block: 'center',
-      });
+    setIsJumpMenuOpen(false);
+    if (!isOpen) {
+      setFocusedSegmentIndex(null);
+      return;
     }
-  }, [isOpen, activeEvidence]);
+    const initialIndex =
+      activeEvidence?.type === 'transcript'
+        ? activeEvidence.segmentIndex
+        : (relevantTranscriptRefs[0]?.segmentIndex ?? null);
+    setFocusedSegmentIndex(initialIndex);
+
+    if (initialIndex !== null) {
+      const timer = window.setTimeout(() => {
+        const node = segmentRefs.current[initialIndex];
+        if (node && typeof node.scrollIntoView === 'function') {
+          node.scrollIntoView({
+            behavior: 'smooth',
+            block: 'center',
+          });
+        }
+      }, 40);
+      return () => window.clearTimeout(timer);
+    }
+  }, [isOpen, activeEvidence, relevantTranscriptRefs]);
 
   if (!isOpen) {
     return null;
@@ -385,7 +448,7 @@ export function EvidenceModal({
                 isSplitView ? 'lg:col-span-5' : 'w-full'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
                 <div className="flex items-center gap-2 min-w-0">
                   <Clock
                     className="h-4 w-4 shrink-0 text-reonic-cobalt"
@@ -394,26 +457,115 @@ export function EvidenceModal({
                   <h3 className="truncate text-xs font-semibold text-reonic-navy">
                     Transcript Timeline
                   </h3>
+                  <span className="shrink-0 text-[11px] text-slate-500">
+                    ({transcript.segments.length})
+                  </span>
                 </div>
-                <span className="shrink-0 text-[11px] text-slate-500">
-                  {transcript.segments.length} segments
-                </span>
+
+                {relevantTranscriptRefs.length === 1 && (
+                  <button
+                    type="button"
+                    data-testid="jump-to-relevant-transcript-btn"
+                    onClick={() =>
+                      scrollToSegment(relevantTranscriptRefs[0].segmentIndex)
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 transition hover:bg-teal-100"
+                  >
+                    <Crosshair className="h-3 w-3" aria-hidden="true" />
+                    Jump to{' '}
+                    {formatTimeSeconds(relevantTranscriptRefs[0].timeSeconds)}
+                  </button>
+                )}
+
+                {relevantTranscriptRefs.length > 1 && (
+                  <div className="relative">
+                    <button
+                      type="button"
+                      data-testid="relevant-transcript-dropdown-trigger"
+                      aria-expanded={isJumpMenuOpen}
+                      aria-haspopup="menu"
+                      onClick={() => setIsJumpMenuOpen((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-teal-300 bg-teal-50 px-2.5 py-1 text-[11px] font-semibold text-teal-800 transition hover:bg-teal-100"
+                    >
+                      <Crosshair className="h-3 w-3" aria-hidden="true" />
+                      <span>
+                        Relevant ({relevantTranscriptRefs.length})
+                      </span>
+                      <ChevronDown
+                        className={`h-3 w-3 transition-transform ${
+                          isJumpMenuOpen ? 'rotate-180' : ''
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+
+                    {isJumpMenuOpen && (
+                      <div
+                        role="menu"
+                        data-testid="relevant-transcript-dropdown-menu"
+                        className="absolute right-0 z-30 mt-1.5 w-64 max-h-60 overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl"
+                      >
+                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          Jump to relevant mention
+                        </p>
+                        {relevantTranscriptRefs.map((ref) => {
+                          const isCurrent =
+                            focusedSegmentIndex === ref.segmentIndex;
+                          return (
+                            <button
+                              key={`jump-${ref.segmentIndex}`}
+                              type="button"
+                              role="menuitem"
+                              data-testid={`jump-relevant-segment-${ref.segmentIndex}`}
+                              onClick={() => scrollToSegment(ref.segmentIndex)}
+                              className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-1.5 text-left transition ${
+                                isCurrent
+                                  ? 'bg-amber-50 text-amber-950'
+                                  : 'text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              <span className="flex items-center gap-1.5 text-[11px] font-semibold">
+                                <span className="font-mono text-reonic-cobalt">
+                                  {formatTimeSeconds(ref.timeSeconds)}
+                                </span>
+                                <span>{ref.speaker}</span>
+                              </span>
+                              <span className="line-clamp-2 text-[11px] text-slate-500">
+                                {ref.quote}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <ol className="max-h-[55vh] space-y-2 overflow-y-auto p-3">
                 {transcript.segments.map((segment, index) => {
-                  const isHighlighted = citedSegmentIndex === index;
+                  const isFocused =
+                    focusedSegmentIndex === index ||
+                    (focusedSegmentIndex === null &&
+                      citedSegmentIndex === index);
+                  const isRelevant = relevantIndexSet.has(index);
                   return (
                     <li
                       key={`${segment.timeSeconds}-${index}`}
-                      ref={isHighlighted ? highlightedSegmentRef : null}
+                      ref={(el) => {
+                        segmentRefs.current[index] = el;
+                      }}
                       data-testid={`transcript-segment-${index}`}
-                      data-highlighted={isHighlighted ? 'true' : 'false'}
-                      aria-current={isHighlighted ? 'true' : undefined}
+                      data-highlighted={
+                        isFocused || isRelevant ? 'true' : 'false'
+                      }
+                      aria-current={isFocused ? 'true' : undefined}
                       className={`rounded-lg border p-3 transition ${
-                        isHighlighted
+                        isFocused
                           ? 'border-amber-400 bg-reonic-callout ring-2 ring-amber-300/70 shadow-xs'
-                          : 'border-slate-200 bg-white'
+                          : isRelevant
+                            ? 'border-teal-300 bg-teal-50/40 ring-1 ring-teal-200/70'
+                            : 'border-slate-200 bg-white'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -425,11 +577,15 @@ export function EvidenceModal({
                             {segment.speaker}
                           </span>
                         </div>
-                        {isHighlighted && (
+                        {isFocused ? (
                           <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
-                            Cited
+                            {citedSegmentIndex === index ? 'Cited' : 'Relevant'}
                           </span>
-                        )}
+                        ) : isRelevant ? (
+                          <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">
+                            Relevant
+                          </span>
+                        ) : null}
                       </div>
                       <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
                         {segment.text}

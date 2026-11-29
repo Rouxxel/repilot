@@ -752,6 +752,23 @@ html.dark.frutiger-eco [class*="bg-[#EBF8F5]"] {
   color: #f1f5f9 !important;
 }
 
+html.dark [data-testid="cellar-offline-banner"] {
+  background-image: none !important;
+  background-color: rgba(69, 26, 3, 0.9) !important;
+  border-color: rgba(245, 158, 11, 0.58) !important;
+  color: #fef3c7 !important;
+}
+
+html.dark [data-testid="cellar-offline-banner"] p {
+  color: #fef3c7 !important;
+}
+
+html.dark [data-testid="cellar-offline-banner"] [data-testid="offline-queue-count-badge"] {
+  background-color: rgba(120, 53, 15, 0.85) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  color: #fde68a !important;
+}
+
 html.dark.frutiger-eco [role="menu"] {
   background-color: rgba(9, 27, 40, 0.96) !important;
   backdrop-filter: blur(18px) saturate(160%);

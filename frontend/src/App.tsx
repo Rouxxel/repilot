@@ -1150,6 +1150,59 @@ export default function App() {
     }
   }, [isRunningBenchmarks]);
 
+  const relatedTranscriptRefs = useMemo(() => {
+    if (!visit || !activeEvidence) {
+      return [];
+    }
+    const collected = new Map<
+      number,
+      Extract<EvidenceRef, { type: 'transcript' }>
+    >();
+
+    const addFromEvidenceList = (evidenceList: EvidenceRef[]) => {
+      for (const ref of evidenceList) {
+        if (ref.type === 'transcript' && !collected.has(ref.segmentIndex)) {
+          collected.set(ref.segmentIndex, ref);
+        }
+      }
+    };
+
+    if (activeEvidence.type === 'photo') {
+      for (const flag of visit.flags) {
+        const linksPhoto = flag.evidence.some(
+          (ref) => ref.type === 'photo' && ref.photoId === activeEvidence.photoId,
+        );
+        if (linksPhoto) {
+          addFromEvidenceList(flag.evidence);
+        }
+      }
+      for (const item of Object.values(visit.items)) {
+        const linksPhoto = item.evidence.some(
+          (ref) => ref.type === 'photo' && ref.photoId === activeEvidence.photoId,
+        );
+        if (linksPhoto) {
+          addFromEvidenceList(item.evidence);
+        }
+      }
+    } else if (activeEvidence.type === 'transcript') {
+      collected.set(activeEvidence.segmentIndex, activeEvidence);
+      for (const flag of visit.flags) {
+        const linksSegment = flag.evidence.some(
+          (ref) =>
+            ref.type === 'transcript' &&
+            ref.segmentIndex === activeEvidence.segmentIndex,
+        );
+        if (linksSegment) {
+          addFromEvidenceList(flag.evidence);
+        }
+      }
+    }
+
+    return Array.from(collected.values()).sort(
+      (a, b) => a.segmentIndex - b.segmentIndex,
+    );
+  }, [visit, activeEvidence]);
+
   const handleExportChecklistJson = useCallback(() => {
     if (!visit) {
       return;
@@ -2267,6 +2320,7 @@ export default function App() {
         activeEvidence={activeEvidence}
         photos={photosWithResolvedUrls}
         transcript={visit?.transcript ?? null}
+        relatedTranscriptRefs={relatedTranscriptRefs}
       />
 
       {/* Live Camera Capture Modal (Desktop + Mobile) */}
