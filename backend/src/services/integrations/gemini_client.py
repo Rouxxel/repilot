@@ -17,6 +17,7 @@ T = TypeVar("T", bound=BaseModel)
 _MODEL_CFG = config_loader.get("models", {})
 _DEFAULT_FAST_MODEL = str(_MODEL_CFG.get("gemini_fast_model", "gemini-2.5-flash"))
 _DEFAULT_REASONING_MODEL = str(_MODEL_CFG.get("gemini_reasoning_model", "gemini-2.5-pro"))
+_DEFAULT_THINKING_BUDGET = 1024
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
 
 
@@ -27,6 +28,39 @@ def _is_configured_secret(raw: str) -> bool:
         return False
     lowered = cleaned.lower()
     return not (lowered.startswith("your_") and lowered.endswith("_here"))
+
+
+def _parse_thinking_budget(raw: Optional[str]) -> Optional[int]:
+    """Parse GEMINI_THINKING_BUDGET (-1 auto, 0 disabled, >0 cap; 'none'/'off' omits config)."""
+    if raw is None:
+        return _DEFAULT_THINKING_BUDGET
+    cleaned = raw.strip().lower()
+    if not cleaned:
+        return _DEFAULT_THINKING_BUDGET
+    if cleaned in ("none", "off", "unset"):
+        return None
+    try:
+        parsed = int(cleaned)
+    except ValueError:
+        return None
+    return parsed if parsed >= -1 else None
+
+
+def _is_thinking_config_unsupported_error(exc: Exception) -> bool:
+    """Return True when a Gemini SDK error indicates thinking_config is unsupported by the model."""
+    msg = str(exc).lower()
+    if "thinking" in msg:
+        return True
+    return any(
+        token in msg
+        for token in (
+            "invalid_argument",
+            "invalid argument",
+            "unsupported",
+            "not supported",
+            "unknown field",
+        )
+    )
 
 
 def _strip_json_fences(text: str) -> str:
@@ -57,11 +91,13 @@ class GeminiClient:
         api_key: Optional[str] = None,
         fast_model: Optional[str] = None,
         reasoning_model: Optional[str] = None,
+        thinking_budget: Optional[int] = None,
         client: Any = None,
     ) -> None:
         self._api_key = api_key
         self._fast_model = fast_model
         self._reasoning_model = reasoning_model
+        self._thinking_budget = thinking_budget
         self._client = client
         self._cached_client: Any = None
         self._cached_api_key: Optional[str] = None
@@ -86,6 +122,13 @@ class GeminiClient:
         if self._reasoning_model:
             return self._reasoning_model
         return os.getenv("GEMINI_REASONING_MODEL", "").strip() or _DEFAULT_REASONING_MODEL
+
+    @property
+    def thinking_budget(self) -> Optional[int]:
+        """Return optional thinking token budget (explicit or GEMINI_THINKING_BUDGET env var)."""
+        if self._thinking_budget is not None:
+            return self._thinking_budget if self._thinking_budget >= -1 else None
+        return _parse_thinking_budget(os.getenv("GEMINI_THINKING_BUDGET"))
 
     def is_configured(self) -> bool:
         """Return True when a non-placeholder GEMINI_API_KEY or injected client is present."""
@@ -160,8 +203,9 @@ class GeminiClient:
         response_model: type[T],
         system_instruction: Optional[str] = None,
         model: Optional[str] = None,
+        thinking_budget: Optional[int] = None,
     ) -> T:
-        """Run a structured text reasoning request with optional system instruction."""
+        """Run a structured text reasoning request with optional system instruction and thinking budget."""
         from google.genai import types
 
         client = self._get_client()
@@ -174,11 +218,29 @@ class GeminiClient:
         if system_instruction:
             config_kwargs["system_instruction"] = system_instruction
 
+        effective_budget = thinking_budget if thinking_budget is not None else self.thinking_budget
+        thinking_attached = False
+        if effective_budget is not None and effective_budget >= -1 and hasattr(types, "ThinkingConfig"):
+            config_kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=effective_budget)
+            thinking_attached = True
+
         config = types.GenerateContentConfig(**config_kwargs)
-        response = await self._invoke_generate_content(
-            client=client,
-            model=target_model,
-            contents=prompt,
-            config=config,
-        )
+        try:
+            response = await self._invoke_generate_content(
+                client=client,
+                model=target_model,
+                contents=prompt,
+                config=config,
+            )
+        except Exception as exc:
+            if not thinking_attached or not _is_thinking_config_unsupported_error(exc):
+                raise
+            fallback_kwargs = {k: v for k, v in config_kwargs.items() if k != "thinking_config"}
+            fallback_config = types.GenerateContentConfig(**fallback_kwargs)
+            response = await self._invoke_generate_content(
+                client=client,
+                model=target_model,
+                contents=prompt,
+                config=fallback_config,
+            )
         return _parse_structured_response(response, response_model)

@@ -315,3 +315,83 @@ def test_validate_uploaded_file_accepts_valid_and_rejects_spoofed_or_oversized()
     # Valid PDF rejected when only images are allowed
     with pytest.raises(ValueError, match="Disallowed file type"):
         validate_uploaded_file("doc.pdf", b"%PDF-1.7\nbody", {"image/jpeg", "image/png"})
+
+
+@pytest.mark.asyncio
+async def test_gemini_thinking_budget_and_graceful_fallback(monkeypatch: pytest.MonkeyPatch) -> None:
+    """GEMINI_THINKING_BUDGET attaches ThinkingConfig and falls back cleanly if unsupported."""
+    monkeypatch.setenv("GEMINI_THINKING_BUDGET", "1024")
+    ok_sdk = _MockGeminiAioSDK(
+        response=SimpleNamespace(text='{"answer": "ok", "resolved": true}')
+    )
+    gemini = GeminiClient(api_key="test-key", client=ok_sdk)
+    assert gemini.thinking_budget == 1024
+
+    out = await gemini.generate_structured_reasoning(
+        prompt="Test thinking budget",
+        response_model=_SampleReasoningOutput,
+    )
+    assert out == _SampleReasoningOutput(answer="ok", resolved=True)
+    assert ok_sdk.calls[0]["config"].thinking_config is not None
+    assert ok_sdk.calls[0]["config"].thinking_config.thinking_budget == 1024
+
+    # Default thinking_budget is 1024 when env var is unset
+    monkeypatch.delenv("GEMINI_THINKING_BUDGET", raising=False)
+    assert GeminiClient(api_key="test-key", client=ok_sdk).thinking_budget == 1024
+
+    # 'none' or invalid env var should safely resolve to None (no thinking_config attached)
+    monkeypatch.setenv("GEMINI_THINKING_BUDGET", "none")
+    assert GeminiClient(api_key="test-key", client=ok_sdk).thinking_budget is None
+    monkeypatch.setenv("GEMINI_THINKING_BUDGET", "not-an-int")
+    assert GeminiClient(api_key="test-key", client=ok_sdk).thinking_budget is None
+
+    # Unsupported model error on thinking_config retries once without thinking_config
+    class _FallbackThinkingSDK:
+        def __init__(self) -> None:
+            self.calls: list[dict[str, Any]] = []
+            self.aio = SimpleNamespace(models=SimpleNamespace(generate_content=self._generate_content))
+
+        async def _generate_content(self, *, model: str, contents: Any, config: Any) -> Any:
+            self.calls.append({"model": model, "contents": contents, "config": config})
+            if getattr(config, "thinking_config", None) is not None:
+                raise RuntimeError("400 INVALID_ARGUMENT: thinking_budget is not supported for this model")
+            return SimpleNamespace(text='{"answer": "fallback", "resolved": true}')
+
+    fb_sdk = _FallbackThinkingSDK()
+    fb_gemini = GeminiClient(api_key="test-key", thinking_budget=512, client=fb_sdk)
+    fb_out = await fb_gemini.generate_structured_reasoning(
+        prompt="Test fallback",
+        response_model=_SampleReasoningOutput,
+    )
+    assert fb_out == _SampleReasoningOutput(answer="fallback", resolved=True)
+    assert len(fb_sdk.calls) == 2
+    assert fb_sdk.calls[0]["config"].thinking_config is not None
+    assert fb_sdk.calls[1]["config"].thinking_config is None
+
+
+@pytest.mark.asyncio
+async def test_model_router_reasoning_use_fast_model_routes_to_gemini_fast_model() -> None:
+    """use_fast_model=True routes reasoning requests to gemini.fast_model with fast_reasoning tier."""
+    gemini_sdk = _MockGeminiAioSDK(
+        response=SimpleNamespace(text='{"answer": "fast", "resolved": true}')
+    )
+    router = ModelRouter(
+        gemini_client=GeminiClient(
+            api_key="gem-key",
+            fast_model="gemini-4-hydrogen",
+            reasoning_model="gemini-4-carbon",
+            client=gemini_sdk,
+        ),
+        nebius_client=NebiusClient(api_key=""),
+    )
+
+    result, trace = await router.generate_structured_reasoning(
+        stage="transcript_extraction",
+        prompt="Extract claims",
+        response_model=_SampleReasoningOutput,
+        use_fast_model=True,
+    )
+    assert result.answer == "fast"
+    assert gemini_sdk.calls[0]["model"] == "gemini-4-hydrogen"
+    assert trace.model == "gemini-4-hydrogen"
+    assert trace.summary["tier"] == "fast_reasoning"

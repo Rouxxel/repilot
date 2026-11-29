@@ -534,3 +534,41 @@ async def test_empty_inputs_emit_deterministic_stage_trace_without_calling_llm()
     assert voice_res.trace.stage == "transcript_extraction"
     assert voice_res.trace.provider == "deterministic"
     assert router.calls == []
+
+
+@pytest.mark.asyncio
+async def test_stage_b_use_fast_model_env_routes_to_fast_tier(monkeypatch: pytest.MonkeyPatch) -> None:
+    """STAGE_B_USE_FAST_MODEL=true passes use_fast_model=True to ModelRouter."""
+    monkeypatch.setenv("STAGE_B_USE_FAST_MODEL", "true")
+    transcript = _load_transcript("transcript-1.json")
+
+    class _FastAwareRouter(ModelRouter):
+        def __init__(self) -> None:
+            self.calls: list[dict[str, Any]] = []
+
+        async def generate_structured_reasoning(
+            self,
+            stage: StageName,
+            prompt: str,
+            response_model: type[T],
+            system_instruction: Optional[str] = None,
+            use_fast_model: bool = False,
+        ) -> tuple[T, StageTrace]:
+            self.calls.append({"stage": stage, "use_fast_model": use_fast_model})
+            validated = response_model.model_validate({"claims": [], "summaryNotes": []})
+            trace = StageTrace(
+                stage=stage,
+                provider="gemini",
+                model="gemini-4-hydrogen" if use_fast_model else "gemini-4-carbon",
+                durationMs=15,
+                fallbackUsed=False,
+                summary={"tier": "fast_reasoning" if use_fast_model else "deep_reasoning"},
+            )
+            return validated, trace
+
+    router = _FastAwareRouter()
+    _, trace = await extract_transcript_claims(transcript=transcript, router=router)
+    assert len(router.calls) == 1
+    assert router.calls[0]["use_fast_model"] is True
+    assert trace.model == "gemini-4-hydrogen"
+    assert trace.summary["tier"] == "fast_reasoning"

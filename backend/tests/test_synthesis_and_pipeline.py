@@ -1202,3 +1202,201 @@ async def test_synthesis_merges_quality_check_checkbox_evaluation() -> None:
     assert qc_item.status == "filled"
     assert qc_item.value == ["qp_refl", "qp_bright", "qp_obs"]
     assert qc_item.displayValue == "3/3 quality checks passed"
+
+
+@pytest.mark.asyncio
+async def test_synthesis_parallel_blocks_partitions_shares_evidence_and_deduplicates_flags(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """STAGE_C_PARALLEL_BLOCKS=true runs concurrent per-block calls with full shared evidence."""
+    monkeypatch.setenv("STAGE_C_PARALLEL_BLOCKS", "true")
+    checklist = Checklist(
+        name="Two-Block Parallel Test",
+        type=ChecklistParentType.h360Request,
+        blocks=[
+            ChecklistBlock(
+                name="PV",
+                textColor="#111827",
+                backgroundColor="#F3F4F6",
+                segments=[
+                    ChecklistSegment(
+                        name="Roof",
+                        textColor="#111827",
+                        backgroundColor="#FFFFFF",
+                        items=[
+                            FreetextItem(
+                                id="item_pv_pitch",
+                                title="Roof pitch",
+                                description="Degrees",
+                                required=True,
+                                rows=1,
+                                isSingleLine=True,
+                            )
+                        ],
+                    )
+                ],
+            ),
+            ChecklistBlock(
+                name="Heat pump",
+                textColor="#111827",
+                backgroundColor="#F3F4F6",
+                segments=[
+                    ChecklistSegment(
+                        name="Access",
+                        textColor="#111827",
+                        backgroundColor="#FFFFFF",
+                        items=[
+                            FreetextItem(
+                                id="item_hp_door",
+                                title="Doorway width",
+                                description="cm",
+                                required=True,
+                                rows=1,
+                                isSingleLine=True,
+                            )
+                        ],
+                    )
+                ],
+            ),
+        ],
+    )
+    photo = _make_photo(
+        "p_shared",
+        category="roof_overview",
+        pillar="roof_and_scaffolding",
+        caption="Shared roof photo",
+    )
+    claim_pv = ExtractedClaim(
+        claimId="claim_001_pitch",
+        claimKey="roof_pitch_degrees",
+        domainPillar="roof_and_scaffolding",
+        label="Roof pitch",
+        value="35°",
+        confidence=0.95,
+        certainty="document_invoice",
+        evidence=TranscriptEvidenceRef(
+            segmentIndex=1,
+            timeSeconds=12.0,
+            speaker="Speaker 1",
+            quote="Thirty-five degrees.",
+        ),
+        candidateItemIds=["item_pv_pitch"],
+    )
+    claim_hp = ExtractedClaim(
+        claimId="claim_002_door",
+        claimKey="doorway_width_cm",
+        domainPillar="existing_heating_and_dhw",
+        label="Doorway width",
+        value="71 cm",
+        confidence=0.95,
+        certainty="verified_measurement",
+        evidence=TranscriptEvidenceRef(
+            segmentIndex=2,
+            timeSeconds=24.0,
+            speaker="Speaker 1",
+            quote="Seventy-one cm wide.",
+        ),
+        candidateItemIds=["item_hp_door"],
+    )
+
+    class _ParallelBlockRouter:
+        def __init__(self) -> None:
+            self.prompts: list[str] = []
+
+        async def generate_structured_reasoning(
+            self,
+            stage: StageName,
+            prompt: str,
+            response_model: type[TModel],
+            system_instruction: Optional[str] = None,
+        ) -> tuple[TModel, StageTrace]:
+            self.prompts.append(prompt)
+            assert "p_shared" in prompt
+            assert "claim_001_pitch" in prompt
+            assert "claim_002_door" in prompt
+            catalog_section = prompt.split("### STAGE A")[0]
+            if "item_pv_pitch" in catalog_section:
+                payload = {
+                    "items": [
+                        {
+                            "itemId": "item_pv_pitch",
+                            "status": "filled",
+                            "confidence": 0.96,
+                            "value": "35°",
+                            "evidencePhotoIds": ["p_shared"],
+                            "evidenceClaimIds": ["claim_001_pitch"],
+                        },
+                        # Out-of-block item must be ignored for this block
+                        {
+                            "itemId": "item_hp_door",
+                            "status": "filled",
+                            "confidence": 0.5,
+                            "value": "WRONG_CROSS_BLOCK",
+                            "evidencePhotoIds": [],
+                            "evidenceClaimIds": ["claim_002_door"],
+                        },
+                    ],
+                    "flags": [
+                        {
+                            "flagId": "dup_flag",
+                            "level": "medium",
+                            "category": "hazard",
+                            "domainPillar": "roof_and_scaffolding",
+                            "title": "Shared hazard notice",
+                            "description": "Emitted by block 1.",
+                            "relatedItemIds": ["item_pv_pitch"],
+                            "evidencePhotoIds": ["p_shared"],
+                            "evidenceClaimIds": [],
+                        }
+                    ],
+                }
+            else:
+                payload = {
+                    "items": [
+                        {
+                            "itemId": "item_hp_door",
+                            "status": "filled",
+                            "confidence": 0.94,
+                            "value": "71 cm",
+                            "evidencePhotoIds": [],
+                            "evidenceClaimIds": ["claim_002_door"],
+                        }
+                    ],
+                    "flags": [
+                        {
+                            "flagId": "dup_flag",
+                            "level": "medium",
+                            "category": "hazard",
+                            "domainPillar": "roof_and_scaffolding",
+                            "title": "Shared hazard notice",
+                            "description": "Emitted by block 2.",
+                            "relatedItemIds": ["item_hp_door"],
+                            "evidencePhotoIds": ["p_shared"],
+                            "evidenceClaimIds": [],
+                        }
+                    ],
+                }
+            return response_model.model_validate(payload), StageTrace(
+                stage=stage,
+                provider="gemini",
+                model="gemini-4-carbon",
+                durationMs=20,
+            )
+
+    router = _ParallelBlockRouter()
+    result = await run_synthesis_stage(
+        checklist,
+        _make_empty_vision_result([photo]),
+        _make_transcript_result([claim_pv, claim_hp]),
+        router=router,
+    )
+
+    assert len(router.prompts) == 2
+    assert result.stageTrace.summary["parallelBlocks"] == 2
+    assert result.items["item_pv_pitch"].status == "filled"
+    assert result.items["item_pv_pitch"].value == "35°"
+    assert result.items["item_hp_door"].status == "filled"
+    assert result.items["item_hp_door"].value == "71 cm"
+    # Duplicate flag emitted by both blocks must be deduplicated cleanly
+    dup_flags = [f for f in result.flags if f.flagId == "dup_flag"]
+    assert len(dup_flags) == 1
