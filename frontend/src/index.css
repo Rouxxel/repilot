@@ -412,3 +412,334 @@ html.dark input::placeholder,
 html.dark textarea::placeholder {
   color: #94a3b8 !important;
 }
+
+/* ==========================================================================
+   Hidden Frutiger Eco Mode (Toggled via Double-Click / Double-Tap on Logo)
+   Strictly scoped under html.frutiger-eco so default UI remains untouched.
+   ========================================================================== */
+
+/* 1. Atmospheric Bokeh & Aqua-Horizon Canvas — Light Mode */
+html.frutiger-eco {
+  background-color: #ccf6ee;
+}
+
+html.frutiger-eco body,
+html.frutiger-eco .bg-eco-canvas-wash {
+  background-color: #ccf6ee;
+  background-image:
+    radial-gradient(
+      circle at 10% 14%,
+      rgba(255, 255, 255, 0.78) 0%,
+      rgba(255, 255, 255, 0.24) 11%,
+      rgba(255, 255, 255, 0) 24%
+    ),
+    radial-gradient(
+      circle at 88% 12%,
+      rgba(56, 189, 248, 0.36) 0%,
+      rgba(186, 230, 253, 0.16) 17%,
+      rgba(186, 230, 253, 0) 34%
+    ),
+    radial-gradient(
+      circle at 78% 76%,
+      rgba(52, 211, 153, 0.32) 0%,
+      rgba(167, 243, 208, 0.14) 18%,
+      rgba(167, 243, 208, 0) 36%
+    ),
+    radial-gradient(
+      circle at 20% 82%,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(204, 251, 241, 0.18) 14%,
+      rgba(204, 251, 241, 0) 28%
+    ),
+    radial-gradient(
+      circle at 52% 44%,
+      rgba(255, 255, 255, 0.48) 0%,
+      rgba(255, 255, 255, 0) 22%
+    ),
+    linear-gradient(155deg, #bae6fd 0%, #ccfbf1 48%, #dcfce7 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* 2. Glassmorphic Header & Mobile Bottom Nav — Light Mode */
+html.frutiger-eco header {
+  background-color: rgba(240, 253, 250, 0.78) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(236, 254, 255, 0.45) 50%,
+    rgba(204, 251, 241, 0.38) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom-color: rgba(125, 211, 252, 0.55) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 6px 22px -6px rgba(2, 132, 199, 0.18),
+    0 2px 8px -2px rgba(13, 148, 136, 0.12);
+}
+
+html.frutiger-eco nav[aria-label="Mobile field actions"] {
+  background-color: rgba(240, 253, 250, 0.84) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(224, 242, 254, 0.55) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-top-color: rgba(125, 211, 252, 0.58) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 -8px 24px -8px rgba(2, 132, 199, 0.2);
+}
+
+/* 3. Translucent Aero-Glass Cards & Panels — Light Mode */
+html.frutiger-eco .eco-card,
+html.frutiger-eco .bg-white,
+html.frutiger-eco .bg-white\/95,
+html.frutiger-eco .bg-white\/90,
+html.frutiger-eco .bg-white\/85,
+html.frutiger-eco .bg-white\/80 {
+  background-color: rgba(255, 255, 255, 0.84) !important;
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 8px 24px -10px rgba(2, 132, 199, 0.18),
+    0 2px 8px -2px rgba(13, 148, 136, 0.1);
+}
+
+html.frutiger-eco .eco-card-inner,
+html.frutiger-eco [class*="bg-[#F4FBF9]"],
+html.frutiger-eco [class*="bg-[#F1F7F5]"],
+html.frutiger-eco [class*="bg-[#EBF8F5]"] {
+  background-color: rgba(240, 253, 250, 0.78) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+html.frutiger-eco .eco-card-header,
+html.frutiger-eco [class*="bg-[#DCEEE8]"] {
+  background-color: rgba(204, 251, 241, 0.62) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Keep Dropdown Menus & Form Inputs High-Contrast in Light Frutiger Eco */
+html.frutiger-eco [role="menu"] {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 14px 32px -8px rgba(2, 132, 199, 0.24);
+}
+
+html.frutiger-eco input,
+html.frutiger-eco textarea,
+html.frutiger-eco select {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+  color: #0f172a !important;
+  box-shadow:
+    inset 0 1px 2px rgba(15, 23, 42, 0.06),
+    0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* 4. Classic Frutiger Aero/Eco Glossy Gel Buttons & Active Pills */
+html.frutiger-eco button.bg-\[\#0D9488\],
+html.frutiger-eco a.bg-\[\#0D9488\],
+html.frutiger-eco [role="menuitem"].bg-\[\#0D9488\],
+html.frutiger-eco span.bg-\[\#0D9488\]:not(.h-1\.5) {
+  background-image: linear-gradient(
+    180deg,
+    #34d399 0%,
+    #14b8a6 48%,
+    #0d9488 52%,
+    #0f766e 100%
+  ) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(15, 118, 110, 0.55);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 2px rgba(6, 78, 59, 0.26),
+    0 4px 12px -3px rgba(13, 148, 136, 0.44);
+  text-shadow: 0 1px 1px rgba(6, 78, 59, 0.32);
+}
+
+html.frutiger-eco button.bg-\[\#0D9488\]:hover,
+html.frutiger-eco a.bg-\[\#0D9488\]:hover,
+html.frutiger-eco [role="menuitem"].bg-\[\#0D9488\]:hover {
+  background-image: linear-gradient(
+    180deg,
+    #5eead4 0%,
+    #0d9488 48%,
+    #0f766e 52%,
+    #115e59 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.72),
+    0 6px 16px -3px rgba(13, 148, 136, 0.52);
+}
+
+html.frutiger-eco button.bg-\[\#0284C7\],
+html.frutiger-eco a.bg-\[\#0284C7\] {
+  background-image: linear-gradient(
+    180deg,
+    #38bdf8 0%,
+    #0ea5e9 48%,
+    #0284c7 52%,
+    #0369a1 100%
+  ) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(3, 105, 161, 0.55);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.65),
+    inset 0 -1px 2px rgba(7, 89, 133, 0.28),
+    0 4px 12px -3px rgba(2, 132, 199, 0.44);
+  text-shadow: 0 1px 1px rgba(7, 89, 133, 0.32);
+}
+
+html.frutiger-eco button.bg-\[\#0284C7\]:hover,
+html.frutiger-eco a.bg-\[\#0284C7\]:hover {
+  background-image: linear-gradient(
+    180deg,
+    #7dd3fc 0%,
+    #0284c7 48%,
+    #0369a1 52%,
+    #075985 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.72),
+    0 6px 16px -3px rgba(2, 132, 199, 0.52);
+}
+
+html.frutiger-eco button.bg-\[\#0B2545\] {
+  background-image: linear-gradient(
+    180deg,
+    #1e4976 0%,
+    #0f355c 48%,
+    #0b2545 52%,
+    #071a33 100%
+  ) !important;
+  box-shadow:
+    inset 0 1px 1px rgba(186, 230, 253, 0.45),
+    0 4px 12px -3px rgba(11, 37, 69, 0.42);
+}
+
+/* 5. Bioluminescent Ocean-Emerald Aurora — Dark Frutiger Eco Mode */
+html.dark.frutiger-eco {
+  background-color: #041a29;
+}
+
+html.dark.frutiger-eco body,
+html.dark.frutiger-eco .bg-eco-canvas-wash {
+  background-color: #041a29;
+  background-image:
+    radial-gradient(
+      circle at 12% 16%,
+      rgba(45, 212, 191, 0.24) 0%,
+      rgba(13, 148, 136, 0.09) 15%,
+      rgba(13, 148, 136, 0) 32%
+    ),
+    radial-gradient(
+      circle at 86% 14%,
+      rgba(56, 189, 248, 0.26) 0%,
+      rgba(2, 132, 199, 0.1) 16%,
+      rgba(2, 132, 199, 0) 34%
+    ),
+    radial-gradient(
+      circle at 76% 80%,
+      rgba(16, 185, 129, 0.22) 0%,
+      rgba(16, 185, 129, 0.07) 18%,
+      rgba(16, 185, 129, 0) 36%
+    ),
+    radial-gradient(
+      circle at 22% 82%,
+      rgba(94, 234, 212, 0.16) 0%,
+      rgba(94, 234, 212, 0) 26%
+    ),
+    linear-gradient(155deg, #041a29 0%, #062b35 50%, #071e2e 100%) !important;
+  background-attachment: fixed !important;
+  color: #f1f5f9;
+}
+
+html.dark.frutiger-eco header {
+  background-color: rgba(6, 28, 43, 0.82) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(20, 62, 86, 0.52) 0%,
+    rgba(6, 28, 43, 0.78) 55%,
+    rgba(4, 22, 36, 0.88) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-bottom-color: rgba(56, 189, 248, 0.3) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.2),
+    0 8px 26px -8px rgba(0, 0, 0, 0.55);
+}
+
+html.dark.frutiger-eco nav[aria-label="Mobile field actions"] {
+  background-color: rgba(6, 28, 43, 0.88) !important;
+  background-image: linear-gradient(
+    180deg,
+    rgba(16, 52, 74, 0.62) 0%,
+    rgba(6, 26, 40, 0.92) 100%
+  );
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-top-color: rgba(56, 189, 248, 0.32) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.18),
+    0 -8px 26px -8px rgba(0, 0, 0, 0.55);
+}
+
+html.dark.frutiger-eco .eco-card,
+html.dark.frutiger-eco .bg-white,
+html.dark.frutiger-eco .bg-white\/95,
+html.dark.frutiger-eco .bg-white\/90,
+html.dark.frutiger-eco .bg-white\/85,
+html.dark.frutiger-eco .bg-white\/80 {
+  background-color: rgba(11, 31, 45, 0.86) !important;
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.18),
+    0 10px 28px -10px rgba(2, 132, 199, 0.28),
+    0 2px 8px -2px rgba(0, 0, 0, 0.38);
+  color: #f1f5f9;
+}
+
+html.dark.frutiger-eco .eco-card-inner,
+html.dark.frutiger-eco [class*="bg-[#F4FBF9]"],
+html.dark.frutiger-eco [class*="bg-[#F1F7F5]"] {
+  background-color: rgba(8, 25, 38, 0.84) !important;
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.12);
+  color: #e2e8f0 !important;
+}
+
+html.dark.frutiger-eco .eco-card-header,
+html.dark.frutiger-eco [class*="bg-[#DCEEE8]"],
+html.dark.frutiger-eco [class*="bg-[#EBF8F5]"] {
+  background-color: rgba(16, 46, 64, 0.82) !important;
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.14);
+  color: #f1f5f9 !important;
+}
+
+html.dark.frutiger-eco [role="menu"] {
+  background-color: rgba(9, 27, 40, 0.96) !important;
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(186, 230, 253, 0.18),
+    0 16px 36px -8px rgba(0, 0, 0, 0.65);
+}
+
+html.dark.frutiger-eco input,
+html.dark.frutiger-eco textarea,
+html.dark.frutiger-eco select {
+  background-color: rgba(6, 20, 32, 0.94) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
