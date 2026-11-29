@@ -1,0 +1,30 @@
+REPILOT — LIVE STAGE DEMO CUE CARD (100% REAL CHALLENGE HOST DATA)
+==================================================================
+
+1. CREATE CUSTOM VISIT (Visit Workspace -> Create Custom Site Visit):
+   - Visit Name:  Family Weber — Live PV & Heat Pump Inspection
+   - Photos:      Select all 4 files inside live_demo_kit\photos\
+                  (Opaque hash filenames prove pixel-only sorting!)
+   - Transcript:  Click "Upload Transcript JSON" -> live_demo_kit\transcript-1.json
+                  (Optional: click "Dictate" mic to append a live Gradium STT note!)
+   - Click:       "Create & Analyze Visit" (~50-55s non-blocking with live stage dots)
+
+2. WHAT JUDGES WILL SEE AUTOMATICALLY:
+   - Unsorted hash-named photos auto-sorted into exact Reonic ImagePart slots
+   - VDE-AR-N 4100 high-severity flag (legacy porcelain Diazed fuse meter cabinet)
+   - TRGS 519 high-severity flag (suspected pre-1993 Welleternit asbestos roof)
+   - Photo quality gate warning (glare / obstruction detection)
+   - Live Tavily German regulatory citations attached to flags
+   - Cross-modal conflict & 1-tap resolution inside EvidenceModal
+
+3. LIVE HANDS-FREE VOICE / + ADD NOTE LINE TO SPEAK OR TYPE:
+   "The boiler doorway is 74 by 200 centimeters, the HAK main fuse is 63 amps,
+    and the meter cabinet replacement is required."
+
+4. LIVE HOMEOWNER FOLLOW-UP REPLY TO PASTE (Follow-Up -> Ingest Reply):
+   "Hi, I checked our utility bill: annual electricity consumption is 4,800 kWh
+    and the attic access has 2.20 m clearance."
+
+5. CLOSE:
+   - Click "Export JSON" to download the populated, evidence-backed checklist.
+   - Open "Pipeline Trace" (~54s parallel execution) & "Evals & Telemetry" (ClickHouse).
